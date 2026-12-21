@@ -77,7 +77,7 @@ Las herramientas externas y los tipos de actividad que la extensión no conoce n
 
 ## Compatibilidad
 
-Probada en Moodle 4.5 con el tema predeterminado (Boost). Otras versiones y temas pueden necesitar ajustes. La interfaz está en inglés, español y chino, según el idioma del navegador.
+Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost). Otras versiones y temas pueden necesitar ajustes. La interfaz está en inglés, español y chino, según el idioma del navegador.
 
 ## Código
 

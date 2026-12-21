@@ -196,6 +196,7 @@ export class Exporter {
     const doc = new DOMParser().parseFromString(snap.html, 'text/html');
     this.learn(doc);
     this.discover(doc, snap.url, rec);
+    for (const m of snap.missing) this.report.failed.push([`${rec.title} (${m})`, rec.key, t('incomplete')]);
     this.count.pages++;
     this.ui.log(rec.title); this.ui.item('page', rec.title);
   }
