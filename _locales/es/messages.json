@@ -196,5 +196,11 @@
   },
   "notReached": {
     "message": "No se llegó: se detuvo la exportación"
+  },
+  "copySearch": {
+    "message": "Buscar en este curso"
+  },
+  "copyNothing": {
+    "message": "No se ha encontrado nada"
   }
 }

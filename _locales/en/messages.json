@@ -196,5 +196,11 @@
   },
   "notReached": {
     "message": "Not reached: the export was stopped"
+  },
+  "copySearch": {
+    "message": "Search this course"
+  },
+  "copyNothing": {
+    "message": "Nothing found"
   }
 }
