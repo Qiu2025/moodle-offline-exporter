@@ -72,15 +72,21 @@ fine, including a `Co-Authored-By: Claude` trailer and a link to the session.
 
 ## Verification
 
-Always run:
+Always run, and CI runs the same on every pull request:
 
 ```bash
-for f in *.js; do node --input-type=module --check < "$f" || echo "$f"; done
+cd tests && npm ci   # once
+for f in ../*.js; do node --input-type=module --check < "$f" || echo "$f"; done
+npm test               # which links are followed, file names
+npm run test:browser   # a full export in a real Chromium, opened offline
 git diff --check
 ```
 
-The repository has no automated regression tests yet. For a change in
-behaviour, export a course from a real Moodle in a real browser, open the copy
-offline, and try the change, one failure path and one nearby feature. For a
-change in looks, check light and dark. State exactly what was and was not
-tested; a syntax check is not proof that it works.
+The browser test uses a small imitation of Moodle, and it grants the site
+permission and picks the folder by itself. It does not prove that the exporter
+works on a real Moodle, so for a change in crawling or capturing, also export a
+course from one and open the copy offline. For a change in looks, check light
+and dark.
+
+A new behaviour gets its check in the same change. Never loosen a check to let
+a change through without saying why. State exactly what was and was not tested.

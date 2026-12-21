@@ -1,0 +1,55 @@
+// A tiny server that imitates the parts of Moodle the exporter relies on.
+import http from 'node:http';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+export const PDF = Buffer.from('%PDF-1.4\n%%EOF\n');
+
+export async function startMoodle() {
+  const site = { hits: [], loggedIn: true, slow: 0 };
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, site.origin);
+    const path = url.pathname.replace('/campus', '') + url.search;
+    site.hits.push(path);
+    const send = (type, body, status = 200) => { res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(body) }); res.end(body); };
+    const go = to => { res.writeHead(303, { location: site.root + to }); res.end(); };
+    const page = (title, body, course = 7) => send('text/html; charset=utf-8', `<!DOCTYPE html><html><head><title>${title}</title>
+      <link rel="stylesheet" href="${site.root}/theme/styles.php/boost/1/all"><script>window.M={cfg:{wwwroot:"${site.root}",sesskey:"SECRET1"},util:{pending_js:[]}}</script></head>
+      <body class="path-mod course-${course}" id="page-x"><a href="${site.root}/login/logout.php?sesskey=SECRET1">Salir</a>
+      <div id="courseindex" data-flexitour="highlight"><div id="courseindex-content"></div></div><span data-flexitour="container">TOUR</span>
+      <h1>${title}</h1>${body}
+      <script>setTimeout(()=>{document.getElementById('courseindex-content').innerHTML=\`
+        <div class="courseindex-section" data-id="31" data-number="1"><a data-for="section_title">Tema 1</a>
+        <div data-for="cm" data-id="1"><a class="courseindex-link" href="${site.root}/mod/page/view.php?id=1">Apuntes</a></div>
+        <div data-for="cm" data-id="2"><a class="courseindex-link" href="${site.root}/mod/resource/view.php?id=2">Guía</a></div></div>\`},300)</script></body></html>`);
+
+    if (path.startsWith('/login/')) return send('text/html', '<body id="page-login-index" class="course-1">Login</body>');
+    if (path.startsWith('/theme/styles.php')) return send('text/css', '.collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
+    if (path.startsWith('/theme/image.php')) return send('image/png', PNG);
+    if (path.startsWith('/theme/font.php')) return send('font/woff2', 'font');
+    if (!site.loggedIn) return go('/login/index.php');
+    if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
+    switch (path) {
+      case '/course/view.php?id=7': return page('Curso de prueba', `<ul><li class="section" id="section-1" data-id="31" data-number="1">
+        <a data-for="sectiontoggler" data-toggle="collapse" href="#c1" aria-expanded="true">Tema 1</a><div id="c1" class="collapse show">
+        <div id="module-1"><a href="${site.root}/mod/page/view.php?id=1">Apuntes</a></div>
+        <div id="module-2"><a href="${site.root}/mod/resource/view.php?id=2">Guía</a></div>
+        <div id="module-3"><a href="${site.root}/mod/lesson/view.php?id=3">Lección</a></div>
+        <div id="module-4"><a href="${site.root}/mod/url/view.php?id=4">Enlace</a></div>
+        <div id="module-5"><a href="${site.root}/mod/page/view.php?id=5">De otro curso</a></div>
+        <div id="module-6"><a href="${site.root}/mod/quiz/view.php?id=6">Test</a></div></div></li></ul>`);
+      case '/mod/page/view.php?id=1': return page('Apuntes', `<img src="${site.root}/pluginfile.php/1/mod_page/content/1/foto.png">
+        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/user/view.php?id=2">Perfil</a>`);
+      case '/mod/resource/view.php?id=2': return go('/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf');
+      case '/mod/url/view.php?id=4&forceview=1': return page('Enlace', '<div class="urlworkaround"><a href="https://example.org/lectura">abrir</a></div>');
+      case '/mod/page/view.php?id=5': return page('De otro curso', '', 8);
+      case '/mod/quiz/view.php?id=6': return page('Test', `<form action="${site.root}/mod/quiz/startattempt.php" method="post"><input type="hidden" name="sesskey" value="SECRET1"><button>Empezar</button></form>`);
+      case '/grade/report/user/index.php?id=7': return page('Notas', '');
+      default: return send('text/html', 'not found', 404);
+    }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  site.origin = `http://127.0.0.1:${server.address().port}`;
+  site.root = site.origin + '/campus';
+  site.close = () => { server.closeAllConnections(); server.close(); };
+  return site;
+}

@@ -1,0 +1,17 @@
+name: PR title
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Conventional Commits, at most 72 characters
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "$TITLE"
+          [ "${#TITLE}" -le 72 ]
+          grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\((ui|export|rules|viewer)\))?!?: [^A-Z ].*[^.]$' <<< "$TITLE"
