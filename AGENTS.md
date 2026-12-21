@@ -50,7 +50,9 @@ carried out.
   push to `main` directly.
 - One topic per pull request; a new topic gets its own branch. Do not stack.
 - Commit, push and open the pull request when the work is ready, without
-  asking. The owner merges, by squash.
+  asking. The owner has handed over the repository: once the checks pass on the
+  final commit, squash-merge it yourself. Ask first only about what cannot be
+  undone or changes who can see the project.
 - Commit and pull request titles follow
   [Conventional Commits](https://www.conventionalcommits.org):
   `type(scope): summary`, imperative, lower case, no full stop, at most 72
@@ -64,7 +66,9 @@ carried out.
   not, and any remaining risk. A trivial change needs no body.
 - A pull request description says in a few lines what changes, why, and how it
   was checked.
-- The version in `manifest.json` follows [SemVer](https://semver.org).
+- The version in `manifest.json` follows [SemVer](https://semver.org). Change it
+  when `main` is worth releasing: the merge then publishes a release with the
+  ZIP that users install. A release is never edited or replaced; fix forward.
 
 ## Privacy
 

@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: test-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -30,3 +30,25 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Export in a real browser
         run: npm run test:browser
+
+  # Publishes a release whenever main carries a version that has none yet
+  release:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Package and publish
+        run: |
+          version=$(jq -r .version manifest.json)
+          if gh release view "v$version" > /dev/null 2>&1; then echo "v$version is already out"; exit 0; fi
+          name=moodle-offline-exporter
+          mkdir "$name"
+          cp -r manifest.json ./*.js ./*.html ./*.css icons _locales "$name"
+          zip -r "$name-$version.zip" "$name"
+          gh release create "v$version" "$name-$version.zip" --target "$GITHUB_SHA" --title "$version" --generate-notes
