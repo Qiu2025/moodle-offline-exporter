@@ -6,9 +6,10 @@ const q = new URLSearchParams(location.search);
 const root = q.get('root'), course = q.get('course');
 const LOOK = { // state -> [icon, name of the button]
   none: ['i-page', ''], idle: ['i-save', t('save')], run: ['i-save', t('stop')],
-  login: ['i-login', t('login')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
+  folder: ['i-folder', t('chooseFolder')],
+  login: ['i-login', t('login')], offline: ['i-wifi', t('offline')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
 };
-let ex, wake = () => {}, best = 0;
+let ex, wake = () => {}, best = 0, name = '';
 
 function state(s) {
   document.body.dataset.state = s;
@@ -16,11 +17,17 @@ function state(s) {
   $('glyph').setAttribute('href', '#' + icon);
   $('go').setAttribute('aria-label', label); $('go').title = label; $('status').textContent = label;
   $('go').disabled = s === 'none' || s === 'done';
-  $('options').hidden = s !== 'idle';
-  $('progress').hidden = s === 'idle' || s === 'none';
+  $('options').hidden = s !== 'idle' && s !== 'folder';
+  $('progress').hidden = s === 'idle' || s === 'folder' || s === 'none';
+  tabTitle();
 }
 const ring = p => { $('bar').style.strokeDashoffset = 100 - p; };
-const title = text => { $('title').textContent = document.title = text; };
+const title = text => { $('title').textContent = name = text; tabTitle(); };
+// The tab shows how it is going, since the user is probably in another one
+function tabTitle() {
+  const s = document.body.dataset.state;
+  document.title = ({ run: `${Math.floor(best)}% · `, login: '⚠ ', offline: '⚠ ', fail: '⚠ ', done: '✓ ' }[s] || '') + name;
+}
 
 translatePage();
 
@@ -38,8 +45,9 @@ $('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked
 $('options').onsubmit = e => e.preventDefault();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
-  if (s === 'idle') { if (localStorage.about) start(); else ask('about').then(ok => { if (ok) { localStorage.about = 1; start(); } }); }
+  if (s === 'idle' || s === 'folder') { if (localStorage.about) start(); else ask('about').then(ok => { if (ok) { localStorage.about = 1; start(); } }); }
   else if (s === 'run') { ex.stop(); wake(); }
+  else if (s === 'offline') wake();
   else if (s === 'login') chrome.tabs.create({ url: ex.rules.courseUrl });
   else if (s === 'fail') location.reload();
 };
@@ -63,8 +71,9 @@ async function start() {
     if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) return;
     dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' });
   } catch (e) {
-    // SecurityError: the permission prompt was open too long, so the browser wants another click
-    if (e.name !== 'AbortError' && e.name !== 'SecurityError') { state('fail'); $('now').textContent = e.message; }
+    // The permission prompt was open too long, so the browser wants another click
+    if (e.name === 'SecurityError') state('folder');
+    else if (e.name !== 'AbortError') { state('fail'); $('now').textContent = e.message; }
     return;
   }
   state('run');
@@ -80,16 +89,18 @@ async function start() {
       stats(s) {
         $('n-pages').textContent = s.pages; $('n-files').textContent = s.files; $('n-bytes').textContent = (s.bytes / 1048576).toFixed(1);
         const n = s.pages + s.files; // the total is discovered along the way, so the ring only moves forward
-        best = Math.max(best, n > 1 ? 95 * n / (n + s.left) * Math.min(1, n / 10) : 2); ring(best);
+        best = Math.max(best, n > 1 ? 95 * n / (n + s.left) * Math.min(1, n / 10) : 2); ring(best); tabTitle();
       },
-      needLogin: () => new Promise(r => { state('login'); wake = () => { wake = () => {}; state('run'); r(); }; }),
+      // Ends when the user is back or clicks, and by itself now and then
+      pause: why => new Promise(r => { if (document.body.dataset.state !== why) state(why); const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
+      resume: () => { if (document.body.dataset.state !== 'run') state('run'); },
     },
   });
   const leave = e => e.preventDefault(); addEventListener('beforeunload', leave);
   try {
     const r = await ex.run();
-    ring(100); state('done');
-    $('now').textContent = `${r.folder} / index.html`;
+    if (r.partial) state('fail'); else { ring(100); state('done'); }
+    const at = `${r.folder} / index.html`; $('now').textContent = r.partial ? t('partial', at) : at;
     for (const [n, icon, name, cls] of [[r.failed, 'i-alert', t('failed'), 'bad'], [r.skipped, 'i-skip', t('skipped'), ''], [r.external, 'i-link', t('external'), '']]) {
       if (!n) continue;
       const s = document.createElement('span'); s.className = cls; s.title = name;

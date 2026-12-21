@@ -5,7 +5,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 export const PDF = Buffer.from('%PDF-1.4\n%%EOF\n');
 
 export async function startMoodle() {
-  const site = { hits: [], fetched: [], loggedIn: true }; // fetched: asked for by the extension itself, not by a page
+  const site = { hits: [], fetched: [], loggedIn: true, trouble: {} }; // fetched: asked for by the extension itself, not by a page
+  // trouble: path -> list with what goes wrong on each request of the extension, in order: a status, 'cut' (falls silent halfway) or 'hold' (never answers)
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, site.origin);
     const path = url.pathname.replace('/campus', '') + url.search;
@@ -23,6 +24,10 @@ export async function startMoodle() {
         <div data-for="cm" data-id="1"><a class="courseindex-link" href="${site.root}/mod/page/view.php?id=1">Apuntes</a></div>
         <div data-for="cm" data-id="2"><a class="courseindex-link" href="${site.root}/mod/resource/view.php?id=2">Guía</a></div></div>\`},300)</script></body></html>`);
 
+    const wrong = req.headers['sec-fetch-dest'] === 'empty' && site.trouble[path]?.shift();
+    if (wrong === 'hold') return;
+    if (wrong === 'cut') { res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': PDF.length }); res.write(PDF.subarray(0, 5)); return; }
+    if (wrong) return send('text/html', 'error', wrong);
     if (path.startsWith('/login/')) return send('text/html', '<body id="page-login-index" class="course-1">Login</body>');
     if (path.startsWith('/theme/styles.php')) return send('text/css', '.collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
     if (path.startsWith('/theme/image.php')) return send('image/png', PNG);

@@ -13,6 +13,14 @@ const noHash = u => u.split('#')[0];
 
 class SkipError extends Error {}
 class StopError extends Error {}
+class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
+
+const STALL = 60000;               // a connection silent for this long is given up
+const FREEZE = 90000;              // and so is a page that does not answer
+function within(ms, promise) {
+  let timer;
+  return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error(t('stalled'))), ms); })]).finally(() => clearTimeout(timer));
+}
 
 function limiter(n) {
   let active = 0; const wait = [];
@@ -23,13 +31,15 @@ function limiter(n) {
 }
 
 export class Exporter {
-  // ui: { title(text), log(msg), item('page'|'file', name), stats(obj), needLogin(): Promise }
+  // ui: { title(text), log(msg), item('page'|'file', name), stats(obj),
+  //       pause('login'|'offline'): Promise that ends when it is worth trying again, resume() }
   constructor({ root, course, dir, maxMB = 0, interactive = false, ui }) {
     this.rules = new Rules(root, course);
     this.parent = dir; this.maxBytes = maxMB ? maxMB * 1048576 : 0;
     this.interactive = interactive; this.ui = ui;
     this.recs = new Map();       // key -> record of a page or file
     this.queue = []; this.running = 0;
+    this.later = [];             // failed once: tried again when everything else is done
     this.assets = new Map();     // url -> Promise<path|null>
     this.taken = new Set();      // paths in use, lower case because Windows and macOS ignore case
     this.dirs = new Map();
@@ -39,13 +49,16 @@ export class Exporter {
     this.sectionOrder = 0;
     this.report = { external: new Map(), failed: [], skipped: [] };
     this.net = limiter(6); this.save = limiter(4);
-    this.stopped = false; this.prev = {}; this.files = {};
+    this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {};
     this.count = { pages: 0, files: 0, bytes: 0, reused: 0 };
   }
 
-  stop() { this.stopped = true; }
+  stop() { // whatever is still waiting for an answer ends too
+    this.stopped = true; this.halt.abort(new StopError(t('stopped')));
+    chrome.tabs.remove(this.tabs).catch(() => {}); this.wake();
+  }
   check() { if (this.stopped) throw new StopError(t('stopped')); }
-  stats() { this.ui.stats({ ...this.count, left: this.queue.length + this.running, failed: this.report.failed.length }); }
+  stats() { this.ui.stats({ ...this.count, left: this.queue.length + this.running + this.later.length, failed: this.report.failed.length }); }
 
   // ---------- Disk ----------
   async getDir(path) {
@@ -61,8 +74,21 @@ export class Exporter {
     return (await this.getDir(i < 0 ? '' : path.slice(0, i))).getFileHandle(path.slice(i + 1), { create });
   }
   async write(path, data) {
-    const w = await (await this.handle(path)).createWritable();
-    try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; }
+    return this.disk(async () => {
+      const w = await (await this.handle(path)).createWritable();
+      try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; }
+    });
+  }
+  // Tells a file that cannot be saved from a disk that is full or gone
+  async disk(work) {
+    try { return await work(); }
+    catch (e) {
+      if (e.name === 'QuotaExceededError') throw new DiskError(t('diskFull'));
+      if (/^(NotAllowed|NotFound|InvalidState)Error$/.test(e.name)) {
+        try { await this.out.keys().next(); await (await this.out.getFileHandle(STATE)).getFile(); } catch { throw new DiskError(t('folderLost')); }
+      }
+      throw e;
+    }
   }
   unique(path) {
     let p = path;
@@ -75,17 +101,20 @@ export class Exporter {
   // ---------- Network ----------
   loginUrl(u) { return u.startsWith(this.rules.root + '/login/') || u.startsWith(this.rules.root + '/enrol/') || u.startsWith(this.rules.root + '/auth/'); }
 
-  async sessionOk() {
+  // => null if all is well, or why not: 'login' | 'offline'
+  async trouble() {
     try {
-      const r = await fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store' });
+      const r = await within(STALL, fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store' }));
       r.body?.cancel();
-      return !this.loginUrl(r.url) && r.url.startsWith(this.rules.root + '/course/');
-    } catch { return false; }
+      if (r.status >= 500 || r.status === 429) return 'offline';
+      return !this.loginUrl(r.url) && r.url.startsWith(this.rules.root + '/course/') ? null : 'login';
+    } catch { return 'offline'; }
   }
-  // Session expired or network down: pause until the user has dealt with it
+  // Session expired, network down or server overloaded: pause until it is over
   async ensureSession() {
     this.checking ??= (async () => {
-      while (!(await this.sessionOk())) { this.check(); await this.ui.needLogin(); this.check(); }
+      for (let why; (why = await this.trouble());) { this.check(); await this.ui.pause(why); this.check(); }
+      this.ui.resume();
     })().finally(() => { this.checking = null; });
     return this.checking;
   }
@@ -95,16 +124,30 @@ export class Exporter {
       this.check();
       let err;
       try {
-        const r = await fetch(url, { credentials: own ? 'include' : 'omit', referrerPolicy: 'no-referrer' });
+        const ctl = new AbortController();
+        const r = await within(STALL, fetch(url, { credentials: own ? 'include' : 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([ctl.signal, this.halt.signal]) })).catch(e => { ctl.abort(); throw e; });
+        r.giveUp = () => ctl.abort(new Error(t('stalled')));
         if (own && this.loginUrl(r.url)) { r.body?.cancel(); err = new Error(t('noAccess')); }
         else if (r.ok) return r;
         else { r.body?.cancel(); err = new Error('HTTP ' + r.status); if (r.status < 500 && r.status !== 429) throw Object.assign(err, { fatal: true }); }
-      } catch (e) { if (e.fatal) throw e; err = e; }
+      } catch (e) { if (e.fatal || e instanceof StopError) throw e; err = e; }
       if (i >= (own ? 2 : 0)) throw err;
       await this.ensureSession();
       await new Promise(r => setTimeout(r, 500 * (i + 1)));
     }
   }
+
+  // The body of a response, given up if it falls silent halfway
+  watch(r, each = () => {}) {
+    let timer;
+    const alive = () => { clearTimeout(timer); timer = setTimeout(r.giveUp, STALL); };
+    alive();
+    return r.body.pipeThrough(new TransformStream({
+      transform: (c, out) => { alive(); this.check(); each(c); out.enqueue(c); },
+      flush: () => clearTimeout(timer),
+    }));
+  }
+  bytes(r) { return r.body ? new Response(this.watch(r)).arrayBuffer() : r.arrayBuffer(); }
 
   // ---------- Queue ----------
   add(url, ctx = {}) {
@@ -131,7 +174,10 @@ export class Exporter {
         this.check();
         const i = this.queue.findIndex(r => r.kind === kind);
         if (i < 0) {
-          if (!this.queue.length && !this.running) return;
+          if (!this.queue.length && !this.running) {
+            if (!this.later.length) return;
+            this.queue.push(...this.later.splice(0)); this.wake(); continue;
+          }
           await new Promise(r => { (this.idle ??= []).push(r); });
           continue;
         }
@@ -139,8 +185,9 @@ export class Exporter {
         this.running++;
         try { await (kind === 'page' ? this.doPage(rec, tab) : this.doFile(rec)); rec.status = rec.status === 'queued' ? 'done' : rec.status; }
         catch (e) {
-          if (e instanceof StopError) throw e;
+          if (e instanceof StopError || e instanceof DiskError) { this.queue.push(rec); throw e; }
           if (e instanceof SkipError) { rec.status = 'skipped'; this.report.skipped.push([rec.title || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); }
+          else if (!rec.again && !e.fatal) { rec.again = true; this.later.push(rec); }
           else { rec.status = 'failed'; this.report.failed.push([this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); this.ui.log(`${t('failed')}: ${rec.key} (${e.message})`); }
         } finally {
           this.running--; this.stats(); this.wake();
@@ -149,16 +196,25 @@ export class Exporter {
     };
     for (const t of this.tabs) lanes.push(lane('page', t));
     for (let i = 0; i < 4; i++) lanes.push(lane('file'));
-    try { await Promise.all(lanes); } catch (e) { this.stopped = true; this.wake(); await Promise.allSettled(lanes); throw e; }
+    try { await Promise.all(lanes); } catch (e) { this.stop(); await Promise.allSettled(lanes); throw e; }
   }
   wake() { const w = this.idle || []; this.idle = null; w.forEach(f => f()); }
+
+  // What rec turned out to be after a redirect, or null if something else already stands for it
+  become(rec, key, kind) {
+    rec.alias = key;
+    const known = this.recs.get(key);
+    if (known) return known.from === rec ? known : null;   // its own, from an attempt that failed
+    const f = { ...rec, key, kind, alias: undefined, from: rec, status: 'done' };
+    this.recs.set(key, f); return f;
+  }
 
   // ---------- Pages ----------
   async doPage(rec, tab) {
     let url = rec.key;
     if (rec.mod === 'url') { // with forceview a URL activity does not redirect, so its real address can be read
       const r = await this.get(rec.key + '&forceview=1');
-      const d = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const d = new DOMParser().parseFromString(new TextDecoder().decode(await this.bytes(r)), 'text/html');
       const a = d.querySelector('.urlworkaround a[href]');
       const to = a && abs(a.getAttribute('href'), r.url);
       if (/^https?:/.test(to)) { rec.external = to; this.noteExternal(rec.external, this.cms.get(rec.cmid)?.name); return; }
@@ -167,11 +223,11 @@ export class Exporter {
     const r = await this.get(url);
     if (!isHtml(r.headers.get('content-type')) || this.rules.classify(r.url).kind === 'file') {
       const c = this.rules.classify(r.url);     // mod/resource redirected to its file
-      if (c.kind === 'file' && this.recs.has(c.key)) { r.body?.cancel(); rec.alias = c.key; return; }
-      const f = c.kind === 'file' ? { key: c.key, kind: 'file', cmid: rec.cmid, status: 'done', main: true } : rec;
-      if (f !== rec) { this.recs.set(c.key, f); rec.alias = c.key; }
+      const f = c.kind === 'file' ? this.become(rec, c.key, 'file') : rec;
+      if (!f) { r.body?.cancel(); return; }
+      f.main = f !== rec;
       try { return await this.saveFile(f, r); }
-      catch (e) { if (e instanceof StopError || e instanceof SkipError) throw e; await this.ensureSession(); return this.doFile(f); }
+      catch (e) { if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError) throw e; await this.ensureSession(); return this.doFile(f); }
     }
     r.body?.cancel();
     const fin = this.rules.classify(r.url);
@@ -179,9 +235,8 @@ export class Exporter {
     const reason = fin.mod && whyNot(fin.mod, this.interactive);
     if (reason) throw new SkipError(t(reason));
     if (fin.key !== rec.key) {                   // redirected to another page: treat both as one
-      if (this.recs.has(fin.key)) { rec.alias = fin.key; return; }
-      const f = { ...rec, key: fin.key, status: 'done' };
-      this.recs.set(fin.key, f); rec.alias = fin.key; rec = f;
+      rec = this.become(rec, fin.key, 'page');
+      if (!rec) return;
     }
     let snap;
     for (let i = 0; ; i++) {
@@ -217,8 +272,8 @@ export class Exporter {
       chrome.tabs.onUpdated.addListener(on); chrome.tabs.onRemoved.addListener(gone);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
-    const [ready] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady });
-    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: snapshot });
+    const [ready] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady }));
+    const [r] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot }));
     if (!r?.result) throw new Error(t('captureFailed'));
     if (ready?.result?.length > 5) r.result.html = r.result.html.replaceAll(ready.result, '');
     return r.result;
@@ -281,7 +336,7 @@ export class Exporter {
     for (let i = 0; ; i++) {
       try { return await this.saveFile(rec, await this.get(rec.key)); }
       catch (e) { // connection lost midway: start the file over
-        if (e instanceof StopError || e instanceof SkipError || e.fatal || i >= 2) throw e;
+        if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e.fatal || i >= 2) throw e;
         await this.ensureSession();
       }
     }
@@ -312,7 +367,7 @@ export class Exporter {
     if (rec.main && this.prev[rec.key] && await this.reuse(rec, this.prev[rec.key])) { r.body?.cancel(); return; }
     const path = rec.dest ??= this.place(rec, html);
     if (html || /\.css$/i.test(name)) {           // an uploaded website: keep its folders and follow its references to the files beside it
-      const buf = await r.arrayBuffer(); const text = new TextDecoder().decode(buf);
+      const buf = await this.bytes(r); const text = new TextDecoder().decode(buf);
       await this.write(path, buf);
       const refs = html
         ? [...new DOMParser().parseFromString(text, 'text/html').querySelectorAll('[src],[href],[data],[poster]')].map(e => e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('data') || e.getAttribute('poster'))
@@ -323,13 +378,12 @@ export class Exporter {
       this.files[rec.key] = { path, size: buf.byteLength, html: true }; this.count.bytes += buf.byteLength;
     } else {
       let n = 0;
-      await this.save(async () => {
+      await this.save(() => this.disk(async () => {
         const w = await (await this.handle(path)).createWritable();
-        const self = this;
-        await r.body.pipeThrough(new TransformStream({ transform(c, ctl) { self.check(); n += c.byteLength; self.count.bytes += c.byteLength; ctl.enqueue(c); } })).pipeTo(w, { preventClose: true });
+        await this.watch(r, c => { n += c.byteLength; this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
         await w.close();
-      });
+      }));
       this.files[rec.key] = { path, size: n };
     }
     rec.path = path; this.count.files++;
@@ -341,7 +395,7 @@ export class Exporter {
     url = noHash(url);
     if (!this.assets.has(url)) {
       this.assets.set(url, this.fetchAsset(url).catch(e => {
-        if (e instanceof StopError) throw e;
+        if (e instanceof StopError || e instanceof DiskError) throw e;
         if (!quiet) this.report.failed.push([t('asset'), hasSecret(url) ? url.replace(/\.php.*/i, '.php') : url, e.message]);
         return null;
       }));
@@ -350,7 +404,7 @@ export class Exporter {
   }
   async fetchAsset(url) {
     if (!this.rules.isAsset(url)) throw new Error(t('notAsset'));
-    const { type, buf } = await this.net(async () => { const r = await this.get(url); return { type: (r.headers.get('content-type') || '').split(';')[0], buf: await r.arrayBuffer() }; });
+    const { type, buf } = await this.net(async () => { const r = await this.get(url); return { type: (r.headers.get('content-type') || '').split(';')[0], buf: await this.bytes(r) }; });
     if (isHtml(type)) throw new Error(t('notAsset'));
     let name = safeName(decodeURIComponent(new URL(url).pathname.split('/').pop() || 'x'), 50);
     const ext = EXT[type]; if (ext && !(ext === '.jpg' && /\.jpe?g$/i.test(name)) && !name.toLowerCase().endsWith(ext)) name += ext;
@@ -374,7 +428,7 @@ export class Exporter {
       if (/\.(eot|svg)(\?|#|$)/i.test(u)) return 'data:,';
       this.fonts ??= new Map(); const k = noHash(u);
       if (!this.fonts.has(k)) this.fonts.set(k, this.net(async () => {
-        const blob = await (await this.get(k)).blob();
+        const r = await this.get(k); const blob = new Blob([await this.bytes(r)], { type: r.headers.get('content-type') || '' });
         return new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
       }).catch(e => { if (e instanceof StopError) throw e; return u; }));
       return this.fonts.get(k);
@@ -473,19 +527,18 @@ export class Exporter {
       try { saved = JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { /* no earlier export */ }
       for await (const _ of dir.keys()) { empty = false; break; }
       if (!empty && saved?.course !== this.rules.courseUrl) continue;
-      this.out = dir; this.prev = saved?.files || {};
+      this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete;
       return this.saveState();                                            // so that it is recognised even if this export is cut short
     }
   }
   saveState() {
-    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, date: new Date().toISOString(), files: { ...this.prev, ...this.files } }));
+    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, date: new Date().toISOString(), complete: this.complete, files: { ...this.prev, ...this.files } }));
   }
 
   // ---------- Main ----------
   async run() {
     const { ui } = this;
     await this.ensureSession();
-    this.tabs = [];
     try {
       const me = await chrome.tabs.getCurrent();
       for (let i = 0; i < 2; i++) {
@@ -504,7 +557,12 @@ export class Exporter {
       await this.openFolder();
       ui.title(this.title);
       this.add(`${this.rules.root}/grade/report/user/index.php?id=${this.rules.course}`);
-      await this.drain();
+      try { await this.drain(); }
+      catch (e) { // stopped: leave a copy that works with what there is, unless a complete one from before is already there
+        if (!(e instanceof StopError) || this.complete) throw e;
+        this.partial = true; this.stopped = false; this.halt = new AbortController(); ui.log(t('finishing'));
+        for (const r of [...this.queue, ...this.later]) this.report.failed.push([this.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
+      }
 
       await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled') })};\n` +
         await (await fetch(chrome.runtime.getURL('offline.js'))).text());
@@ -516,7 +574,8 @@ export class Exporter {
         rec.html = null;
       }
       await this.write('report.html', this.reportHtml());
-      return { folder: this.folder, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
+      this.complete = !this.partial;
+      return { partial: this.partial, folder: this.folder, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {
       if (this.out) await this.saveState().catch(() => {});
       this.stopped = true;

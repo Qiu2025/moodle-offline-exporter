@@ -21,7 +21,13 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 3. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni las dos pestañas que abre.
 4. Abre `index.html` en la carpeta del curso.
 
-Un candado indica que la sesión ha caducado o que se ha perdido la conexión. Púlsalo, inicia sesión y vuelve a la página de exportación para continuar.
+El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Si algo se interpone:
+
+- **Candado**: la sesión ha caducado. Púlsalo, inicia sesión y vuelve a la página de exportación para continuar.
+- **Señal**: no hay conexión o el servidor está saturado. Continúa por sí sola.
+- **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y el informe enumera el resto. Una copia completa anterior se queda como estaba.
+
+Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten.
 
 ### Opciones
 

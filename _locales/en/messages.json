@@ -172,5 +172,29 @@
   },
   "riskSkip": {
     "message": "Keep skipping"
+  },
+  "chooseFolder": {
+    "message": "Choose a folder"
+  },
+  "offline": {
+    "message": "Waiting for the connection. Click to try now."
+  },
+  "stalled": {
+    "message": "The server stopped answering"
+  },
+  "diskFull": {
+    "message": "The disk is full. Free some space and export again to the same place: what is already saved is kept."
+  },
+  "folderLost": {
+    "message": "The folder is no longer available. Export again to the same place: what is already saved is kept."
+  },
+  "finishing": {
+    "message": "Finishing what is already saved…"
+  },
+  "partial": {
+    "message": "Incomplete: $1"
+  },
+  "notReached": {
+    "message": "Not reached: the export was stopped"
   }
 }

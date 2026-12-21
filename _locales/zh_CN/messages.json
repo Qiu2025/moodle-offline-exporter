@@ -172,5 +172,29 @@
   },
   "riskSkip": {
     "message": "继续跳过"
+  },
+  "chooseFolder": {
+    "message": "选择文件夹"
+  },
+  "offline": {
+    "message": "等待网络恢复，点击立即重试"
+  },
+  "stalled": {
+    "message": "服务器没有响应"
+  },
+  "diskFull": {
+    "message": "磁盘已满。清出空间后重新导出到同一位置即可，已保存的内容会保留。"
+  },
+  "folderLost": {
+    "message": "无法再访问该文件夹。重新导出到同一位置即可，已保存的内容会保留。"
+  },
+  "finishing": {
+    "message": "正在整理已保存的内容…"
+  },
+  "partial": {
+    "message": "未导完：$1"
+  },
+  "notReached": {
+    "message": "导出中途停止，还没轮到"
   }
 }

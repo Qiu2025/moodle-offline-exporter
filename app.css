@@ -16,8 +16,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .ring circle:first-child { stroke: var(--line); }
 #bar { stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; transition: stroke-dashoffset .5s; }
 .glyph { position: absolute; inset: 52px; width: 56px; height: 56px; }
-[data-state=run] #bar, [data-state=login] #bar, [data-state=done] #bar { opacity: 1; }
-[data-state=login] #go { animation: pulse 1.6s ease-in-out infinite; }
+[data-state=run] #bar, [data-state=login] #bar, [data-state=offline] #bar, [data-state=done] #bar { opacity: 1; }
+[data-state=login] #go, [data-state=offline] #go, [data-state=folder] #go { animation: pulse 1.6s ease-in-out infinite; }
 [data-state=done] #go { color: var(--ok); cursor: default; }
 [data-state=fail] #go { color: var(--bad); }
 [data-state=none] #go { color: var(--dim); cursor: default; }

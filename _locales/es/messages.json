@@ -172,5 +172,29 @@
   },
   "riskSkip": {
     "message": "Seguir omitiéndolos"
+  },
+  "chooseFolder": {
+    "message": "Elige una carpeta"
+  },
+  "offline": {
+    "message": "Esperando la conexión. Pulsa para probar ahora."
+  },
+  "stalled": {
+    "message": "El servidor dejó de responder"
+  },
+  "diskFull": {
+    "message": "El disco está lleno. Libera espacio y vuelve a exportar en el mismo sitio: lo ya guardado se conserva."
+  },
+  "folderLost": {
+    "message": "La carpeta ya no está disponible. Vuelve a exportar en el mismo sitio: lo ya guardado se conserva."
+  },
+  "finishing": {
+    "message": "Terminando lo que ya está guardado…"
+  },
+  "partial": {
+    "message": "Incompleta: $1"
+  },
+  "notReached": {
+    "message": "No se llegó: se detuvo la exportación"
   }
 }
