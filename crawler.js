@@ -22,7 +22,7 @@ function limiter(n) {
 }
 
 export class Exporter {
-  // ui: { log(msg), stats(obj), needLogin(): Promise }
+  // ui: { title(text), log(msg), item('page'|'file', name), stats(obj), needLogin(): Promise }
   constructor({ root, course, dir, maxMB = 0, interactive = false, ui }) {
     this.rules = new Rules(root, course);
     this.parent = dir; this.maxBytes = maxMB ? maxMB * 1048576 : 0;
@@ -192,7 +192,7 @@ export class Exporter {
     this.learn(doc);
     this.discover(doc, snap.url, rec);
     this.count.pages++;
-    this.ui.log(`页面：${rec.title}`);
+    this.ui.log(rec.title); this.ui.item('page', rec.title);
   }
   pageName(key) {
     const u = new URL(key);
@@ -284,7 +284,7 @@ export class Exporter {
     if (old.html || this.taken.has(old.path.toLowerCase())) return false;
     try { if ((await (await this.handle(old.path, false)).getFile()).size !== old.size) return false; } catch { return false; }
     this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = old;
-    this.count.files++; this.count.reused++; return true;
+    this.count.files++; this.count.reused++; this.ui.item('file', old.path.slice(6)); return true;
   }
   place(rec, html) {
     const p = parsePluginfile(rec.key);
@@ -326,7 +326,7 @@ export class Exporter {
       this.files[rec.key] = { path, size: n };
     }
     rec.path = path; this.count.files++;
-    this.ui.log(`文件：${path.slice(6)}`);
+    this.ui.log(path.slice(6)); this.ui.item('file', path.slice(6));
   }
 
   // ---------- 样式 / 图标 / 图片 ----------

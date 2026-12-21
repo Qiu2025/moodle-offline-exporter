@@ -4,7 +4,10 @@ function detect() {
   const cfg = window.M && window.M.cfg;
   if (!cfg || !cfg.wwwroot) return { error: 'not-moodle' };
   if (!m || m[1] === '1') return { error: 'not-course' };
-  return { root: cfg.wwwroot, course: m[1] };
+  const h1 = /\/course\/view\.php$/.test(location.pathname) && document.querySelector('.page-header-headings h1, #page-header h1, h1');
+  const crumb = document.querySelector(`.breadcrumb a[href*="/course/view.php?id=${m[1]}"]`);
+  const name = (h1 && h1.textContent) || (crumb && (crumb.title || crumb.textContent)) || '';
+  return { root: cfg.wwwroot, course: m[1], name: name.replace(/\s+/g, ' ').trim() };
 }
 
 chrome.action.onClicked.addListener(async (tab) => {

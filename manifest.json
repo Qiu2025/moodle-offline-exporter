@@ -1,11 +1,34 @@
 {
   "manifest_version": 3,
   "name": "Moodle 离线导出",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "把整门 Moodle 课程保存成可以离线浏览的网页，文件按章节分类。",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "scripting", "power"],
-  "optional_host_permissions": ["http://*/*", "https://*/*"],
-  "background": { "service_worker": "background.js" },
-  "action": { "default_title": "导出这门 Moodle 课程" }
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "power"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "导出这门 Moodle 课程",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }
