@@ -53,11 +53,13 @@ Nombre del curso/
 
 Exporta de nuevo en el mismo lugar para actualizar las páginas y añadir los archivos nuevos.
 
+Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Encuentra palabras en las páginas y nombres de archivos, no el texto de los PDF.
+
 ## Qué no funciona sin conexión
 
 - El contenido de otros sitios, como YouTube, Drive o Teams. El informe incluye los enlaces.
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
-- Todo lo que necesita el servidor, como buscar, publicar o entregar.
+- Todo lo que necesita el servidor, como publicar o entregar.
 
 ## Qué rastro deja en Moodle
 
@@ -96,6 +98,6 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost). Otras versiones 
 | `rules.js` | Qué enlaces se pueden abrir, y los nombres de archivo |
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |
 | `capture.js` | Espera a que cargue una página de Moodle y la captura |
-| `offline.js` | Secciones y menús en la copia sin conexión |
+| `offline.js` | Secciones, menús y búsqueda en la copia sin conexión |
 | `i18n.js` `_locales/` | Traducciones |
 | `tests/` | Pruebas automáticas, no hacen falta para usar la extensión |

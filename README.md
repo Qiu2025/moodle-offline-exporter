@@ -53,11 +53,13 @@ Course name/
 
 Export to the same place again to update the pages and add new files.
 
+Every saved page has a search box: click the magnifying glass or press `/`. It finds words in pages and names of files, not text inside PDFs.
+
 ## What does not work offline
 
 - Content on other sites, such as YouTube, Drive or Teams. The report lists the links.
 - H5P activities, which are saved as a picture of their first screen.
-- Anything that needs the server, such as searching, posting or submitting.
+- Anything that needs the server, such as posting or submitting.
 
 ## What it leaves in Moodle
 
@@ -96,6 +98,6 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost). Other versions and 
 | `rules.js` | Which links may be opened, and file names |
 | `crawler.js` | Opens pages, downloads files, rewrites links |
 | `capture.js` | Waits for a Moodle page to load and captures it |
-| `offline.js` | Sections and menus in the offline copy |
+| `offline.js` | Sections, menus and search in the offline copy |
 | `i18n.js` `_locales/` | Translations |
 | `tests/` | Automated tests, not needed to use the extension |

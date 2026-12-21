@@ -145,6 +145,12 @@ test('exports the course, and the copy works offline', async () => {
     const content = page.locator('#c1'), toggle = page.locator('[data-for=sectiontoggler]');
     await toggle.click(); assert.ok(!await content.isVisible(), 'section did not collapse');
     await toggle.click(); assert.ok(await content.isVisible(), 'section did not expand');
+    await page.locator('#mo-lens').click(); // search
+    await page.keyboard.type('GUIA');
+    assert.deepEqual(await page.$$eval('#mo-search a', a => a.map(x => decodeURIComponent(x.href).split('/').pop()).slice(0, 1)), ['Guía.pdf']);
+    await page.fill('#mo-search input', 'dudas');
+    assert.equal(await page.locator('#mo-search mark').first().innerText(), 'dudas');
+    await page.keyboard.press('Enter'); await page.waitForURL(/course-overview/);
     const activities = path.join(dir, files.find(f => f.startsWith('pages/course-overview')));
     await page.goto(pathToFileURL(activities).href);
     const forum = page.getByText('Foro de dudas');

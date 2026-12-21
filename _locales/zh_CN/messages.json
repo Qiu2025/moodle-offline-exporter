@@ -196,5 +196,11 @@
   },
   "notReached": {
     "message": "导出中途停止，还没轮到"
+  },
+  "copySearch": {
+    "message": "搜索这门课"
+  },
+  "copyNothing": {
+    "message": "没有找到"
   }
 }

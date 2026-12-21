@@ -515,6 +515,26 @@ export class Exporter {
     return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
   }
 
+  // ---------- Search in the copy ----------
+  text(html) {
+    const main = new DOMParser().parseFromString(html, 'text/html').querySelector('#region-main, [role="main"], main');
+    if (!main) return '';
+    main.querySelectorAll('script,style,noscript,template,nav,.mediaplugin,.accesshide,.sr-only,.visually-hidden,.activity-navigation,.modal').forEach(e => e.remove());
+    main.querySelectorAll('p,div,li,td,th,h1,h2,h3,h4,h5,h6,br,option,button').forEach(e => e.after(' '));
+    return main.textContent.replace(/\s+/g, ' ').trim().slice(0, 50000);
+  }
+  // => [title, path, section, text] of each page and file
+  searchIndex() {
+    const out = [];
+    for (const r of this.recs.values()) {
+      if (!r.path || r.alias) continue;
+      if (r.path.startsWith('files/')) { const p = r.path.split('/'); out.push([p.pop(), r.path, p.slice(1).join(' / '), '']); continue; }
+      const cm = this.cms.get(r.cmid), main = /\/view\.php\?id=\d+$/.test(r.key);
+      out.push([(main && cm?.name) || (r.title || '').split(' | ')[0], r.path, this.sections.get(cm?.section) || '', r.text || '']);
+    }
+    return out;
+  }
+
   // The folder is named after the course. One that exists is used only if it is empty or holds an earlier
   // export of this very course; anything else is left alone.
   async openFolder() {
@@ -564,15 +584,16 @@ export class Exporter {
         for (const r of [...this.queue, ...this.later]) this.report.failed.push([this.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
       }
 
-      await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled') })};\n` +
+      await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search: t('copySearch'), nothing: t('copyNothing') })};\n` +
         await (await fetch(chrome.runtime.getURL('offline.js'))).text());
-      this.taken.add('assets/offline.js');
+      this.taken.add('assets/offline.js'); this.taken.add('assets/search.js');
       for (const rec of this.recs.values()) {
         this.check();
         if (!rec.html) continue;
         await this.write(rec.path, await this.rewrite(rec.html, rec.url, rec.path));
-        rec.html = null;
+        rec.text = this.text(rec.html); rec.html = null;
       }
+      await this.write('assets/search.js', `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
       await this.write('report.html', this.reportHtml());
       this.complete = !this.partial;
       return { partial: this.partial, folder: this.folder, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };

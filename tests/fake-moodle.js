@@ -18,7 +18,7 @@ export async function startMoodle() {
       <link rel="stylesheet" href="${site.root}/theme/styles.php/boost/1/all"><script>window.M={cfg:{wwwroot:"${site.root}",sesskey:"SECRET1"},util:{pending_js:[]}}</script></head>
       <body class="path-mod course-${course}" id="page-x"><a href="${site.root}/login/logout.php?sesskey=SECRET1">Salir</a>
       <div id="courseindex" data-flexitour="highlight"><div id="courseindex-content"></div></div><span data-flexitour="container">TOUR</span>
-      <h1>${title}</h1>${body}
+      <main id="region-main"><h1>${title}</h1>${body}</main>
       <script>setTimeout(()=>{document.getElementById('courseindex-content').innerHTML=\`
         <div class="courseindex-section" data-id="31" data-number="1"><a data-for="section_title">Tema 1</a>
         <div data-for="cm" data-id="1"><a class="courseindex-link" href="${site.root}/mod/page/view.php?id=1">Apuntes</a></div>
