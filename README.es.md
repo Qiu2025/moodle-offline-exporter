@@ -74,7 +74,7 @@ Exportar consiste en abrir el curso página por página con tu cuenta, así que 
 | Mensajes de los foros marcados como leídos, si el foro lo controla | Sí | Sí |
 | Lecciones empezadas, con su temporizador | No | **Sí** |
 | Intentos de SCORM registrados, que pueden estar limitados | No | **Sí** |
-| Entregas, cuestionarios empezados, votos, publicaciones o mensajes | Nunca | Nunca |
+| Entregas, cuestionarios empezados, votos, publicaciones o mensajes, ajustes cambiados | Nunca | Nunca |
 
 Tú no puedes deshacerlo. Si el curso sigue en marcha y esto te importa, espera a que termine.
 

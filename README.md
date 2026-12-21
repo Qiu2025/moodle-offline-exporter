@@ -74,7 +74,7 @@ Exporting means opening the course page by page with your account, so Moodle rec
 | Forum posts marked as read, if the forum tracks it | Yes | Yes |
 | Lessons started, with their timer | No | **Yes** |
 | SCORM attempts recorded, which may be limited | No | **Yes** |
-| Work submitted, quizzes started, votes, posts, messages | Never | Never |
+| Work submitted, quizzes started, votes, posts, messages, settings changed | Never | Never |
 
 You cannot undo these yourself. If the course is still running and this matters to you, wait until it ends.
 
