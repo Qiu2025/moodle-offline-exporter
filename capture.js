@@ -75,5 +75,6 @@ export function snapshot() {
   }
   // Panels that never loaded are named, and do not pretend to be loading forever
   const missing = [...document.querySelectorAll('[data-region="loading-icon-container"][data-modname]:not([data-loaded])')].map(p => { p.textContent = '—'; return p.dataset.modname; });
-  return { missing, html: serialize(document), url: location.href, title: document.title, bodyClass: document.body.className, bodyId: document.body.id };
+  const status = performance.getEntriesByType('navigation')[0]?.responseStatus || 0;
+  return { missing, status, html: serialize(document), url: location.href, title: document.title, bodyClass: document.body.className, bodyId: document.body.id };
 }

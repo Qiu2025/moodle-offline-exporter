@@ -18,6 +18,7 @@ export class StopError extends Error {}
 export class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
 
 const STALL = 60000;               // a connection silent for this long is given up
+const LOAD = 45000;                // a page still loading is captured as it is
 const FREEZE = 90000;              // and so is a page that does not answer
 function within(ms, promise) {
   let timer;
@@ -109,14 +110,19 @@ export class Exporter {
       const r = await within(STALL, fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store' }));
       r.body?.cancel();
       if (r.status >= 500 || r.status === 429) return 'offline';
-      if (r.url.startsWith(this.rules.root + '/course/view.php')) return null;
+      if (r.url.startsWith(this.rules.root + '/') && /^\/(course\/(view|section)\.php|mod\/)/.test(r.url.slice(this.rules.root.length))) return null;
       if (!r.url.startsWith(this.rules.root + '/') || r.url.startsWith(this.rules.root + '/login/')) return 'login';
       // Sent elsewhere: if a page that needs a login opens, the session is fine and it is the course that is closed
       const mine = `${this.rules.root}/user/preferences.php`;
       const me = await within(STALL, fetch(mine, { credentials: 'include', cache: 'no-store' }));
       me.body?.cancel();
       return me.ok && me.url.startsWith(mine) ? 'closed' : 'login';
-    } catch { return 'offline'; }
+    } catch {
+      try { // a login page on another site cannot be read, but the redirect to it shows that Moodle is up
+        const r = await within(STALL, fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store', redirect: 'manual' }));
+        return r.type === 'opaqueredirect' ? 'login' : 'offline';
+      } catch { return 'offline'; }
+    }
   }
   // Session expired, network down or server overloaded: pause until it is over
   async ensureSession() {
@@ -228,30 +234,40 @@ export class Exporter {
       if (/^https?:/.test(to)) { rec.external = to; this.noteExternal(rec.external, this.cms.get(rec.cmid)?.name); return; }
       url = r.url;
     }
-    const r = await this.get(url);
-    if (!isHtml(r.headers.get('content-type')) || this.rules.classify(r.url).kind === 'file') {
-      const c = this.rules.classify(r.url);     // mod/resource redirected to its file
-      const f = c.kind === 'file' ? this.become(rec, c.key, 'file') : rec;
-      if (!f) { r.body?.cancel(); return; }
-      f.main = f !== rec;
-      try { return await this.saveFile(f, r); }
-      catch (e) { if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError) throw e; await this.ensureSession(); return this.doFile(f); }
-    }
-    r.body?.cancel();
-    const fin = this.rules.classify(r.url);
-    if (fin.kind !== 'page') throw new SkipError(t('outside'));
-    const reason = fin.mod && whyNot(fin.mod, this.interactive);
-    if (reason) throw new SkipError(t(reason));
-    if (fin.key !== rec.key) {                   // redirected to another page: treat both as one
-      rec = this.become(rec, fin.key, 'page');
-      if (!rec) return;
+    if (rec.mod === 'resource' || rec.mod === 'url') { // these may turn out to be a file; any other page is opened just once
+      const r = await this.get(url);
+      if (!isHtml(r.headers.get('content-type')) || this.rules.classify(r.url).kind === 'file') {
+        const c = this.rules.classify(r.url);     // mod/resource redirected to its file
+        const f = c.kind === 'file' ? this.become(rec, c.key, 'file') : rec;
+        if (!f) { r.body?.cancel(); return; }
+        f.main = f !== rec;
+        try { return await this.saveFile(f, r); }
+        catch (e) { if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError) throw e; await this.ensureSession(); return this.doFile(f); }
+      }
+      r.body?.cancel();
     }
     let snap;
     for (let i = 0; ; i++) {
-      snap = await this.render(tab, r.url);
-      if (!this.loginUrl(snap.url) && snap.bodyId !== 'page-login-index') break;
-      if (i > 1) throw new Error(t('noAccess'));
+      let err;
+      try {
+        snap = await this.render(tab, url);
+        if (this.loginUrl(snap.url) || snap.bodyId === 'page-login-index') err = new Error(t('noAccess'));
+        else if (snap.status >= 400) { err = new Error('HTTP ' + snap.status); if (snap.status < 500 && snap.status !== 429) throw Object.assign(err, { fatal: true }); }
+      } catch (e) { if (e.fatal || e instanceof StopError) throw e; err = e; }
+      if (!err) break;
+      if (i > 1) throw err;
       await this.ensureSession();
+      await new Promise(r => setTimeout(r, 500 * (i + 1)));
+    }
+    const fin = this.rules.classify(snap.url);
+    if (fin.kind !== 'page') throw new SkipError(t('outside'));
+    const reason = fin.mod && whyNot(fin.mod, this.interactive);
+    if (reason) throw new SkipError(t(reason));
+    if (fin.key !== rec.key && rec.key === this.rules.courseUrl) { // a course made of one activity opens straight on it
+      this.recs.set(fin.key, { key: fin.key, alias: rec.key, status: 'done' });
+    } else if (fin.key !== rec.key) {            // redirected to another page: treat both as one
+      rec = this.become(rec, fin.key, 'page');
+      if (!rec) return;
     }
     if (!new RegExp(`(^|\\s)course-${this.rules.course}(\\s|$)`).test(snap.bodyClass)) throw new SkipError(t('otherCourse'));
     rec.html = snap.html; rec.url = snap.url; rec.title = snap.title;
@@ -276,7 +292,10 @@ export class Exporter {
       const done = f => { chrome.tabs.onUpdated.removeListener(on); chrome.tabs.onRemoved.removeListener(gone); clearTimeout(timer); f(); };
       const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') started = true; if (ch.status === 'complete' && started) done(resolve); };
       const gone = id => { if (id === tabId) { this.stopped = true; done(() => reject(new StopError(t('tabClosed')))); } };
-      const timer = setTimeout(() => done(resolve), 45000); // capture anyway when an external resource hangs
+      const timer = setTimeout(async () => { // capture anyway when an external resource hangs, but not if the tab still shows the page before
+        const tab = await chrome.tabs.get(tabId).catch(() => null);
+        done(tab?.pendingUrl ? () => reject(new Error(t('stalled'))) : resolve);
+      }, LOAD);
       chrome.tabs.onUpdated.addListener(on); chrome.tabs.onRemoved.addListener(gone);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
