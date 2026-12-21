@@ -122,6 +122,7 @@ test('exports the course, and the copy works offline', async () => {
   for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} missing from the report`);
 
   assert.ok(!site.hits.includes('/mod/lesson/view.php?id=3'), 'opened a lesson');
+  assert.deepEqual(site.hits.filter(h => /^\/(lib\/ajax|r\.php)\//.test(h)).map(h => h.split('info=')[1]), ['core_courseformat_get_state'], 'a page saved something in Moodle');
   assert.equal(site.hits.filter(h => h === '/mod/quiz/view.php?id=6').length, 1, 'opened a page more than once');
   assert.ok(site.fetched.length > 5 && !site.fetched.some(h => h.startsWith('/mod/url/view.php?id=99')), 'fetched a page posing as an image');
   assert.ok(!files.some(f => f.startsWith('pages/lesson')), 'saved a lesson reached by a redirect');

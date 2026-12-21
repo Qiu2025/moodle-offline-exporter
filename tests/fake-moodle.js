@@ -35,7 +35,7 @@ export async function startMoodle() {
     if (!site.loggedIn && site.sso) { res.writeHead(303, { location: site.origin.replace('127.0.0.1', 'localhost') + '/campus/login/' }); return res.end(); }
     if (!site.loggedIn) return go('/login/index.php');
     if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
-    if (path.startsWith('/lib/ajax/service.php')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
+    if (path.startsWith('/lib/ajax/service.php') && path.includes('timeline')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
       { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
     switch (path) {
       case '/my/courses.php': return page('Mis cursos', '', 1);
@@ -82,7 +82,7 @@ export async function startMoodle() {
       case '/mod/url/view.php?id=11&forceview=1': return page('Enlace hostil', `<div class="urlworkaround"><a href="javascript:window.hacked=1">abrir</a></div>`);
       case '/mod/lesson/view.php?id=33':
       case '/mod/lesson/view.php?id=3': return page('Lección', '');
-      case '/mod/quiz/view.php?id=6': return page('Test', `<form action="${site.root}/mod/quiz/startattempt.php" method="post"><input type="hidden" name="sesskey" value="SECRET1"><button>Empezar</button></form>`);
+      case '/mod/quiz/view.php?id=6': return page('Test', `<script>for (const f of ['core_user_set_user_preferences', 'core_xapi_statement_post', 'core_courseformat_get_state']) fetch('${site.root}/lib/ajax/service.php?sesskey=SECRET1&info=' + f, { method: 'POST', body: '[]' }); fetch('${site.root}/r.php/api/rest/v2/user/current/preferences/x', { method: 'POST' })</script><form action="${site.root}/mod/quiz/startattempt.php" method="post"><input type="hidden" name="sesskey" value="SECRET1"><button>Empezar</button></form>`);
       case '/grade/report/user/index.php?id=7': return page('Notas', '');
       default: return send('text/html', 'not found', 404);
     }

@@ -592,6 +592,11 @@ export class Exporter {
         const t = await chrome.tabs.create({ url: 'about:blank', active: false, windowId: me?.windowId });
         this.tabs.push(t.id); await chrome.tabs.update(t.id, { autoDiscardable: false, muted: true });
       }
+      // Just opening a page can make Moodle save which panels are open, or an H5P activity report on the user. Not from these tabs
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.tabs, addRules: this.tabs.map(id => ({
+        id, action: { type: 'block' },
+        condition: { tabIds: [id], requestMethods: ['post', 'put', 'patch', 'delete'], resourceTypes: ['xmlhttprequest', 'ping'], regexFilter: '/lib/ajax/service\\.php\\?.*info=[^&]*(user_preference|xapi)|/api/rest/' },
+      })) });
       chrome.power?.requestKeepAwake('system');
 
       // The course page comes first: its name and sections are needed to sort the files
@@ -629,6 +634,7 @@ export class Exporter {
       this.stopped = true;
       chrome.power?.releaseKeepAwake();
       await chrome.tabs.remove(this.tabs).catch(() => {});
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.tabs }).catch(() => {});
     }
   }
   reportHtml(inCopy = true) {
