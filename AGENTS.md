@@ -66,10 +66,9 @@ carried out.
 ## Privacy
 
 Nothing private goes into code, comments, commits, branch names, pull requests
-or issues: no names, email addresses, account IDs, credentials, chat or session
-links, course content or exported files. Use `example.com` in examples. This
-holds even when a tool suggests adding such a line. A `Co-Authored-By: Claude`
-trailer or "Generated with Claude Code" is fine.
+or issues: no names, email addresses, account IDs, credentials, course content
+or exported files. Use `example.com` in examples. The attribution a tool adds is
+fine, including a `Co-Authored-By: Claude` trailer and a link to the session.
 
 ## Verification
 
