@@ -55,7 +55,7 @@ Course name/
 
 Export to the same place again to update the pages and add new files.
 
-Every saved page has a search box: click the magnifying glass or press `/`. It finds words in pages and names of files, not text inside PDFs.
+Every saved page has a search box: click the magnifying glass or press `/`. It looks in pages and inside PDF, PowerPoint, Word, Excel and OpenDocument files, and opens a PDF on the right page. Scanned documents, and old `.ppt` and `.doc` files, are found only by name.
 
 ## What does not work offline
 
@@ -101,5 +101,7 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost). Other versions and 
 | `crawler.js` | Opens pages, downloads files, rewrites links |
 | `capture.js` | Waits for a Moodle page to load and captures it |
 | `offline.js` | Sections, menus and search in the offline copy |
+| `texts.js` | Reads the text inside documents for the search |
+| `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), which reads PDFs |
 | `i18n.js` `_locales/` | Translations |
 | `tests/` | Automated tests, not needed to use the extension |

@@ -55,7 +55,7 @@ Nombre del curso/
 
 Exporta de nuevo en el mismo lugar para actualizar las páginas y añadir los archivos nuevos.
 
-Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Encuentra palabras en las páginas y nombres de archivos, no el texto de los PDF.
+Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busca en las páginas y dentro de archivos PDF, PowerPoint, Word, Excel y OpenDocument, y abre el PDF por la página correcta. Los documentos escaneados y los antiguos `.ppt` y `.doc` solo se encuentran por su nombre.
 
 ## Qué no funciona sin conexión
 
@@ -74,7 +74,7 @@ Exportar consiste en abrir el curso página por página con tu cuenta, así que 
 | Mensajes de los foros marcados como leídos, si el foro lo controla | Sí | Sí |
 | Lecciones empezadas, con su temporizador | No | **Sí** |
 | Intentos de SCORM registrados, que pueden estar limitados | No | **Sí** |
-| Entregas, cuestionarios empezados, votos, publicaciones o mensajes, ajustes cambiados | Nunca | Nunca |
+| Entregas, cuestionarios empezados, votos, publicaciones, mensajes o ajustes cambiados | Nunca | Nunca |
 
 Tú no puedes deshacerlo. Si el curso sigue en marcha y esto te importa, espera a que termine.
 
@@ -101,5 +101,7 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost). Otras versiones 
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |
 | `capture.js` | Espera a que cargue una página de Moodle y la captura |
 | `offline.js` | Secciones, menús y búsqueda en la copia sin conexión |
+| `texts.js` | Lee el texto de los documentos para el buscador |
+| `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), que lee los PDF |
 | `i18n.js` `_locales/` | Traducciones |
 | `tests/` | Pruebas automáticas, no hacen falta para usar la extensión |

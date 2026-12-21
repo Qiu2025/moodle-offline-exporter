@@ -2,7 +2,21 @@
 import http from 'node:http';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-export const PDF = Buffer.from('%PDF-1.4\n%%EOF\n');
+export const PDF = Buffer.from(`%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2/MediaBox[0 0 300 100]/Resources<</Font<</F 7 0 R>>>>>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/Contents 5 0 R>>endobj
+4 0 obj<</Type/Page/Parent 2 0 R/Contents 6 0 R>>endobj
+5 0 obj<</Length 38>>stream
+BT /F 12 Tf 10 50 Td (Portada) Tj ET
+endstream endobj
+6 0 obj<</Length 40>>stream
+BT /F 12 Tf 10 50 Td (El gradiente) Tj ET
+endstream endobj
+7 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+trailer<</Root 1 0 R>>
+%%EOF
+`);
 
 export async function startMoodle() {
   const site = { hits: [], fetched: [], loggedIn: true, trouble: {} }; // fetched: asked for by the extension itself, not by a page
