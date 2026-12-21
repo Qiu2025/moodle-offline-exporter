@@ -8,9 +8,11 @@ A Chrome and Edge extension that saves a whole Moodle course as an offline copy.
 
 ## Install
 
-1. Choose **Code → Download ZIP** on GitHub and unzip it into a folder you will keep. The extension runs from there.
+1. Download the ZIP from the [latest release](https://github.com/Qiu2025/moodle-offline-exporter/releases/latest) and unzip it into a folder you will keep. The extension runs from there.
 2. Open `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode**.
 3. Choose **Load unpacked** and select the folder that contains `manifest.json`.
+
+To update, replace the contents of that folder with the new release and click the reload arrow on the extension's card.
 
 ## Use
 

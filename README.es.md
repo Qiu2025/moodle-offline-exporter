@@ -8,9 +8,11 @@ Extensión para Chrome y Edge que guarda un curso completo de Moodle como copia 
 
 ## Instalación
 
-1. En GitHub, elige **Code → Download ZIP** y descomprímelo en una carpeta que vayas a conservar. La extensión se ejecuta desde ahí.
+1. Descarga el ZIP de la [última versión](https://github.com/Qiu2025/moodle-offline-exporter/releases/latest) y descomprímelo en una carpeta que vayas a conservar. La extensión se ejecuta desde ahí.
 2. Abre `chrome://extensions` (`edge://extensions` en Edge) y activa el **Modo de desarrollador**.
 3. Pulsa **Cargar descomprimida** y elige la carpeta que contiene `manifest.json`.
+
+Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versión y pulsa la flecha de recarga en la tarjeta de la extensión.
 
 ## Uso
 
