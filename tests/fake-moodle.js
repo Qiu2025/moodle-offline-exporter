@@ -6,7 +6,7 @@ export const PDF = Buffer.from('%PDF-1.4\n%%EOF\n');
 
 export async function startMoodle() {
   const site = { hits: [], fetched: [], loggedIn: true, trouble: {} }; // fetched: asked for by the extension itself, not by a page
-  // trouble: path -> list with what goes wrong on each request of the extension, in order: a status, 'cut' (falls silent halfway) or 'hold' (never answers)
+  // trouble: path -> list with what goes wrong on each request of the extension or a tab, in order: a status, 'cut' (falls silent halfway) or 'hold' (never answers)
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, site.origin);
     const path = url.pathname.replace('/campus', '') + url.search;
@@ -24,7 +24,7 @@ export async function startMoodle() {
         <div data-for="cm" data-id="1"><a class="courseindex-link" href="${site.root}/mod/page/view.php?id=1">Apuntes</a></div>
         <div data-for="cm" data-id="2"><a class="courseindex-link" href="${site.root}/mod/resource/view.php?id=2">Guía</a></div></div>\`},300)</script></body></html>`);
 
-    const wrong = req.headers['sec-fetch-dest'] === 'empty' && site.trouble[path]?.shift();
+    const wrong = /^(empty|document)$/.test(req.headers['sec-fetch-dest']) && site.trouble[path]?.shift();
     if (wrong === 'hold') return;
     if (wrong === 'cut') { res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': PDF.length }); res.write(PDF.subarray(0, 5)); return; }
     if (wrong) return send('text/html', 'error', wrong);
@@ -32,6 +32,7 @@ export async function startMoodle() {
     if (path.startsWith('/theme/styles.php')) return send('text/css', '.collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
     if (path.startsWith('/theme/image.php')) return send('image/png', PNG);
     if (path.startsWith('/theme/font.php')) return send('font/woff2', 'font');
+    if (!site.loggedIn && site.sso) { res.writeHead(303, { location: site.origin.replace('127.0.0.1', 'localhost') + '/campus/login/' }); return res.end(); }
     if (!site.loggedIn) return go('/login/index.php');
     if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
     if (path.startsWith('/lib/ajax/service.php')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
@@ -41,6 +42,9 @@ export async function startMoodle() {
       case '/user/preferences.php': return page('Preferencias', '', 1);
       case '/course/view.php?id=8': return page('Otro & curso', '', 8);
       case '/grade/report/user/index.php?id=8': return page('Notas', '', 8);
+      case '/course/view.php?id=12': return go('/mod/forum/view.php?id=120');
+      case '/mod/forum/view.php?id=120': return page('Curso de un foro', `<a href="${site.root}/mod/forum/view.php?id=120">Foro</a>`, 12);
+      case '/grade/report/user/index.php?id=12': return page('Notas', '', 12);
       case '/course/view.php?id=9': return go('/enrol/index.php?id=9');
       case '/enrol/index.php?id=9': return page('Matriculación', '', 9);
       case '/course/view.php?id=7': return page('Curso de prueba', `<ul><li class="section" id="section-1" data-id="31" data-number="1">

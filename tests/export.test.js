@@ -23,7 +23,7 @@ before(async () => {
   manifest.host_permissions = ['http://127.0.0.1/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
   // Shorter patience with a silent connection and with a panel that never loads
-  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
+  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
     const code = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(code.includes(from), f);
     fs.writeFileSync(path.join(ext, f), code.replace(from, to));
   }
@@ -43,6 +43,8 @@ async function openApp({ informed = true, query = { root: site.root, course: '7'
   return app;
 }
 const state = (app, s) => app.waitForSelector(`body[data-state=${s}]`, { timeout: 60000 });
+
+const clear = app => app.evaluate(async () => { const top = await navigator.storage.getDirectory(); for await (const n of top.keys()) await top.removeEntry(n, { recursive: true }); });
 
 async function save(app, to) { // private file system -> disk
   const files = await app.evaluate(async () => {
@@ -100,7 +102,7 @@ test('lessons and SCORM are opened only after a second confirmation', async () =
 
 test('exports the course, and the copy works offline', async () => {
   const app = await openApp();
-  await app.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry('Curso de prueba', { recursive: true })); // from the test above
+  await clear(app);
   await app.click('#go'); await state(app, 'done');
   const out = path.join(tmp, 'copy');
   const files = await save(app, out);
@@ -120,6 +122,7 @@ test('exports the course, and the copy works offline', async () => {
   for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} missing from the report`);
 
   assert.ok(!site.hits.includes('/mod/lesson/view.php?id=3'), 'opened a lesson');
+  assert.equal(site.hits.filter(h => h === '/mod/quiz/view.php?id=6').length, 1, 'opened a page more than once');
   assert.ok(site.fetched.length > 5 && !site.fetched.some(h => h.startsWith('/mod/url/view.php?id=99')), 'fetched a page posing as an image');
   assert.ok(!files.some(f => f.startsWith('pages/lesson')), 'saved a lesson reached by a redirect');
 
@@ -178,6 +181,16 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
   await app.close();
 });
 
+test('knows a login on another site from a lost connection', async () => {
+  site.loggedIn = false; site.sso = true;
+  const app = await openApp();
+  await app.click('#go'); await state(app, 'login');
+  site.loggedIn = true; site.sso = false;
+  await app.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await state(app, 'run'); await app.click('#go'); await state(app, 'fail');
+  await app.close();
+});
+
 test('leaves a folder alone that is not its own', async () => {
   const app = await openApp();
   await app.evaluate(async () => {
@@ -192,12 +205,12 @@ test('leaves a folder alone that is not its own', async () => {
   await app.close();
 });
 
-const clear = app => app.evaluate(async () => { const top = await navigator.storage.getDirectory(); for await (const n of top.keys()) await top.removeEntry(n, { recursive: true }); });
 
 test('recovers by itself from errors, silent connections and an overloaded server', async () => {
   const app = await openApp(); await clear(app);
   site.trouble = {
     '/mod/page/view.php?id=1': [500, 500, 500],             // fails until everything else is done
+    '/mod/quiz/view.php?id=6': ['hold'],                    // the tab still shows another page
     '/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf': ['cut'],
     '/pluginfile.php/1/mod_page/content/1/foto.png': ['hold'],
     '/course/view.php?id=7': [503],
@@ -209,6 +222,7 @@ test('recovers by itself from errors, silent connections and an overloaded serve
   const files = await save(app, path.join(tmp, 'recovered'));
   const dir = path.join(tmp, 'recovered', 'Curso de prueba');
   assert.ok(files.includes('pages/page-1.html'));
+  assert.match(fs.readFileSync(path.join(dir, 'pages/quiz-6.html'), 'utf8'), /<h1>Test<\/h1>/);
   assert.deepEqual(fs.readFileSync(path.join(dir, 'files/01 - Tema 1/Guía.pdf')), PDF);
   const report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
   assert.ok(!/page\/view\.php\?id=1"|foto\.png|resource/.test(report), 'reported something that was saved in the end');
@@ -281,4 +295,13 @@ test('exports several courses, goes on after one that is closed, and lists them'
     await page.getByText('Otro & curso').click();
     assert.equal(await page.locator('h1').innerText(), 'Otro & curso');
   } finally { await viewer.close(); }
+});
+
+test('exports a course that opens straight on its only activity', async () => {
+  const app = await openApp({ query: { root: site.root, course: '12', name: 'x' } }); await clear(app);
+  await app.click('#go'); await state(app, 'done');
+  const files = await save(app, path.join(tmp, 'single'));
+  assert.ok(files.includes('index.html') && !files.some(f => f.startsWith('pages/forum')), `got ${files}`);
+  assert.match(fs.readFileSync(path.join(tmp, 'single', 'Curso de un foro', 'index.html'), 'utf8'), /href="index\.html">Foro/);
+  await app.close();
 });
