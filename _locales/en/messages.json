@@ -202,5 +202,20 @@
   },
   "copyNothing": {
     "message": "Nothing found"
+  },
+  "courses": {
+    "message": "Courses: $1"
+  },
+  "moreCourses": {
+    "message": "More courses"
+  },
+  "allCourses": {
+    "message": "All"
+  },
+  "courseClosed": {
+    "message": "You no longer have access to this course"
+  },
+  "libraryTitle": {
+    "message": "My courses"
   }
 }

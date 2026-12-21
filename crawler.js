@@ -3,6 +3,8 @@ import { waitReady, snapshot } from './capture.js';
 import { t } from './i18n.js';
 
 const STATE = 'export-data.json';
+const LIBRARY = 'Moodle.html', MARK = '<meta name="generator" content="Moodle Offline Exporter">';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const EXT = {
   'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/svg+xml': '.svg', 'image/webp': '.webp',
   'image/x-icon': '.ico', 'image/vnd.microsoft.icon': '.ico', 'text/css': '.css',
@@ -12,8 +14,8 @@ const abs = (v, base) => { try { return new URL(v, base).href; } catch { return 
 const noHash = u => u.split('#')[0];
 
 class SkipError extends Error {}
-class StopError extends Error {}
-class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
+export class StopError extends Error {}
+export class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
 
 const STALL = 60000;               // a connection silent for this long is given up
 const FREEZE = 90000;              // and so is a page that does not answer
@@ -101,19 +103,25 @@ export class Exporter {
   // ---------- Network ----------
   loginUrl(u) { return u.startsWith(this.rules.root + '/login/') || u.startsWith(this.rules.root + '/enrol/') || u.startsWith(this.rules.root + '/auth/'); }
 
-  // => null if all is well, or why not: 'login' | 'offline'
+  // => null if all is well, or why not: 'login' | 'offline' | 'closed'
   async trouble() {
     try {
       const r = await within(STALL, fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store' }));
       r.body?.cancel();
       if (r.status >= 500 || r.status === 429) return 'offline';
-      return !this.loginUrl(r.url) && r.url.startsWith(this.rules.root + '/course/') ? null : 'login';
+      if (r.url.startsWith(this.rules.root + '/course/view.php')) return null;
+      if (!r.url.startsWith(this.rules.root + '/') || r.url.startsWith(this.rules.root + '/login/')) return 'login';
+      // Sent elsewhere: if a page that needs a login opens, the session is fine and it is the course that is closed
+      const mine = `${this.rules.root}/user/preferences.php`;
+      const me = await within(STALL, fetch(mine, { credentials: 'include', cache: 'no-store' }));
+      me.body?.cancel();
+      return me.ok && me.url.startsWith(mine) ? 'closed' : 'login';
     } catch { return 'offline'; }
   }
   // Session expired, network down or server overloaded: pause until it is over
   async ensureSession() {
     this.checking ??= (async () => {
-      for (let why; (why = await this.trouble());) { this.check(); await this.ui.pause(why); this.check(); }
+      for (let why; (why = await this.trouble());) { this.check(); if (why === 'closed') throw Object.assign(new Error(t('courseClosed')), { fatal: true }); await this.ui.pause(why); this.check(); }
       this.ui.resume();
     })().finally(() => { this.checking = null; });
     return this.checking;
@@ -552,7 +560,7 @@ export class Exporter {
     }
   }
   saveState() {
-    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, date: new Date().toISOString(), complete: this.complete, files: { ...this.prev, ...this.files } }));
+    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, date: new Date().toISOString(), complete: this.complete, files: { ...this.prev, ...this.files } }));
   }
 
   // ---------- Main ----------
@@ -605,7 +613,7 @@ export class Exporter {
     }
   }
   reportHtml(inCopy = true) {
-    const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const e = esc;
     const link = u => (/^https?:/.test(u) ? `<a href="${e(u)}">${e(u)}</a>` : e(u));
     const list = (heading, note, rows) => `<h2>${heading} (${rows.length})</h2><p>${note}</p>` + (rows.length ? `<ul>${rows.map(([n, u, why]) => `<li>${n && n !== u ? `<b>${e(n)}</b><br>` : ''}${link(u)}${why ? `<br><small>${e(why)}</small>` : ''}</li>`).join('')}</ul>` : '');
     return `<!DOCTYPE html><html lang="${chrome.i18n.getUILanguage()}"><meta charset="utf-8"><title>${t('reportTitle')}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#1d2125}li{margin:8px 0;overflow-wrap:anywhere}small{color:#5a6570}</style>
@@ -614,4 +622,27 @@ ${list(t('reportFailed'), t('reportFailedNote'), this.report.failed)}
 ${list(t('reportSkipped'), '', this.report.skipped)}
 ${list(t('reportExternal'), t('reportExternalNote'), [...this.report.external].map(([u, w]) => [w, u]))}</html>`;
   }
+}
+
+// A page that lists every course exported to the folder, once there are several. A file of that name that
+// the exporter did not write is left alone. => its name, or null
+export async function writeLibrary(dir) {
+  const rows = [];
+  for await (const [name, h] of dir) {
+    if (h.kind !== 'directory') continue;
+    try {
+      const d = JSON.parse(await (await (await h.getFileHandle(STATE)).getFile()).text());
+      await h.getFileHandle('index.html');
+      rows.push([d.title || name, name, d.date]);
+    } catch { /* not an exported course */ }
+  }
+  if (rows.length < 2) return null;
+  try { if (!(await (await (await dir.getFileHandle(LIBRARY)).getFile()).text()).includes(MARK)) return null; } catch { /* does not exist yet */ }
+  const lang = chrome.i18n.getUILanguage();
+  rows.sort((a, b) => a[0].localeCompare(b[0], lang));
+  const w = await (await dir.getFileHandle(LIBRARY, { create: true })).createWritable();
+  await w.write(`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>:root{color-scheme:light dark;--bg:#fbfaf8;--fg:#23211f;--dim:#77716a;--line:#e2ded8;--hot:#e8710a}@media(prefers-color-scheme:dark){:root{--bg:#191817;--fg:#f1eeea;--dim:#a19a91;--line:#35322f;--hot:#ff9838}}body{margin:0 auto;padding:10vh 24px 48px;max-width:720px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}h1{margin:0 0 32px;font-size:26px}ul{margin:0;padding:0;list-style:none}a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;overflow-wrap:anywhere}a:hover{color:var(--hot)}time{flex:none;color:var(--dim);font-size:13px}</style>
+<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul></html>`);
+  await w.close();
+  return LIBRARY;
 }

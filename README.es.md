@@ -21,6 +21,8 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 3. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni las dos pestañas que abre.
 4. Abre `index.html` en la carpeta del curso.
 
+Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Más cursos** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera todos. Si un curso falla, los demás continúan; para volver a intentarlo, recarga la página.
+
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Si algo se interpone:
 
 - **Candado**: la sesión ha caducado. Púlsalo, inicia sesión y vuelve a la página de exportación para continuar.
@@ -93,7 +95,7 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost). Otras versiones 
 
 | Archivo | Función |
 | --- | --- |
-| `background.js` | Identifica el curso al pulsar el icono |
+| `background.js` | Encuentra el curso abierto y la lista de cursos al pulsar el icono |
 | `app.html` `app.css` `app.js` | La página de exportación |
 | `rules.js` | Qué enlaces se pueden abrir, y los nombres de archivo |
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |
