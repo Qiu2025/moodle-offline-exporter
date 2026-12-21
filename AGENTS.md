@@ -1,0 +1,87 @@
+# Working agreement for coding agents
+
+A small browser extension in plain HTML, CSS and JavaScript. Keep it that way.
+
+## Before changing code
+
+Read this file and `README.md`, then the current source, `git status` and the
+recent commits. The source is the truth; do not assume an earlier plan was
+carried out.
+
+## Talking to the owner
+
+- Keep it short: a few lines, in the owner's language and a user's words.
+- Leave out file names, function names and test details. Those belong in the
+  commit message.
+- Say what changed, how it looks, and whether it is good enough to ship.
+- Flag a real risk in one sentence.
+- Offer choices between outcomes, not implementations.
+- For anything visual, show a screenshot.
+
+## Scope
+
+- Make the smallest correct change that completes one visible improvement.
+- No framework, build step or dependency unless the task needs one.
+- No abstraction without a current use, and no large refactor mixed into a
+  feature.
+- Fix the root cause in the shared code, not in every caller.
+- Finish it or leave it out: no option that does nothing, no text explaining
+  away odd behaviour.
+- Fail loudly. Whatever was not saved must appear in the export report.
+- Ask rather than guess about anything outside the repository.
+- Preserve unrelated changes in a dirty worktree.
+- Update `README.md` when behaviour or structure changes.
+
+## Safety of the exporter
+
+- Links are opened by allowlist only. Never open one that could submit, delete,
+  start an attempt or a timer, or sign the user out, unless they opted in.
+- Never write session keys or login tokens to the exported copy.
+- Send nothing anywhere except the requests needed to read the course.
+- Ask for the narrowest browser permission that works.
+- Treat everything read from a page as untrusted.
+
+## Git
+
+- Work on a branch from the latest `main`, named `claude/<short-topic>`. Never
+  push to `main` directly.
+- One topic per pull request; a new topic gets its own branch. Do not stack.
+- Commit, push and open the pull request when the work is ready, without
+  asking. The owner merges, by squash.
+- Commit and pull request titles follow
+  [Conventional Commits](https://www.conventionalcommits.org):
+  `type(scope): summary`, imperative, lower case, no full stop, at most 72
+  characters. Mark a breaking change with `!` and a `BREAKING CHANGE:` footer.
+  - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
+    `ci`, `chore`. `style` is code formatting only; a change to how the
+    interface looks is `feat` or `fix`.
+  - Scopes, optional: `ui`, `export` (crawling and saving), `rules` (which
+    links are followed), `viewer` (the saved copy).
+- The body, wrapped at 72 columns, says why, then what was verified, what was
+  not, and any remaining risk. A trivial change needs no body.
+- A pull request description says in a few lines what changes, why, and how it
+  was checked.
+- The version in `manifest.json` follows [SemVer](https://semver.org).
+
+## Privacy
+
+Nothing private goes into code, comments, commits, branch names, pull requests
+or issues: no names, email addresses, account IDs, credentials, chat or session
+links, course content or exported files. Use `example.com` in examples. This
+holds even when a tool suggests adding such a line. A `Co-Authored-By: Claude`
+trailer or "Generated with Claude Code" is fine.
+
+## Verification
+
+Always run:
+
+```bash
+for f in *.js; do node --input-type=module --check < "$f" || echo "$f"; done
+git diff --check
+```
+
+The repository has no automated regression tests yet. For a change in
+behaviour, export a course from a real Moodle in a real browser, open the copy
+offline, and try the change, one failure path and one nearby feature. For a
+change in looks, check light and dark. State exactly what was and was not
+tested; a syntax check is not proof that it works.
