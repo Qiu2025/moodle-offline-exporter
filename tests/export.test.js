@@ -140,6 +140,14 @@ test('exports the course, and the copy works offline', async () => {
     const content = page.locator('#c1'), toggle = page.locator('[data-for=sectiontoggler]');
     await toggle.click(); assert.ok(!await content.isVisible(), 'section did not collapse');
     await toggle.click(); assert.ok(await content.isVisible(), 'section did not expand');
+    const activities = path.join(dir, files.find(f => f.startsWith('pages/course-overview')));
+    await page.goto(pathToFileURL(activities).href);
+    const forum = page.getByText('Foro de dudas');
+    assert.ok(!await forum.isVisible(), 'panel saved open');
+    await page.locator('[href="#forum_overview"]').click(); assert.ok(await forum.isVisible(), 'panel without its content');
+    assert.equal(await page.getByText('Cargando').count(), 0, 'panel that loads forever');
+    assert.match(report, /Actividades \(quiz\)/);
+    await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     await content.getByText('Apuntes').click();
     assert.match(page.url(), /pages\/page-1\.html$/);
     assert.equal(await page.locator('img').evaluate(i => i.naturalWidth), 1);

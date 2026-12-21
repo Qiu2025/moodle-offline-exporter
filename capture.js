@@ -16,6 +16,12 @@ export async function waitReady() {
     size = n;
     await sleep(150);
   }
+  // Moodle 5.1+: the Activities page loads each panel only when it is opened, so tell it that they were
+  const unloaded = () => [...document.querySelectorAll('[data-region="loading-icon-container"][data-modname]:not([data-loaded])')];
+  for (let i = 0; i < 2 && unloaded().length; i++) {
+    for (const p of unloaded()) p.parentElement.dispatchEvent(new CustomEvent('core_collapsable_section_shown', { bubbles: true }));
+    for (const until = Date.now() + 8000; unloaded().length && Date.now() < until;) await sleep(150);
+  }
   try {
     if (document.querySelector('.filter_mathjaxloader_equation')) { // MathJax never starts on a page without formulas
       const until = Date.now() + 8000;
@@ -67,5 +73,7 @@ export function snapshot() {
     clone.setAttribute('data-mo-base', doc.baseURI);
     return '<!DOCTYPE html>\n' + clone.outerHTML;
   }
-  return { html: serialize(document), url: location.href, title: document.title, bodyClass: document.body.className, bodyId: document.body.id };
+  // Panels that never loaded are named, and do not pretend to be loading forever
+  const missing = [...document.querySelectorAll('[data-region="loading-icon-container"][data-modname]:not([data-loaded])')].map(p => { p.textContent = '—'; return p.dataset.modname; });
+  return { missing, html: serialize(document), url: location.href, title: document.title, bodyClass: document.body.className, bodyId: document.body.id };
 }

@@ -77,7 +77,7 @@ External tools and activity types the extension does not know are never opened. 
 
 ## Compatibility
 
-Tested on Moodle 4.5 with the default theme (Boost). Other versions and themes may need adjustments. The interface is in English, Spanish and Chinese, following the browser.
+Tested on Moodle 4.5 and 5.1 with the default theme (Boost). Other versions and themes may need adjustments. The interface is in English, Spanish and Chinese, following the browser.
 
 ## Code
 
