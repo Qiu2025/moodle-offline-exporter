@@ -18,7 +18,7 @@ before(async () => {
   site = await startMoodle();
   const ext = path.join(tmp, 'ext');
   fs.mkdirSync(ext);
-  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(icons|_locales)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
+  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(icons|_locales|vendor)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')));
   manifest.host_permissions = ['http://127.0.0.1/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
@@ -152,6 +152,8 @@ test('exports the course, and the copy works offline', async () => {
     await page.locator('#mo-lens').click(); // search
     await page.keyboard.type('GUIA');
     assert.deepEqual(await page.$$eval('#mo-search a', a => a.map(x => decodeURIComponent(x.href).split('/').pop()).slice(0, 1)), ['Guía.pdf']);
+    await page.fill('#mo-search input', 'gradiente'); // only inside the PDF, on its second page
+    assert.match(await page.locator('#mo-search a').first().getAttribute('href'), /Gu%C3%ADa\.pdf#page=2$/);
     await page.fill('#mo-search input', 'dudas');
     assert.equal(await page.locator('#mo-search mark').first().innerText(), 'dudas');
     await page.keyboard.press('Enter'); await page.waitForURL(/course-overview/);

@@ -217,5 +217,11 @@
   },
   "libraryTitle": {
     "message": "我的课程"
+  },
+  "copyPage": {
+    "message": "第 $1 页"
+  },
+  "reading": {
+    "message": "正在为搜索读取 $1"
   }
 }

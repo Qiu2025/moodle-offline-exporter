@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test rules.test.js locales.test.js",
+    "test": "node --test rules.test.js locales.test.js texts.test.js",
     "test:browser": "node --test export.test.js"
   },
   "devDependencies": {

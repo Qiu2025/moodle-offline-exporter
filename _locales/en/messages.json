@@ -217,5 +217,11 @@
   },
   "libraryTitle": {
     "message": "My courses"
+  },
+  "copyPage": {
+    "message": "p. $1"
+  },
+  "reading": {
+    "message": "Reading $1 for the search"
   }
 }

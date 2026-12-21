@@ -1,5 +1,6 @@
 import { Rules, whyNot, hasSecret, parsePluginfile, safeName, relPath } from './rules.js';
 import { waitReady, snapshot } from './capture.js';
+import { documentText } from './texts.js';
 import { t } from './i18n.js';
 
 const STATE = 'export-data.json';
@@ -52,6 +53,7 @@ export class Exporter {
     this.sectionOrder = 0;
     this.report = { external: new Map(), failed: [], skipped: [] };
     this.net = limiter(6); this.save = limiter(4);
+    this.read = limiter(2); this.reading = new Map(); // file being read for the search -> Promise
     this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {};
     this.count = { pages: 0, files: 0, bytes: 0, reused: 0 };
   }
@@ -373,7 +375,7 @@ export class Exporter {
     if (old.html || !String(old.path).startsWith('files/') || this.taken.has(old.path.toLowerCase())) return false;
     try { if ((await (await this.handle(old.path, false)).getFile()).size !== old.size) return false; } catch { return false; }
     this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = old;
-    this.count.files++; this.count.reused++; this.ui.item('file', old.path.slice(6)); return true;
+    this.count.files++; this.count.reused++; this.readText(rec); this.ui.item('file', old.path.slice(6)); return true;
   }
   place(rec, html) {
     const p = parsePluginfile(rec.key);
@@ -413,7 +415,7 @@ export class Exporter {
       }));
       this.files[rec.key] = { path, size: n };
     }
-    rec.path = path; this.count.files++;
+    rec.path = path; this.count.files++; this.readText(rec);
     this.ui.log(path.slice(6)); this.ui.item('file', path.slice(6));
   }
 
@@ -546,16 +548,22 @@ export class Exporter {
   text(html) {
     const main = new DOMParser().parseFromString(html, 'text/html').querySelector('#region-main, [role="main"], main');
     if (!main) return '';
-    main.querySelectorAll('script,style,noscript,template,nav,.mediaplugin,.accesshide,.sr-only,.visually-hidden,.activity-navigation,.modal').forEach(e => e.remove());
+    main.querySelectorAll('script,style,noscript,template,nav,object,iframe,.mediaplugin,.accesshide,.sr-only,.visually-hidden,.activity-navigation,.modal').forEach(e => e.remove());
     main.querySelectorAll('p,div,li,td,th,h1,h2,h3,h4,h5,h6,br,option,button').forEach(e => e.after(' '));
     return main.textContent.replace(/\s+/g, ' ').trim().slice(0, 50000);
   }
-  // => [title, path, section, text] of each page and file
+  readText(rec) {
+    this.reading.set(rec.path, this.read(async () => {
+      if (this.stopped || this.partial) return;
+      rec.text = await documentText(await (await this.handle(rec.path, false)).getFile(), rec.path);
+    }).catch(() => {}).finally(() => this.reading.delete(rec.path)));
+  }
+  // => [title, path, section, text] of each page and file; \f separates the pages of a document
   searchIndex() {
     const out = [];
     for (const r of this.recs.values()) {
       if (!r.path || r.alias) continue;
-      if (r.path.startsWith('files/')) { const p = r.path.split('/'); out.push([p.pop(), r.path, p.slice(1).join(' / '), '']); continue; }
+      if (r.path.startsWith('files/')) { const p = r.path.split('/'); out.push([p.pop(), r.path, p.slice(1).join(' / '), r.text || '']); continue; }
       const cm = this.cms.get(r.cmid), main = /\/view\.php\?id=\d+$/.test(r.key);
       out.push([(main && cm?.name) || (r.title || '').split(' | ')[0], r.path, this.sections.get(cm?.section) || '', r.text || '']);
     }
@@ -616,8 +624,13 @@ export class Exporter {
         for (const r of [...this.queue, ...this.later]) this.report.failed.push([this.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
       }
 
-      await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search: t('copySearch'), nothing: t('copyNothing') })};\n` +
+      await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search: t('copySearch'), nothing: t('copyNothing'), page: t('copyPage', '#') })};\n` +
         await (await fetch(chrome.runtime.getURL('offline.js'))).text());
+      while (this.reading.size) { // documents take longer to read than to download
+        this.check();
+        const [[path, done]] = this.reading; ui.log(t('reading', path.split('/').pop()));
+        await done;
+      }
       this.taken.add('assets/offline.js'); this.taken.add('assets/search.js');
       for (const rec of this.recs.values()) {
         this.check();

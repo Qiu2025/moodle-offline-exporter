@@ -105,8 +105,9 @@
   var PAGE = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/>');
   var FILE = svg('<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5zM13.5 3v5.5H19"/>');
   // Without case or accents, letter by letter so that positions still match the original
+  var letters = {};
   function plain(s) {
-    return Array.prototype.map.call(s, function (c) { return c < '\x80' ? c.toLowerCase() : (c.normalize('NFD').charAt(0).toLowerCase().charAt(0) || c); }).join('');
+    return s.replace(/[^\x00-\x7f]/g, function (c) { return letters[c] || (letters[c] = c.normalize('NFD').charAt(0).toLowerCase().charAt(0) || c); }).toLowerCase();
   }
   function marked(el, text, words) { // the text with the words highlighted
     var low = plain(text), i = 0;
@@ -124,7 +125,7 @@
     list.textContent = '';
     if (!words.length || !window.moSearch) return;
     window.moSearch.forEach(function (e) {
-      e.low = e.low || [plain(e[0]), plain(e[2] + ' ' + e[3])];
+      e.low = e.low || [plain(e[0] + ' ' + e[2]), plain(e[3])];
       var score = 0;
       for (var i = 0; i < words.length; i++) {
         var inTitle = e.low[0].indexOf(words[i]) >= 0;
@@ -138,10 +139,20 @@
       a.href = root + e[1].split('/').map(encodeURIComponent).join('/');
       a.innerHTML = (isFile ? FILE : PAGE) + '<span><b></b><small></small></span>';
       marked(a.querySelector('b'), e[0], words);
-      var low = plain(e[3]), at = -1;
-      words.forEach(function (w) { var k = low.indexOf(w); if (k >= 0 && (at < 0 || k < at)) at = k; });
-      var from = Math.max(0, at - 40);
-      marked(a.querySelector('small'), at < 0 ? e[2] : (from ? '…' : '') + e[3].slice(from, at + 120), words);
+      // The page of the document with most of the words, and where they are in it
+      var best = 0, at = -1, text = '', number = 0;
+      e.low[1].split('\f').forEach(function (low, n) {
+        var found = 0, first = -1;
+        words.forEach(function (w) { var k = low.indexOf(w); if (k >= 0) { found++; if (first < 0 || k < first) first = k; } });
+        if (found > best) { best = found; at = first; number = n; }
+      });
+      if (at >= 0) text = e[3].split('\f')[number];
+      var small = a.querySelector('small'), from = Math.max(0, at - 40);
+      if (at >= 0 && e[3].indexOf('\f') >= 0) {
+        var tag = document.createElement('i'); tag.textContent = window.moText.page.replace('#', number + 1); small.appendChild(tag);
+        if (/\.pdf$/i.test(e[1])) a.href += '#page=' + (number + 1);
+      }
+      marked(small, at < 0 ? e[2] : (from ? '…' : '') + text.slice(from, at + 120), words);
       list.appendChild(a);
     });
     if (!hits.length) list.textContent = window.moText.nothing;
@@ -155,7 +166,7 @@
         '#mo-search input{flex:1;min-width:0;border:0;outline:0;background:none;color:inherit;font:18px system-ui,sans-serif}' +
         '#mo-search div{overflow:auto;padding:8px;color:#6a737b}#mo-search div:empty{padding:0}' +
         '#mo-search a{display:flex;gap:12px;padding:10px 12px;border-radius:8px;color:#1d2125;text-decoration:none}#mo-search a:hover,#mo-search a:focus{background:#f0f2f4;outline:0}' +
-        '#mo-search a svg{flex:none;margin-top:1px;color:#6a737b}#mo-search span{min-width:0;overflow-wrap:anywhere}#mo-search small{display:block;color:#6a737b;font-size:13px}#mo-search b{font-weight:600}#mo-search mark{padding:0;background:#ffe08a;color:inherit}';
+        '#mo-search a svg{flex:none;margin-top:1px;color:#6a737b}#mo-search span{min-width:0;overflow-wrap:anywhere}#mo-search small{display:block;color:#6a737b;font-size:13px}#mo-search b{font-weight:600}#mo-search i{margin-right:8px;font-style:normal;font-weight:600}#mo-search mark{padding:0;background:#ffe08a;color:inherit}';
       document.head.appendChild(st);
       box = document.createElement('dialog'); box.id = 'mo-search'; box.setAttribute('aria-label', window.moText.search);
       box.innerHTML = '<label>' + LENS + '<input type="search" autocomplete="off"></label><div role="region" aria-live="polite"></div>';
