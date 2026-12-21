@@ -1,4 +1,5 @@
-/* 离线副本里的交互：代替 Moodle 自带的 JS（折叠章节、抽屉、下拉菜单、标签页、文件夹树）。 */
+/* Interaction in the offline copy, in place of Moodle's own scripts: sections, drawers, menus, tabs, folder trees.
+   The exporter writes window.moText, the messages in the user's language, above this. */
 (function () {
   'use strict';
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -17,7 +18,7 @@
     t.textContent = msg;
     if (href) {
       var a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noreferrer';
-      a.textContent = '在线打开'; a.style.cssText = 'color:#9cf;margin-left:12px'; t.appendChild(a);
+      a.textContent = window.moText.online; a.style.cssText = 'color:#9cf;margin-left:12px'; t.appendChild(a);
     }
     t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 5000);
   }
@@ -75,14 +76,14 @@
         b.classList.add('active'); p.classList.add('active', 'show'); return;
       }
     }
-    // 作业里被折叠的长文本
+    // Long texts folded in an assignment
     if ((b = el.closest('[class*="expand_"],[class*="contract_"]'))) {
       var id = b.className.match(/(expand|contract)_(\S+)/), full = id[1] === 'expand';
       $$('.full_' + id[2] + ',.contract_' + id[2]).forEach(function (x) { x.classList.toggle('hidefull', !full); x.style.display = full ? 'block' : 'none'; });
       $$('.summary_' + id[2] + ',.expand_' + id[2]).forEach(function (x) { x.style.display = full ? 'none' : ''; });
       e.preventDefault(); return;
     }
-    // 文件夹树（YUI treeview）
+    // Folder tree (YUI treeview)
     if ((b = el.closest('.ygtvtp,.ygtvlp,.ygtvtm,.ygtvlm,.ygtvtph,.ygtvlph,.ygtvtmh,.ygtvlmh'))) {
       var kids = b.closest('.ygtvitem').querySelector(':scope > .ygtvchildren');
       if (kids) {
@@ -93,9 +94,9 @@
     }
     closeMenus();
     var a = el.closest('a[data-mo-online]');
-    if (a) { e.preventDefault(); toast('这个页面没有保存在离线副本里。', a.getAttribute('data-mo-online')); return; }
+    if (a) { e.preventDefault(); toast(window.moText.missing, a.getAttribute('data-mo-online')); return; }
     a = el.closest('a[href="#"],button');
-    if (a && !a.closest('video,audio')) { e.preventDefault(); if (a.closest('.ygtvitem')) return; toast('离线副本里不能使用这个功能。'); }
+    if (a && !a.closest('video,audio')) { e.preventDefault(); if (a.closest('.ygtvitem')) return; toast(window.moText.disabled); }
   });
-  document.addEventListener('submit', function (e) { e.preventDefault(); toast('离线副本里不能提交内容。'); });
+  document.addEventListener('submit', function (e) { e.preventDefault(); toast(window.moText.disabled); });
 })();

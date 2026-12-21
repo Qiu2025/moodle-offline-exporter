@@ -1,4 +1,4 @@
-// 点击工具栏图标：识别当前标签页是哪门课程，然后打开导出页面。
+// On a click on the toolbar icon: find out which course the tab shows, then open the export page.
 function detect() {
   const m = document.body.className.match(/(?:^|\s)course-(\d+)(?:\s|$)/);
   const cfg = window.M && window.M.cfg;
@@ -15,6 +15,6 @@ chrome.action.onClicked.addListener(async (tab) => {
   try {
     const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: detect });
     if (r && r.result) info = r.result;
-  } catch { /* chrome:// 之类不能注入的页面 */ }
+  } catch { /* pages that cannot be scripted, such as chrome:// */ }
   chrome.tabs.create({ url: 'app.html?' + new URLSearchParams(info), index: tab.index + 1 });
 });

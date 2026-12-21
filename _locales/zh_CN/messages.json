@@ -1,0 +1,134 @@
+{
+  "appName": {
+    "message": "Moodle 离线导出"
+  },
+  "appDesc": {
+    "message": "把整门 Moodle 课程保存成可以离线浏览的网页，文件按章节分类。"
+  },
+  "actionTitle": {
+    "message": "导出这门 Moodle 课程"
+  },
+  "save": {
+    "message": "选择文件夹并导出"
+  },
+  "stop": {
+    "message": "停止"
+  },
+  "login": {
+    "message": "登录 Moodle 后继续"
+  },
+  "done": {
+    "message": "完成"
+  },
+  "retry": {
+    "message": "重试"
+  },
+  "openCourse": {
+    "message": "先打开一门 Moodle 课程"
+  },
+  "images": {
+    "message": "外部图片"
+  },
+  "imagesHint": {
+    "message": "同时保存外部网站上的图片（需要允许访问所有网站）"
+  },
+  "lessons": {
+    "message": "Lección · SCORM"
+  },
+  "lessonsHint": {
+    "message": "打开后可能开始计时，或留下尝试记录"
+  },
+  "maxHint": {
+    "message": "跳过更大的文件"
+  },
+  "maxLabel": {
+    "message": "文件大小上限（MB）"
+  },
+  "pages": {
+    "message": "页面"
+  },
+  "files": {
+    "message": "文件"
+  },
+  "downloaded": {
+    "message": "已下载"
+  },
+  "openReport": {
+    "message": "查看报告"
+  },
+  "failed": {
+    "message": "失败"
+  },
+  "skipped": {
+    "message": "跳过"
+  },
+  "external": {
+    "message": "外部链接"
+  },
+  "stopped": {
+    "message": "已停止"
+  },
+  "noAccess": {
+    "message": "没有权限访问"
+  },
+  "mayStart": {
+    "message": "没有打开：可能会开始计时或产生尝试记录"
+  },
+  "outside": {
+    "message": "跳转到了课程以外的页面"
+  },
+  "otherCourse": {
+    "message": "属于别的课程"
+  },
+  "tabClosed": {
+    "message": "工作标签页被关掉了"
+  },
+  "captureFailed": {
+    "message": "页面读取失败"
+  },
+  "tooLarge": {
+    "message": "文件太大（$1 MB）"
+  },
+  "incomplete": {
+    "message": "下载不完整"
+  },
+  "asset": {
+    "message": "图片或样式"
+  },
+  "notAsset": {
+    "message": "返回的不是图片或样式"
+  },
+  "reportTitle": {
+    "message": "导出报告"
+  },
+  "reportOpen": {
+    "message": "打开课程"
+  },
+  "reportSummary": {
+    "message": "$1 · $2 个页面 · $3 个文件"
+  },
+  "reportFailed": {
+    "message": "没有保存成功"
+  },
+  "reportFailedNote": {
+    "message": "再导出一次到同一个位置会重试这些。"
+  },
+  "reportSkipped": {
+    "message": "有意跳过"
+  },
+  "reportExternal": {
+    "message": "外部内容"
+  },
+  "reportExternalNote": {
+    "message": "这些在别的网站上（YouTube、Drive 等），离线看不到，需要的话请单独下载。"
+  },
+  "copyMissing": {
+    "message": "这个页面没有保存在离线副本里。"
+  },
+  "copyOnline": {
+    "message": "在线打开"
+  },
+  "copyDisabled": {
+    "message": "离线副本里不能使用这个功能。"
+  }
+}

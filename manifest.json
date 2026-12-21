@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Moodle 离线导出",
-  "version": "1.1.0",
-  "description": "把整门 Moodle 课程保存成可以离线浏览的网页，文件按章节分类。",
+  "name": "__MSG_appName__",
+  "version": "1.2.0",
+  "default_locale": "en",
+  "description": "__MSG_appDesc__",
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
@@ -17,7 +18,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "导出这门 Moodle 课程",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png",

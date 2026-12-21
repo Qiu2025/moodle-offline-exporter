@@ -1,11 +1,12 @@
 import { Exporter } from './crawler.js';
+import { t, translatePage } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const root = q.get('root'), course = q.get('course');
-const LOOK = { // 状态 -> [图标, 按钮的无障碍名称]
-  none: ['i-page', ''], idle: ['i-save', '选择文件夹并导出'], run: ['i-save', '停止'],
-  login: ['i-login', '登录 Moodle 后继续'], done: ['i-done', '完成'], fail: ['i-retry', '重试'],
+const LOOK = { // state -> [icon, name of the button]
+  none: ['i-page', ''], idle: ['i-save', t('save')], run: ['i-save', t('stop')],
+  login: ['i-login', t('login')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
 };
 let ex, wake = () => {}, best = 0;
 
@@ -19,11 +20,13 @@ function state(s) {
   $('progress').hidden = s === 'idle' || s === 'none';
 }
 const ring = p => { $('bar').style.strokeDashoffset = 100 - p; };
-const title = t => { $('title').textContent = document.title = t; };
+const title = text => { $('title').textContent = document.title = text; };
+
+translatePage();
 
 $('report').hidden = true;
 if (root && course) { title(q.get('name') || `Moodle ${course}`); state('idle'); }
-else { title('先打开一门 Moodle 课程'); state('none'); }
+else { title(t('openCourse')); state('none'); }
 
 $('options').onsubmit = e => e.preventDefault();
 $('go').onclick = () => {
@@ -33,10 +36,10 @@ $('go').onclick = () => {
   else if (s === 'login') chrome.tabs.create({ url: ex.rules.courseUrl });
   else if (s === 'fail') location.reload();
 };
-// 运行时把鼠标移上去，图标变成「停止」
+// While running, hovering turns the icon into Stop
 $('go').onmouseenter = $('go').onfocus = () => { if (document.body.dataset.state === 'run') $('glyph').setAttribute('href', '#i-stop'); };
 $('go').onmouseleave = $('go').onblur = () => { if (document.body.dataset.state === 'run') $('glyph').setAttribute('href', '#i-save'); };
-// 登录完回到这个标签页，或网络恢复，就自动继续
+// Continue by itself once the user is back from logging in, or the network returns
 addEventListener('focus', () => wake());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 addEventListener('online', () => wake());
@@ -52,7 +55,7 @@ async function start() {
     if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) return;
     dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' });
   } catch (e) {
-    // SecurityError：授权框停留太久，浏览器要求再点一次按钮
+    // SecurityError: the permission prompt was open too long, so the browser wants another click
     if (e.name !== 'AbortError' && e.name !== 'SecurityError') { state('fail'); $('now').textContent = e.message; }
     return;
   }
@@ -68,7 +71,7 @@ async function start() {
       },
       stats(s) {
         $('n-pages').textContent = s.pages; $('n-files').textContent = s.files; $('n-bytes').textContent = (s.bytes / 1048576).toFixed(1);
-        const n = s.pages + s.files; // 总数是边走边发现的，所以圆环只进不退
+        const n = s.pages + s.files; // the total is discovered along the way, so the ring only moves forward
         best = Math.max(best, n > 1 ? 95 * n / (n + s.left) * Math.min(1, n / 10) : 2); ring(best);
       },
       needLogin: () => new Promise(r => { state('login'); wake = () => { wake = () => {}; state('run'); r(); }; }),
@@ -79,13 +82,13 @@ async function start() {
     const r = await ex.run();
     ring(100); state('done');
     $('now').textContent = `${r.folder} / index.html`;
-    for (const [n, icon, name, cls] of [[r.failed, 'i-alert', '失败', 'bad'], [r.skipped, 'i-skip', '跳过', ''], [r.external, 'i-link', '外部链接', '']]) {
+    for (const [n, icon, name, cls] of [[r.failed, 'i-alert', t('failed'), 'bad'], [r.skipped, 'i-skip', t('skipped'), ''], [r.external, 'i-link', t('external'), '']]) {
       if (!n) continue;
       const s = document.createElement('span'); s.className = cls; s.title = name;
       s.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg><span class="sr">${name}</span>${n}`; $('report').append(s);
     }
     $('report').hidden = !$('report').childElementCount;
-    $('report').onclick = () => open(URL.createObjectURL(new Blob([ex.reportHtml().replace(/<a href="index\.html">.*?<\/a> · /, '')], { type: 'text/html' })));
+    $('report').onclick = () => open(URL.createObjectURL(new Blob([ex.reportHtml(false)], { type: 'text/html' })));
   } catch (e) {
     console.error(e);
     state('fail'); $('now').textContent = e.message;

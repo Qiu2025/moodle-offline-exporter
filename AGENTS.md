@@ -30,7 +30,10 @@ carried out.
 - Fail loudly. Whatever was not saved must appear in the export report.
 - Ask rather than guess about anything outside the repository.
 - Preserve unrelated changes in a dirty worktree.
-- Update `README.md` when behaviour or structure changes.
+- Update `README.md` and `README.es.md` together when behaviour or structure
+  changes.
+- The project is written in English: code, comments, docs, commits. Text a user
+  sees lives in `_locales`, in every language there, never in the code.
 
 ## Safety of the exporter
 
@@ -77,7 +80,7 @@ Always run, and CI runs the same on every pull request:
 ```bash
 cd tests && npm ci   # once
 for f in ../*.js; do node --input-type=module --check < "$f" || echo "$f"; done
-npm test               # which links are followed, file names
+npm test               # which links are followed, file names, translations
 npm run test:browser   # a full export in a real Chromium, opened offline
 git diff --check
 ```

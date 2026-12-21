@@ -18,7 +18,7 @@ before(async () => {
   site = await startMoodle();
   const ext = path.join(tmp, 'ext');
   fs.mkdirSync(ext);
-  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^icons$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
+  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(icons|_locales)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')));
   manifest.host_permissions = ['http://127.0.0.1/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
@@ -80,7 +80,7 @@ test('exports the course, and the copy works offline', async () => {
   for (const bad of ['/login/logout', '/mod/quiz/startattempt', '/mod/lesson/', '/user/view']) assert.ok(!site.hits.some(h => h.startsWith(bad)), `opened ${bad}`);
   for (const f of files.filter(f => /\.(html|css|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /SECRET1/, `session key in ${f}`);
 
-  const report = fs.readFileSync(path.join(dir, '导出报告.html'), 'utf8');
+  const report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
   for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} missing from the report`);
 
   const viewer = await chromium.launch();
