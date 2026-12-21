@@ -22,6 +22,11 @@ before(async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')));
   manifest.host_permissions = ['http://127.0.0.1/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
+  // Shorter patience with a silent connection and with a panel that never loads
+  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
+    const code = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(code.includes(from), f);
+    fs.writeFileSync(path.join(ext, f), code.replace(from, to));
+  }
   browser = await chromium.launchPersistentContext(path.join(tmp, 'profile'), {
     channel: 'chromium', headless: true, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
@@ -181,9 +186,63 @@ test('leaves a folder alone that is not its own', async () => {
   await app.close();
 });
 
-test('can be stopped', async () => {
-  const app = await openApp();
-  await app.click('#go'); await state(app, 'run'); await app.click('#go');
-  await state(app, 'fail');
+const clear = app => app.evaluate(async () => { const top = await navigator.storage.getDirectory(); for await (const n of top.keys()) await top.removeEntry(n, { recursive: true }); });
+
+test('recovers by itself from errors, silent connections and an overloaded server', async () => {
+  const app = await openApp(); await clear(app);
+  site.trouble = {
+    '/mod/page/view.php?id=1': [500, 500, 500],             // fails until everything else is done
+    '/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf': ['cut'],
+    '/pluginfile.php/1/mod_page/content/1/foto.png': ['hold'],
+    '/course/view.php?id=7': [503],
+  };
+  await app.click('#go'); await state(app, 'offline');
+  assert.match(await app.title(), /^⚠ /);
+  await app.click('#go'); await state(app, 'done');
+  assert.match(await app.title(), /^✓ /);
+  const files = await save(app, path.join(tmp, 'recovered'));
+  const dir = path.join(tmp, 'recovered', 'Curso de prueba');
+  assert.ok(files.includes('pages/page-1.html'));
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'files/01 - Tema 1/Guía.pdf')), PDF);
+  const report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
+  assert.ok(!/page\/view\.php\?id=1"|foto\.png|resource/.test(report), 'reported something that was saved in the end');
+  assert.ok(Object.values(site.trouble).every(l => !l.length), 'a problem never came up');
   await app.close();
+});
+
+test('stops when the disk is full instead of failing file by file', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(() => {
+    const real = FileSystemFileHandle.prototype.createWritable; let left = 1;
+    FileSystemFileHandle.prototype.createWritable = function () { if (left-- > 0) return real.call(this); throw new DOMException('x', 'QuotaExceededError'); };
+  });
+  await app.click('#go'); await state(app, 'fail');
+  assert.match(await app.innerText('#now'), /disk|disco|磁盘/);
+  await app.close();
+});
+
+test('stopping leaves a copy that works, and never replaces a complete one', async () => {
+  const app = await openApp(); await clear(app);
+  site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
+  await app.click('#go'); await state(app, 'run');
+  await app.waitForFunction(() => +document.getElementById('n-pages').textContent > 2);
+  await app.click('#go'); await state(app, 'fail');
+  const files = await save(app, path.join(tmp, 'partial'));
+  assert.ok(files.includes('index.html') && files.includes('assets/offline.js'), `got ${files}`);
+  assert.match(fs.readFileSync(path.join(tmp, 'partial', 'Curso de prueba', 'report.html'), 'utf8'), /quiz\/view\.php\?id=6/);
+  await app.close();
+
+  site.trouble = {};
+  const again = await openApp();
+  await again.click('#go'); await state(again, 'done');
+  const index = () => again.evaluate(async () => (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('index.html')).getFile()).lastModified);
+  const before = await index();
+  await again.reload();
+  site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
+  await again.click('#go'); await state(again, 'run');
+  await again.waitForFunction(() => +document.getElementById('n-pages').textContent > 2);
+  await again.click('#go'); await state(again, 'fail');
+  assert.equal(await index(), before);
+  site.trouble = {};
+  await again.close();
 });

@@ -21,7 +21,13 @@ To update, replace the contents of that folder with the new release and click th
 3. Wait for the ring to close. Keep the export page and the two tabs it opens until then.
 4. Open `index.html` in the course folder.
 
-A lock means the session expired or the network dropped. Click it, log in, and return to the export page to continue.
+The tab's title shows the progress, so you can do something else meanwhile. If something gets in the way:
+
+- **Lock**: the session expired. Click it, log in, and return to the export page to continue.
+- **Signal**: no connection, or the server is overloaded. It continues by itself.
+- **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the report lists the rest. A complete copy from before is left as it was.
+
+Exporting again to the same place downloads only the files that are missing.
 
 ### Options
 
