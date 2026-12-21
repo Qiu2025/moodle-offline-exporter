@@ -27,8 +27,8 @@ Todas están desactivadas por defecto, lo adecuado para la mayoría de los curso
 
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
-| Imágenes externas | Desactivada | Guarda también las imágenes alojadas en otros sitios. Requiere acceso a todos los sitios. |
-| Lecciones · SCORM | Desactivada, se omiten | También las abre. Puede iniciar un temporizador o registrar un intento. |
+| Imágenes externas | Desactivada | Guarda también las imágenes alojadas en otros sitios. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
+| Lecciones · SCORM | Desactivada, se omiten | También las abre, tras una segunda confirmación. Más abajo se explican las consecuencias. |
 | Tamaño de archivo | Sin límite | Omite los archivos que superen los MB que indiques. |
 
 ## Qué obtienes
@@ -51,11 +51,29 @@ Exporta de nuevo en el mismo lugar para actualizar las páginas y añadir los ar
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
 - Todo lo que necesita el servidor, como buscar, publicar o entregar.
 
+## Qué rastro deja en Moodle
+
+Exportar consiste en abrir el curso página por página con tu cuenta, así que Moodle lo registra.
+
+| Rastro | Por defecto | Con Lecciones · SCORM |
+| --- | --- | --- |
+| Entradas en el registro de casi todas las páginas en pocos minutos, visibles para los profesores | Sí | Sí |
+| Las actividades que se completan al verlas quedan marcadas, y eso puede desbloquear otras | Sí | Sí |
+| Mensajes de los foros marcados como leídos, si el foro lo controla | Sí | Sí |
+| Lecciones empezadas, con su temporizador | No | **Sí** |
+| Intentos de SCORM registrados, que pueden estar limitados | No | **Sí** |
+| Entregas, cuestionarios empezados, votos, publicaciones o mensajes | Nunca | Nunca |
+
+Tú no puedes deshacerlo. Si el curso sigue en marcha y esto te importa, espera a que termine.
+
+Las herramientas externas y los tipos de actividad que la extensión no conoce no se abren nunca. Una herramienta podría recibir tu nombre y tu correo, y no hay forma de saber qué hace una actividad desconocida. El informe los incluye con sus enlaces.
+
 ## Privacidad
 
-- La extensión usa la sesión que ya tienes abierta en el navegador. No ve tu contraseña ni envía tus datos a ningún sitio.
-- Solo abre páginas que ya puedes ver, y no entrega ni modifica nada. Moodle registra estas visitas como cualquier otra, y las actividades que se completan al verlas pueden quedar marcadas como hechas.
-- La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la publiques.
+- La extensión usa la sesión que ya tienes abierta en el navegador. No lee tu contraseña, y no tiene servidor propio ni rastreo.
+- Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios.
+- Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle.
+- La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la compartas.
 
 ## Compatibilidad
 

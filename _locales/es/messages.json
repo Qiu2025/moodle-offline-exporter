@@ -130,5 +130,47 @@
   },
   "copyDisabled": {
     "message": "Esto no funciona en la copia sin conexión."
+  },
+  "sendsData": {
+    "message": "No se ha abierto: enviaría tus datos a otro sitio"
+  },
+  "unknownType": {
+    "message": "No se ha abierto: tipo de actividad desconocido"
+  },
+  "about": {
+    "message": "Qué rastro deja una exportación"
+  },
+  "aboutLog": {
+    "message": "Tus profesores pueden ver en el registro de Moodle que has abierto casi todas las páginas en pocos minutos. No se puede deshacer."
+  },
+  "aboutTicks": {
+    "message": "Las actividades que se completan al verlas quedan marcadas, y los mensajes de los foros pueden aparecer como leídos."
+  },
+  "aboutNever": {
+    "message": "Nunca entrega tareas, empieza cuestionarios, vota ni publica."
+  },
+  "aboutCopy": {
+    "message": "La copia contiene tus notas y nombres de compañeros. No la compartas."
+  },
+  "understood": {
+    "message": "Entendido"
+  },
+  "riskTitle": {
+    "message": "¿Incluir lecciones y SCORM?"
+  },
+  "riskTimer": {
+    "message": "Una lección empieza al instante, con su temporizador si lo tiene."
+  },
+  "riskAttempt": {
+    "message": "Un paquete SCORM puede registrar un intento, y los intentos pueden estar limitados."
+  },
+  "riskSeen": {
+    "message": "Tus profesores pueden verlo y tú no puedes deshacerlo."
+  },
+  "riskInclude": {
+    "message": "Incluirlos"
+  },
+  "riskSkip": {
+    "message": "Seguir omitiéndolos"
   }
 }

@@ -27,8 +27,8 @@ All are off by default, which suits most courses.
 
 | Option | Default | When on |
 | --- | --- | --- |
-| External images | Off | Also saves images hosted on other sites. Needs access to all sites. |
-| Lessons · SCORM | Off, skipped | Opens them too. This may start a timer or record an attempt. |
+| External images | Off | Also saves images hosted on other sites. Needs access to all sites, which is given back when the export ends. |
+| Lessons · SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
 | File size | No limit | Skips files larger than the number of MB you enter. |
 
 ## What you get
@@ -51,11 +51,29 @@ Export to the same place again to update the pages and add new files.
 - H5P activities, which are saved as a picture of their first screen.
 - Anything that needs the server, such as searching, posting or submitting.
 
+## What it leaves in Moodle
+
+Exporting means opening the course page by page with your account, so Moodle records it.
+
+| Trace | Default | With Lessons · SCORM |
+| --- | --- | --- |
+| Log entries for nearly every page within minutes, visible to teachers | Yes | Yes |
+| Activities that complete when viewed are ticked, which may unlock others | Yes | Yes |
+| Forum posts marked as read, if the forum tracks it | Yes | Yes |
+| Lessons started, with their timer | No | **Yes** |
+| SCORM attempts recorded, which may be limited | No | **Yes** |
+| Work submitted, quizzes started, votes, posts, messages | Never | Never |
+
+You cannot undo these yourself. If the course is still running and this matters to you, wait until it ends.
+
+External tools and activity types the extension does not know are never opened. A tool could receive your name and email, and there is no telling what an unknown activity does. The report lists them with their links.
+
 ## Privacy
 
-- The extension uses the session already open in your browser. It never sees your password and sends your data nowhere.
-- It opens only pages you can already see, and does not submit or edit anything. Moodle logs these visits like any others, and activities that complete on viewing may be marked as done.
-- The copy contains your teachers' material, your grades and classmates' names in forums. Do not publish it.
+- The extension uses the session already open in your browser. It does not read your password, and has no server of its own or tracking.
+- Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites.
+- Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle.
+- The copy contains your teachers' material, your grades and classmates' names in forums. Do not share it.
 
 ## Compatibility
 

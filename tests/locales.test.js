@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { whyNot } from '../rules.js';
 
 const repo = new URL('../', import.meta.url);
 const read = f => fs.readFileSync(new URL(f, repo), 'utf8');
@@ -15,7 +16,7 @@ test('every language has the same messages with the same values to fill in', () 
 });
 
 test('every message used exists, and every message is used', () => {
-  const used = new Set();
+  const used = new Set(['lti', 'lesson', 'someplugin'].map(mod => whyNot(mod, false)));
   for (const f of ['app.js', 'crawler.js']) for (const m of read(f).matchAll(/\bt\('(\w+)'/g)) used.add(m[1]);
   for (const m of read('app.html').matchAll(/data-(?:text|title|label)="(\w+)"/g)) used.add(m[1]);
   for (const m of read('manifest.json').matchAll(/__MSG_(\w+)__/g)) used.add(m[1]);

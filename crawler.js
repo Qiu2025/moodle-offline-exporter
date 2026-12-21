@@ -1,4 +1,4 @@
-import { Rules, INTERACTIVE, parsePluginfile, safeName, relPath } from './rules.js';
+import { Rules, whyNot, hasSecret, parsePluginfile, safeName, relPath } from './rules.js';
 import { waitReady, snapshot } from './capture.js';
 import { t } from './i18n.js';
 
@@ -110,10 +110,11 @@ export class Exporter {
   add(url, ctx = {}) {
     const c = this.rules.classify(url);
     if (c.kind !== 'page' && c.kind !== 'file') return null;
-    if (c.mod && INTERACTIVE.has(c.mod) && !this.interactive) {
+    const reason = c.mod && whyNot(c.mod, this.interactive);
+    if (reason) {
       if (!this.recs.has(c.key)) {
         this.recs.set(c.key, { key: c.key, status: 'skipped' });
-        this.report.skipped.push([this.cms.get(c.cmid)?.name || c.key, c.key, t('mayStart')]);
+        this.report.skipped.push([this.cms.get(c.cmid)?.name || c.key, c.key, t(reason)]);
       }
       return c.key;
     }
@@ -159,7 +160,8 @@ export class Exporter {
       const r = await this.get(rec.key + '&forceview=1');
       const d = new DOMParser().parseFromString(await r.text(), 'text/html');
       const a = d.querySelector('.urlworkaround a[href]');
-      if (a) { rec.external = abs(a.getAttribute('href'), r.url); this.noteExternal(rec.external, this.cms.get(rec.cmid)?.name); return; }
+      const to = a && abs(a.getAttribute('href'), r.url);
+      if (/^https?:/.test(to)) { rec.external = to; this.noteExternal(rec.external, this.cms.get(rec.cmid)?.name); return; }
       url = r.url;
     }
     const r = await this.get(url);
@@ -174,6 +176,8 @@ export class Exporter {
     r.body?.cancel();
     const fin = this.rules.classify(r.url);
     if (fin.kind !== 'page') throw new SkipError(t('outside'));
+    const reason = fin.mod && whyNot(fin.mod, this.interactive);
+    if (reason) throw new SkipError(t(reason));
     if (fin.key !== rec.key) {                   // redirected to another page: treat both as one
       if (this.recs.has(fin.key)) { rec.alias = fin.key; return; }
       const f = { ...rec, key: fin.key, status: 'done' };
@@ -212,9 +216,10 @@ export class Exporter {
       chrome.tabs.onUpdated.addListener(on); chrome.tabs.onRemoved.addListener(gone);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
-    await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady });
+    const [ready] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady });
     const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: snapshot });
     if (!r?.result) throw new Error(t('captureFailed'));
+    if (ready?.result?.length > 5) r.result.html = r.result.html.replaceAll(ready.result, '');
     return r.result;
   }
 
@@ -282,7 +287,7 @@ export class Exporter {
   }
   // On a repeat export, a file already there with the same size is not downloaded again
   async reuse(rec, old) {
-    if (old.html || this.taken.has(old.path.toLowerCase())) return false;
+    if (old.html || !String(old.path).startsWith('files/') || this.taken.has(old.path.toLowerCase())) return false;
     try { if ((await (await this.handle(old.path, false)).getFile()).size !== old.size) return false; } catch { return false; }
     this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = old;
     this.count.files++; this.count.reused++; this.ui.item('file', old.path.slice(6)); return true;
@@ -336,13 +341,14 @@ export class Exporter {
     if (!this.assets.has(url)) {
       this.assets.set(url, this.fetchAsset(url).catch(e => {
         if (e instanceof StopError) throw e;
-        if (!quiet) this.report.failed.push([t('asset'), url, e.message]);
+        if (!quiet) this.report.failed.push([t('asset'), hasSecret(url) ? url.replace(/\.php.*/i, '.php') : url, e.message]);
         return null;
       }));
     }
     return this.assets.get(url);
   }
   async fetchAsset(url) {
+    if (!this.rules.isAsset(url)) throw new Error(t('notAsset'));
     const { type, buf } = await this.net(async () => { const r = await this.get(url); return { type: (r.headers.get('content-type') || '').split(';')[0], buf: await r.arrayBuffer() }; });
     if (isHtml(type)) throw new Error(t('notAsset'));
     let name = safeName(decodeURIComponent(new URL(url).pathname.split('/').pop() || 'x'), 50);
@@ -363,7 +369,7 @@ export class Exporter {
   async cssRef(ref, base, from) {
     if (!ref || /^(data:|#|about:|blob:)/.test(ref)) return null;
     const u = abs(ref, base); if (!u) return null;
-    if (/\/font\.php\/|\.(woff2?|ttf|otf|eot)(\?|#|$)/i.test(u)) {
+    if (this.rules.isAsset(u) && /\/font\.php\/|\.(woff2?|ttf|otf|eot)(\?|#|$)/i.test(u)) {
       if (/\.(eot|svg)(\?|#|$)/i.test(u)) return 'data:,';
       this.fonts ??= new Map(); const k = noHash(u);
       if (!this.fonts.has(k)) this.fonts.set(k, this.net(async () => {
@@ -391,7 +397,7 @@ export class Exporter {
     const $ = s => [...doc.querySelectorAll(s)];
     const jobs = [];
 
-    $('script,noscript,base,link[rel~="preload"],link[rel~="prefetch"],link[rel~="modulepreload"],link[rel~="preconnect"],link[rel~="dns-prefetch"],link[rel~="manifest"],meta[http-equiv],input[name="sesskey"],input[name="logintoken"],.toast-wrapper').forEach(e => e.remove());
+    $('script,noscript,template,base,link[rel~="preload"],link[rel~="prefetch"],link[rel~="modulepreload"],link[rel~="preconnect"],link[rel~="dns-prefetch"],link[rel~="manifest"],meta[http-equiv],input[name="sesskey"],input[name="logintoken"],.toast-wrapper').forEach(e => e.remove());
     // Swap the video.js player for the browser's own
     for (const box of $('div.video-js')) {
       const v = box.querySelector('video,audio'); if (!v) continue;
@@ -423,13 +429,13 @@ export class Exporter {
       else if (this.rules.classify(u).kind === 'external') el.setAttribute('href', u);
       else { // inside Moodle but not saved; action links with a sesskey are dropped entirely
         el.setAttribute('href', '#');
-        const x = new URL(u); if (!x.searchParams.has('sesskey')) el.setAttribute('data-mo-online', x.href);
+        const x = new URL(u); if (!hasSecret(x.href)) el.setAttribute('data-mo-online', x.href);
       }
     }
     const setAsset = (el, attr) => {
       const v = el.getAttribute(attr); if (!v || /^(data:|#)/.test(v)) return;
       const u = abs(v, base); if (!u || !/^http/.test(u)) return;
-      jobs.push((async () => { const saved = this.resolve(u)?.path || await this.asset(u); el.setAttribute(attr, saved ? relPath(from, saved) : u); })());
+      jobs.push((async () => { const saved = this.resolve(u)?.path || await this.asset(u); if (saved || !hasSecret(u)) el.setAttribute(attr, saved ? relPath(from, saved) : u); else el.removeAttribute(attr); })());
     };
     $('img[src],input[type="image"][src]').forEach(e => setAsset(e, 'src'));
     $('video[poster]').forEach(e => setAsset(e, 'poster'));
@@ -448,8 +454,30 @@ export class Exporter {
     await Promise.all(jobs);
     const meta = doc.createElement('meta'); meta.setAttribute('charset', 'utf-8');
     $('meta[charset]').forEach(e => e.remove()); doc.head.prepend(meta);
+    // Only the exporter's own script may run in the copy, whatever a course page contains
+    const csp = doc.createElement('meta'); csp.setAttribute('http-equiv', 'Content-Security-Policy'); csp.setAttribute('content', "script-src file: 'self'"); meta.after(csp);
     const s = doc.createElement('script'); s.src = relPath(from, 'assets/offline.js'); doc.body.append(s);
     return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+  }
+
+  // The folder is named after the course. One that exists is used only if it is empty or holds an earlier
+  // export of this very course; anything else is left alone.
+  async openFolder() {
+    const name = safeName(this.title, 50);
+    for (let n = 1; ; n++) {
+      this.folder = n > 1 ? `${name} (${n})` : name;
+      let dir, saved = null, empty = true;
+      try { dir = await this.parent.getDirectoryHandle(this.folder, { create: true }); }
+      catch (e) { if (e.name === 'TypeMismatchError') continue; throw e; } // a file has that name
+      try { saved = JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { /* no earlier export */ }
+      for await (const _ of dir.keys()) { empty = false; break; }
+      if (!empty && saved?.course !== this.rules.courseUrl) continue;
+      this.out = dir; this.prev = saved?.files || {};
+      return this.saveState();                                            // so that it is recognised even if this export is cut short
+    }
+  }
+  saveState() {
+    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, date: new Date().toISOString(), files: { ...this.prev, ...this.files } }));
   }
 
   // ---------- Main ----------
@@ -472,9 +500,7 @@ export class Exporter {
       const cd = new DOMParser().parseFromString(first.html || '', 'text/html');
       const h1 = cd.querySelector('.page-header-headings h1, #page-header h1, h1')?.textContent.replace(/\s+/g, ' ').trim();
       this.title = h1 || first.title;
-      this.folder = safeName(this.title, 50);
-      this.out = await this.parent.getDirectoryHandle(this.folder, { create: true });
-      try { const s = JSON.parse(await (await (await this.out.getFileHandle(STATE)).getFile()).text()); if (s.course === this.rules.courseUrl) this.prev = s.files; } catch { /* first export */ }
+      await this.openFolder();
       ui.title(this.title);
       this.add(`${this.rules.root}/grade/report/user/index.php?id=${this.rules.course}`);
       await this.drain();
@@ -491,7 +517,7 @@ export class Exporter {
       await this.write('report.html', this.reportHtml());
       return { folder: this.folder, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {
-      if (this.out) await this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, date: new Date().toISOString(), files: { ...this.prev, ...this.files } })).catch(() => {});
+      if (this.out) await this.saveState().catch(() => {});
       this.stopped = true;
       chrome.power?.releaseKeepAwake();
       await chrome.tabs.remove(this.tabs).catch(() => {});

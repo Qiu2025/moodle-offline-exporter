@@ -1,6 +1,7 @@
 // These two functions are injected into the Moodle page, so they must be self-contained.
 
-// MAIN world: wait until Moodle's own scripts (course index, players, formulas) have finished
+// MAIN world: wait until Moodle's own scripts (course index, players, formulas) have finished.
+// Returns the session key, so that it can be kept out of the copy
 export async function waitReady() {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const end = Date.now() + 15000;
@@ -24,7 +25,7 @@ export async function waitReady() {
       await Promise.race([typeset, sleep(8000)]);
     }
   } catch { /* no formulas */ }
-  return true;
+  return (window.M && window.M.cfg && window.M.cfg.sesskey) || '';
 }
 
 // ISOLATED world: serialize the current DOM
