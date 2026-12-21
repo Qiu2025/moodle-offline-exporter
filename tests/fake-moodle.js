@@ -34,7 +34,15 @@ export async function startMoodle() {
     if (path.startsWith('/theme/font.php')) return send('font/woff2', 'font');
     if (!site.loggedIn) return go('/login/index.php');
     if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
+    if (path.startsWith('/lib/ajax/service.php')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
+      { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
     switch (path) {
+      case '/my/courses.php': return page('Mis cursos', '', 1);
+      case '/user/preferences.php': return page('Preferencias', '', 1);
+      case '/course/view.php?id=8': return page('Otro & curso', '', 8);
+      case '/grade/report/user/index.php?id=8': return page('Notas', '', 8);
+      case '/course/view.php?id=9': return go('/enrol/index.php?id=9');
+      case '/enrol/index.php?id=9': return page('Matriculación', '', 9);
       case '/course/view.php?id=7': return page('Curso de prueba', `<ul><li class="section" id="section-1" data-id="31" data-number="1">
         <a data-for="sectiontoggler" data-toggle="collapse" href="#c1" aria-expanded="true">Tema 1</a><div id="c1" class="collapse show">
         <div id="module-1"><a href="${site.root}/mod/page/view.php?id=1">Apuntes</a></div>

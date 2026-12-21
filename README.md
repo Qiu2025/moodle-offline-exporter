@@ -21,6 +21,8 @@ To update, replace the contents of that folder with the new release and click th
 3. Wait for the ring to close. Keep the export page and the two tabs it opens until then.
 4. Open `index.html` in the course folder.
 
+For several courses, click the icon on your Moodle dashboard, or choose **More courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all. A course that fails does not stop the rest; to try it again, reload the page.
+
 The tab's title shows the progress, so you can do something else meanwhile. If something gets in the way:
 
 - **Lock**: the session expired. Click it, log in, and return to the export page to continue.
@@ -93,7 +95,7 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost). Other versions and 
 
 | File | Purpose |
 | --- | --- |
-| `background.js` | Finds the course when the icon is clicked |
+| `background.js` | Finds the open course and the user's list when the icon is clicked |
 | `app.html` `app.css` `app.js` | The export page |
 | `rules.js` | Which links may be opened, and file names |
 | `crawler.js` | Opens pages, downloads files, rewrites links |

@@ -12,7 +12,7 @@ import { startMoodle, PDF } from './fake-moodle.js';
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moodle-offline-'));
-let site, browser, id;
+let site, browser, id, worker;
 
 before(async () => {
   site = await startMoodle();
@@ -30,16 +30,16 @@ before(async () => {
   browser = await chromium.launchPersistentContext(path.join(tmp, 'profile'), {
     channel: 'chromium', headless: true, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
-  const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
+  worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
   id = new URL(worker.url()).host;
 });
 after(async () => { await browser?.close(); site?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
-async function openApp({ informed = true } = {}) {
+async function openApp({ informed = true, query = { root: site.root, course: '7', name: 'Curso de prueba' } } = {}) {
   const app = await browser.newPage();
   await app.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
   await app.addInitScript(yes => { if (yes) localStorage.about = 1; else localStorage.removeItem('about'); }, informed);
-  await app.goto(`chrome-extension://${id}/app.html?${new URLSearchParams({ root: site.root, course: '7', name: 'Curso de prueba' })}`);
+  await app.goto(`chrome-extension://${id}/app.html?${new URLSearchParams(query)}`);
   return app;
 }
 const state = (app, s) => app.waitForSelector(`body[data-state=${s}]`, { timeout: 60000 });
@@ -251,4 +251,34 @@ test('stopping leaves a copy that works, and never replaces a complete one', asy
   assert.equal(await index(), before);
   site.trouble = {};
   await again.close();
+});
+
+test('exports several courses, goes on after one that is closed, and lists them', async () => {
+  const tab = await browser.newPage(); await tab.goto(`${site.root}/my/courses.php`);
+  const query = await worker.evaluate(async url => {
+    const [t] = await chrome.tabs.query({ url: url + '*' });
+    return (await chrome.scripting.executeScript({ target: { tabId: t.id }, world: 'MAIN', func: detect }))[0].result;
+  }, tab.url());
+  await tab.close();
+  assert.deepEqual(JSON.parse(query.list), [['7', 'Curso de prueba'], ['8', 'Otro & curso'], ['9', 'Curso cerrado']]);
+
+  const app = await openApp({ query }); await clear(app);
+  assert.ok(await app.locator('#go').isDisabled(), 'nothing is chosen yet');
+  await app.locator('#courses label').first().click(); // all
+  assert.equal(await app.locator('#courses input:checked').count(), 4);
+  await app.click('#go'); await state(app, 'done');
+  const rows = await app.locator('#results li').allInnerTexts();
+  assert.equal(rows.length, 3); assert.match(rows[2], /^Curso cerrado: /);
+  assert.equal(await app.innerText('#now'), 'Moodle.html');
+  assert.match(app.url(), /pick=9/);
+
+  const out = path.join(tmp, 'several'); await save(app, out); await app.close();
+  const viewer = await chromium.launch();
+  try {
+    const page = await (await viewer.newContext({ offline: true })).newPage();
+    await page.goto(pathToFileURL(path.join(out, 'Moodle.html')).href);
+    assert.equal(await page.locator('a').count(), 2);
+    await page.getByText('Otro & curso').click();
+    assert.equal(await page.locator('h1').innerText(), 'Otro & curso');
+  } finally { await viewer.close(); }
 });

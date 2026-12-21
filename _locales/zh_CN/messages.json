@@ -202,5 +202,20 @@
   },
   "copyNothing": {
     "message": "没有找到"
+  },
+  "courses": {
+    "message": "已选课程：$1"
+  },
+  "moreCourses": {
+    "message": "更多课程"
+  },
+  "allCourses": {
+    "message": "全选"
+  },
+  "courseClosed": {
+    "message": "你已无法进入这门课"
+  },
+  "libraryTitle": {
+    "message": "我的课程"
   }
 }
