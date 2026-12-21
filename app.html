@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Moodle 离线导出</title>
+<link rel="stylesheet" href="app.css">
+<main>
+  <h1 id="title">导出这门课程</h1>
+  <p id="intro"></p>
+  <section id="setup" hidden>
+    <label class="row"><input type="checkbox" id="ext"> <span>连外部网站上的图片一起保存<small>需要允许访问所有网站。不勾选时只访问你的 Moodle。</small></span></label>
+    <label class="row"><input type="checkbox" id="inter"> <span>包括 Lección 和 SCORM<small>打开它们可能会开始计时，或者留下一次尝试记录。</small></span></label>
+    <label class="row"><span>跳过大于 <input type="number" id="max" min="1" inputmode="numeric"> MB 的文件<small>留空就全部下载，包括视频。</small></span></label>
+    <button id="grant" class="primary">允许访问 Moodle</button>
+    <button id="start" class="primary" hidden>选择保存位置并开始</button>
+  </section>
+  <section id="work" hidden>
+    <p id="phase" role="status"></p>
+    <dl><div><dt>页面</dt><dd id="n-pages">0</dd></div><div><dt>文件</dt><dd id="n-files">0</dd></div><div><dt>已下载</dt><dd id="n-bytes">0 MB</dd></div><div><dt>排队中</dt><dd id="n-left">0</dd></div></dl>
+    <div id="login" hidden>
+      <p><b>已暂停：登录过期，或者网络断了。</b>请先重新登录 Moodle，再回到这里继续。</p>
+      <button id="open-login">打开 Moodle</button> <button id="resume" class="primary">继续</button>
+    </div>
+    <p id="result" hidden></p>
+    <button id="stop">停止</button>
+    <ol id="log" aria-label="进度记录"></ol>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</html>

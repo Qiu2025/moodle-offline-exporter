@@ -1,0 +1,512 @@
+import { Rules, INTERACTIVE, parsePluginfile, safeName, relPath } from './rules.js';
+import { waitReady, snapshot } from './capture.js';
+
+const STATE = '导出数据.json';
+const EXT = {
+  'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/svg+xml': '.svg', 'image/webp': '.webp',
+  'image/x-icon': '.ico', 'image/vnd.microsoft.icon': '.ico', 'text/css': '.css',
+};
+const isHtml = t => /^(text\/html|application\/xhtml)/i.test(t || '');
+const abs = (v, base) => { try { return new URL(v, base).href; } catch { return null; } };
+const noHash = u => u.split('#')[0];
+
+class SkipError extends Error {}
+class StopError extends Error {}
+
+function limiter(n) {
+  let active = 0; const wait = [];
+  return async fn => {
+    if (active >= n) await new Promise(r => wait.push(r)); else active++;
+    try { return await fn(); } finally { const next = wait.shift(); if (next) next(); else active--; }
+  };
+}
+
+export class Exporter {
+  // ui: { log(msg), stats(obj), needLogin(): Promise }
+  constructor({ root, course, dir, maxMB = 0, interactive = false, ui }) {
+    this.rules = new Rules(root, course);
+    this.parent = dir; this.maxBytes = maxMB ? maxMB * 1048576 : 0;
+    this.interactive = interactive; this.ui = ui;
+    this.recs = new Map();       // key -> 记录（页面 / 文件）
+    this.queue = []; this.running = 0;
+    this.assets = new Map();     // url -> Promise<路径|null>
+    this.taken = new Set();      // 已用路径（小写，Windows/macOS 不区分大小写）
+    this.dirs = new Map();
+    this.actDirs = new Map();    // cmid -> 目录
+    this.cms = new Map();        // cmid -> { name, section }
+    this.sections = new Map();   // 章节 id -> 目录名
+    this.sectionOrder = 0;
+    this.report = { external: new Map(), failed: [], skipped: [] };
+    this.net = limiter(6); this.save = limiter(4);
+    this.stopped = false; this.prev = {}; this.files = {};
+    this.count = { pages: 0, files: 0, bytes: 0, reused: 0 };
+  }
+
+  stop() { this.stopped = true; }
+  check() { if (this.stopped) throw new StopError('已停止'); }
+  stats(phase) { if (phase) this.phase = phase; this.ui.stats({ ...this.count, phase: this.phase, left: this.queue.length + this.running, failed: this.report.failed.length }); }
+
+  // ---------- 磁盘 ----------
+  async getDir(path) {
+    if (!path) return this.out;
+    if (!this.dirs.has(path)) {
+      const i = path.lastIndexOf('/');
+      this.dirs.set(path, this.getDir(i < 0 ? '' : path.slice(0, i)).then(d => d.getDirectoryHandle(path.slice(i + 1), { create: true })));
+    }
+    return this.dirs.get(path);
+  }
+  async handle(path, create = true) {
+    const i = path.lastIndexOf('/');
+    return (await this.getDir(i < 0 ? '' : path.slice(0, i))).getFileHandle(path.slice(i + 1), { create });
+  }
+  async write(path, data) {
+    const w = await (await this.handle(path)).createWritable();
+    try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; }
+  }
+  unique(path) {
+    let p = path;
+    const m = path.match(/^(.*?)(\.[^./]{1,8})?$/s);
+    for (let n = 2; this.taken.has(p.toLowerCase()); n++) p = `${m[1]} (${n})${m[2] || ''}`;
+    this.taken.add(p.toLowerCase());
+    return p;
+  }
+
+  // ---------- 网络 ----------
+  loginUrl(u) { return u.startsWith(this.rules.root + '/login/') || u.startsWith(this.rules.root + '/enrol/') || u.startsWith(this.rules.root + '/auth/'); }
+
+  async sessionOk() {
+    try {
+      const r = await fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store' });
+      r.body?.cancel();
+      return !this.loginUrl(r.url) && r.url.startsWith(this.rules.root + '/course/');
+    } catch { return false; }
+  }
+  // 登录过期或断网：暂停，等用户处理好再继续
+  async ensureSession() {
+    this.checking ??= (async () => {
+      while (!(await this.sessionOk())) { this.check(); await this.ui.needLogin(); this.check(); }
+    })().finally(() => { this.checking = null; });
+    return this.checking;
+  }
+  async get(url) {
+    const own = url.startsWith(this.rules.root + '/');
+    for (let i = 0; ; i++) {
+      this.check();
+      let err;
+      try {
+        const r = await fetch(url, { credentials: own ? 'include' : 'omit', referrerPolicy: 'no-referrer' });
+        if (own && this.loginUrl(r.url)) { r.body?.cancel(); err = new Error('没有权限访问'); }
+        else if (r.ok) return r;
+        else { r.body?.cancel(); err = new Error('HTTP ' + r.status); if (r.status < 500 && r.status !== 429) throw Object.assign(err, { fatal: true }); }
+      } catch (e) { if (e.fatal) throw e; err = e; }
+      if (i >= (own ? 2 : 0)) throw err;
+      await this.ensureSession();
+      await new Promise(r => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+
+  // ---------- 队列 ----------
+  add(url, ctx = {}) {
+    const c = this.rules.classify(url);
+    if (c.kind !== 'page' && c.kind !== 'file') return null;
+    if (c.mod && INTERACTIVE.has(c.mod) && !this.interactive) {
+      if (!this.recs.has(c.key)) {
+        this.recs.set(c.key, { key: c.key, status: 'skipped' });
+        this.report.skipped.push([this.cms.get(c.cmid)?.name || c.key, c.key, `${c.mod}：打开可能会开始计时或产生尝试记录`]);
+      }
+      return c.key;
+    }
+    if (!this.recs.has(c.key)) {
+      const rec = { key: c.key, kind: c.kind, mod: c.mod, cmid: c.cmid || ctx.cmid, section: ctx.section, pack: ctx.pack, status: 'queued' };
+      this.recs.set(c.key, rec); this.queue.push(rec);
+    }
+    return c.key;
+  }
+  async drain() {
+    const lanes = [];
+    const lane = async (kind, tab) => {
+      for (;;) {
+        this.check();
+        const i = this.queue.findIndex(r => r.kind === kind);
+        if (i < 0) {
+          if (!this.queue.length && !this.running) return;
+          await new Promise(r => { (this.idle ??= []).push(r); });
+          continue;
+        }
+        const [rec] = this.queue.splice(i, 1);
+        this.running++;
+        try { await (kind === 'page' ? this.doPage(rec, tab) : this.doFile(rec)); rec.status = rec.status === 'queued' ? 'done' : rec.status; }
+        catch (e) {
+          if (e instanceof StopError) throw e;
+          if (e instanceof SkipError) { rec.status = 'skipped'; this.report.skipped.push([rec.title || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); }
+          else { rec.status = 'failed'; this.report.failed.push([this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); this.ui.log(`失败：${rec.key}（${e.message}）`); }
+        } finally {
+          this.running--; this.stats(); this.wake();
+        }
+      }
+    };
+    for (const t of this.tabs) lanes.push(lane('page', t));
+    for (let i = 0; i < 4; i++) lanes.push(lane('file'));
+    try { await Promise.all(lanes); } catch (e) { this.stopped = true; this.wake(); await Promise.allSettled(lanes); throw e; }
+  }
+  wake() { const w = this.idle || []; this.idle = null; w.forEach(f => f()); }
+
+  // ---------- 页面 ----------
+  async doPage(rec, tab) {
+    let url = rec.key;
+    if (rec.mod === 'url') { // 外链活动：带 forceview 就不会跳走，从中读出真正的地址
+      const r = await this.get(rec.key + '&forceview=1');
+      const d = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const a = d.querySelector('.urlworkaround a[href]');
+      if (a) { rec.external = abs(a.getAttribute('href'), r.url); this.noteExternal(rec.external, this.cms.get(rec.cmid)?.name); return; }
+      url = r.url;
+    }
+    const r = await this.get(url);
+    if (!isHtml(r.headers.get('content-type')) || this.rules.classify(r.url).kind === 'file') {
+      const c = this.rules.classify(r.url);     // mod/resource 直接跳到了文件
+      if (c.kind === 'file' && this.recs.has(c.key)) { r.body?.cancel(); rec.alias = c.key; return; }
+      const f = c.kind === 'file' ? { key: c.key, kind: 'file', cmid: rec.cmid, status: 'done', main: true } : rec;
+      if (f !== rec) { this.recs.set(c.key, f); rec.alias = c.key; }
+      try { return await this.saveFile(f, r); }
+      catch (e) { if (e instanceof StopError || e instanceof SkipError) throw e; await this.ensureSession(); return this.doFile(f); }
+    }
+    r.body?.cancel();
+    const fin = this.rules.classify(r.url);
+    if (fin.kind !== 'page') throw new SkipError('跳转到了课程以外的页面');
+    if (fin.key !== rec.key) {                   // 跳转到另一个页面：合并成一个
+      if (this.recs.has(fin.key)) { rec.alias = fin.key; return; }
+      const f = { ...rec, key: fin.key, status: 'done' };
+      this.recs.set(fin.key, f); rec.alias = fin.key; rec = f;
+    }
+    let snap;
+    for (let i = 0; ; i++) {
+      snap = await this.render(tab, r.url);
+      if (!this.loginUrl(snap.url) && snap.bodyId !== 'page-login-index') break;
+      if (i > 1) throw new Error('没有权限访问');
+      await this.ensureSession();
+    }
+    if (!new RegExp(`(^|\\s)course-${this.rules.course}(\\s|$)`).test(snap.bodyClass)) throw new SkipError('属于别的课程');
+    rec.html = snap.html; rec.url = snap.url; rec.title = snap.title;
+    rec.path = rec.key === this.rules.courseUrl ? 'index.html' : this.unique('pages/' + this.pageName(rec.key));
+    const doc = new DOMParser().parseFromString(snap.html, 'text/html');
+    this.learn(doc);
+    this.discover(doc, snap.url, rec);
+    this.count.pages++;
+    this.ui.log(`页面：${rec.title}`);
+  }
+  pageName(key) {
+    const u = new URL(key);
+    const p = u.pathname.slice(new URL(this.rules.root).pathname.replace(/\/$/, '').length).split('/').filter(Boolean);
+    const base = p[0] === 'mod' ? [p[1], p.at(-1) === 'view.php' ? '' : p.at(-1)] : [p.join('-')];
+    return safeName([...base, ...[...u.searchParams].map(([k, v]) => (k === 'id' ? v : k + v))].filter(Boolean).join('-').replace(/\.php/g, ''), 60) + '.html';
+  }
+  async render(tabId, url) {
+    this.check();
+    await new Promise((resolve, reject) => {
+      let started = false;
+      const done = f => { chrome.tabs.onUpdated.removeListener(on); chrome.tabs.onRemoved.removeListener(gone); clearTimeout(timer); f(); };
+      const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') started = true; if (ch.status === 'complete' && started) done(resolve); };
+      const gone = id => { if (id === tabId) { this.stopped = true; done(() => reject(new StopError('工作标签页被关掉了'))); } };
+      const timer = setTimeout(() => done(resolve), 45000); // 某个外部资源卡住时照样抓
+      chrome.tabs.onUpdated.addListener(on); chrome.tabs.onRemoved.addListener(gone);
+      chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
+    });
+    await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady });
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: snapshot });
+    if (!r?.result) throw new Error('页面读取失败');
+    return r.result;
+  }
+
+  // 从课程页和课程目录里学到：章节顺序、每个活动的名字和所属章节
+  learn(doc) {
+    const text = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.accesshide,.sr-only,.visually-hidden').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    const section = (id, num, name) => {
+      if (!id) return null;
+      if (!this.sections.has(id)) {
+        const n = /^\d+$/.test(num || '') ? num : String(this.sectionOrder); this.sectionOrder++;
+        this.sections.set(id, safeName(`${n.padStart(2, '0')} - ${name || '章节'}`, 40));
+      }
+      return id;
+    };
+    for (const s of doc.querySelectorAll('.courseindex-section[data-id]')) {
+      const id = section(s.dataset.id, s.dataset.number, text(s.querySelector('[data-for="section_title"]')));
+      for (const c of s.querySelectorAll('[data-for="cm"][data-id]')) {
+        if (c.closest('.courseindex-section') === s && !this.cms.has(c.dataset.id)) this.cms.set(c.dataset.id, { name: text(c.querySelector('.courseindex-link')) || c.dataset.id, section: id });
+      }
+    }
+    for (const s of doc.querySelectorAll('li.section[id^="section-"]')) {
+      const id = section(s.dataset.id || s.id, s.dataset.number || s.id.slice(8), text(s.querySelector('.sectionname')) || s.getAttribute('aria-label'));
+      for (const m of s.querySelectorAll('[id^="module-"]')) {
+        const cmid = m.id.slice(7);
+        if (/^\d+$/.test(cmid) && !this.cms.has(cmid)) this.cms.set(cmid, { name: m.querySelector('[data-activityname]')?.dataset.activityname || text(m.querySelector('.instancename')) || cmid, section: id });
+      }
+    }
+  }
+  discover(doc, base, rec) {
+    const ctxOf = el => {
+      const m = el.closest('[id^="module-"]');
+      if (m) return { cmid: m.id.slice(7) };
+      const s = el.closest('li.section');
+      return { cmid: rec.cmid, section: s ? (s.dataset.id || s.id) : rec.section };
+    };
+    for (const el of doc.querySelectorAll('[onclick]')) { const w = this.popup(el); if (w) this.add(abs(w, base), ctxOf(el)); }
+    for (const el of doc.querySelectorAll('a[href],area[href]')) {
+      if (el.closest('.commands,.usermenu')) continue;
+      const u = abs(el.getAttribute('href'), base); if (u) this.add(u, ctxOf(el));
+    }
+    for (const el of doc.querySelectorAll('video[src],audio[src],source[src],track[src],iframe[src],embed[src],object[data]')) {
+      const u = abs(el.getAttribute('src') || el.getAttribute('data'), base);
+      if (!u) continue;
+      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track' && this.rules.classify(u).kind === 'external') this.noteExternal(u, rec.title);
+    }
+    for (const f of doc.querySelectorAll('iframe[srcdoc]')) {
+      const d = new DOMParser().parseFromString(f.getAttribute('srcdoc'), 'text/html');
+      this.discover(d, d.documentElement.dataset.moBase || base, rec);
+    }
+  }
+  popup(el) { const m = (el.getAttribute('onclick') || '').match(/window\.open\(\s*['"]([^'"]+)['"]/); return m && m[1].replace(/\\\//g, '/'); }
+  noteExternal(url, where) { if (url && !this.report.external.has(url)) this.report.external.set(url, where || ''); }
+
+  // ---------- 文件 ----------
+  async doFile(rec) {
+    const old = this.prev[rec.key];
+    if (old && await this.reuse(rec, old)) return;
+    for (let i = 0; ; i++) {
+      try { return await this.saveFile(rec, await this.get(rec.key)); }
+      catch (e) { // 下载中途断线：整个文件重来
+        if (e instanceof StopError || e instanceof SkipError || e.fatal || i >= 2) throw e;
+        await this.ensureSession();
+      }
+    }
+  }
+  // 再次导出到同一目录时，已有且大小一致的文件不重新下载
+  async reuse(rec, old) {
+    if (old.html || this.taken.has(old.path.toLowerCase())) return false;
+    try { if ((await (await this.handle(old.path, false)).getFile()).size !== old.size) return false; } catch { return false; }
+    this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = old;
+    this.count.files++; this.count.reused++; return true;
+  }
+  place(rec, html) {
+    const p = parsePluginfile(rec.key);
+    const cm = this.cms.get(rec.cmid);
+    let sec = cm?.section || rec.section;
+    if (p.component === 'course' && p.area === 'section' && this.sections.has(p.item)) sec = p.item;
+    const top = 'files/' + (this.sections.get(sec) || '其他');
+    const dirs = p.dirs.map(d => safeName(d, 32));
+    if (!cm || (p.component === 'mod_resource' && !html && !rec.pack)) return this.unique([top, ...dirs, safeName(p.name, 64)].join('/'));
+    if (!this.actDirs.has(rec.cmid)) this.actDirs.set(rec.cmid, this.unique(`${top}/${safeName(cm.name, 32)}`));
+    return this.unique([this.actDirs.get(rec.cmid), ...dirs, safeName(p.name, 64)].join('/'));
+  }
+  async saveFile(rec, r) {
+    const size = +r.headers.get('content-length') || 0;
+    const name = rec.title = parsePluginfile(r.url.includes('/pluginfile.php') ? r.url : rec.key).name;
+    if (this.maxBytes && size > this.maxBytes) { r.body?.cancel(); throw new SkipError(`文件太大（${(size / 1048576).toFixed(0)} MB）`); }
+    const html = isHtml(r.headers.get('content-type')) || /\.x?html?$/i.test(name);
+    if (rec.main && this.prev[rec.key] && await this.reuse(rec, this.prev[rec.key])) { r.body?.cancel(); return; }
+    const path = rec.dest ??= this.place(rec, html);
+    if (html || /\.css$/i.test(name)) {           // 老师上传的网页包：保持目录结构，顺着引用把同伴文件也下载
+      const buf = await r.arrayBuffer(); const text = new TextDecoder().decode(buf);
+      await this.write(path, buf);
+      const refs = html
+        ? [...new DOMParser().parseFromString(text, 'text/html').querySelectorAll('[src],[href],[data],[poster]')].map(e => e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('data') || e.getAttribute('poster'))
+        : [...text.matchAll(/url\(\s*['"]?([^'")]+)/g)].map(m => m[1]);
+      const [host, tail = ''] = rec.key.split('/pluginfile.php/');
+      const pack = `${host}/pluginfile.php/${tail.split('/').slice(0, 3).join('/')}/`; // 同一个活动的同一个文件区
+      for (const x of refs) { const u = x && abs(x, rec.key); if (u && u.startsWith(pack)) this.add(u, { cmid: rec.cmid, section: rec.section, pack: true }); }
+      this.files[rec.key] = { path, size: buf.byteLength, html: true }; this.count.bytes += buf.byteLength;
+    } else {
+      let n = 0;
+      await this.save(async () => {
+        const w = await (await this.handle(path)).createWritable();
+        const self = this;
+        await r.body.pipeThrough(new TransformStream({ transform(c, ctl) { self.check(); n += c.byteLength; self.count.bytes += c.byteLength; ctl.enqueue(c); } })).pipeTo(w, { preventClose: true });
+        if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error('下载不完整'); }
+        await w.close();
+      });
+      this.files[rec.key] = { path, size: n };
+    }
+    rec.path = path; this.count.files++;
+    this.ui.log(`文件：${path.slice(6)}`);
+  }
+
+  // ---------- 样式 / 图标 / 图片 ----------
+  asset(url, quiet) {   // quiet：CSS 里的装饰图，缺了也不影响内容，Moodle 自己就有不少是 404
+    url = noHash(url);
+    if (!this.assets.has(url)) {
+      this.assets.set(url, this.fetchAsset(url).catch(e => {
+        if (e instanceof StopError) throw e;
+        if (!quiet) this.report.failed.push(['图片或样式', url, e.message]);
+        return null;
+      }));
+    }
+    return this.assets.get(url);
+  }
+  async fetchAsset(url) {
+    const { type, buf } = await this.net(async () => { const r = await this.get(url); return { type: (r.headers.get('content-type') || '').split(';')[0], buf: await r.arrayBuffer() }; });
+    if (isHtml(type)) throw new Error('返回的不是图片或样式');
+    let name = safeName(decodeURIComponent(new URL(url).pathname.split('/').pop() || 'x'), 50);
+    const ext = EXT[type]; if (ext && !(ext === '.jpg' && /\.jpe?g$/i.test(name)) && !name.toLowerCase().endsWith(ext)) name += ext;
+    const path = this.unique('assets/' + name);
+    if (type === 'text/css') await this.write(path, await this.css(new TextDecoder().decode(buf), url, path));
+    else await this.write(path, buf);
+    return path;
+  }
+  // 字体直接内嵌进 CSS：Firefox 不允许 file:// 网页读取上级目录里的字体
+  async css(text, base, from) {
+    const re = /@import\s+(?:url\(\s*)?(['"]?)([^'")\s;]+)\1\s*\)?|url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]*))\s*\)/g;
+    const jobs = [];
+    text.replace(re, (m, _q, imp, a, b, c) => { jobs.push(this.cssRef(imp || a || b || c, base, from)); return m; });
+    const out = await Promise.all(jobs); let i = 0;
+    return text.replace(re, (m, _q, imp) => { const v = out[i++]; if (v === null) return m; return imp ? `@import url("${v}")` : `url("${v}")`; });
+  }
+  async cssRef(ref, base, from) {
+    if (!ref || /^(data:|#|about:|blob:)/.test(ref)) return null;
+    const u = abs(ref, base); if (!u) return null;
+    if (/\/font\.php\/|\.(woff2?|ttf|otf|eot)(\?|#|$)/i.test(u)) {
+      if (/\.(eot|svg)(\?|#|$)/i.test(u)) return 'data:,';
+      this.fonts ??= new Map(); const k = noHash(u);
+      if (!this.fonts.has(k)) this.fonts.set(k, this.net(async () => {
+        const blob = await (await this.get(k)).blob();
+        return new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
+      }).catch(e => { if (e instanceof StopError) throw e; return u; }));
+      return this.fonts.get(k);
+    }
+    const p = await this.asset(u, true);
+    return p ? relPath(from, p) : u;
+  }
+
+  // ---------- 改写 ----------
+  resolve(url) { // => { path } | { external } | null
+    const c = this.rules.classify(url);
+    if (c.kind !== 'page' && c.kind !== 'file') return null;
+    let r = this.recs.get(c.key);
+    for (let i = 0; r?.alias && i < 5; i++) r = this.recs.get(r.alias);
+    return r?.path ? { path: r.path } : r?.external ? { external: r.external } : null;
+  }
+  async rewrite(html, base, from) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    base = doc.documentElement.dataset.moBase || base;
+    doc.documentElement.removeAttribute('data-mo-base');
+    const $ = s => [...doc.querySelectorAll(s)];
+    const jobs = [];
+
+    $('script,noscript,base,link[rel~="preload"],link[rel~="prefetch"],link[rel~="modulepreload"],link[rel~="preconnect"],link[rel~="dns-prefetch"],link[rel~="manifest"],meta[http-equiv],input[name="sesskey"],input[name="logintoken"],.toast-wrapper').forEach(e => e.remove());
+    // video.js 播放器换回浏览器原生播放器
+    for (const box of $('div.video-js')) {
+      const v = box.querySelector('video,audio'); if (!v) continue;
+      const n = doc.createElement(box.classList.contains('vjs-audio') ? 'audio' : 'video');
+      if (v.getAttribute('src') && !v.getAttribute('src').startsWith('blob:')) n.setAttribute('src', v.getAttribute('src'));
+      if (v.getAttribute('poster')) n.setAttribute('poster', v.getAttribute('poster'));
+      n.append(...v.querySelectorAll('source,track')); box.replaceWith(n);
+    }
+    for (const v of $('video,audio')) { v.setAttribute('controls', ''); v.removeAttribute('autoplay'); v.removeAttribute('class'); v.removeAttribute('data-setup-lazy'); if (v.localName === 'video') v.style.maxWidth = '100%'; }
+
+    for (const el of $('[onclick]')) { const w = this.popup(el); if (w && el.localName === 'a') { const u = abs(w, base); if (this.resolve(u)) el.setAttribute('href', u); el.setAttribute('target', '_blank'); } }
+    for (const el of $('*')) {
+      for (const a of [...el.attributes]) if (/^on/i.test(a.name) || a.name === 'integrity' || a.name === 'crossorigin' || a.name === 'nonce' || (a.name !== 'href' && a.name !== 'srcdoc' && /sesskey/i.test(a.value))) el.removeAttribute(a.name);
+      const st = el.getAttribute('style');
+      if (st && /url\(/i.test(st)) jobs.push(this.css(st, base, from).then(v => el.setAttribute('style', v)));
+    }
+    for (const el of $('style')) if (/url\(|@import/i.test(el.textContent)) jobs.push(this.css(el.textContent, base, from).then(v => { el.textContent = v; }));
+
+    for (const el of $('a[href],area[href]')) {
+      const raw = el.getAttribute('href');
+      if (!raw || /^(#|mailto:|tel:|data:)/i.test(raw)) continue;
+      const u = abs(raw, base);
+      if (!u || /^(javascript|blob):/i.test(u)) { el.setAttribute('href', '#'); continue; }
+      const hash = u.includes('#') ? u.slice(u.indexOf('#')) : '';
+      if (hash && noHash(u) === noHash(base)) { el.setAttribute('href', hash); continue; }
+      const t = this.resolve(u);
+      if (t?.path) { el.setAttribute('href', relPath(from, t.path) + hash); el.removeAttribute('download'); }
+      else if (t?.external) el.setAttribute('href', t.external);
+      else if (this.rules.classify(u).kind === 'external') el.setAttribute('href', u);
+      else { // Moodle 内部但没有保存；带 sesskey 的操作链接完全去掉
+        el.setAttribute('href', '#');
+        const x = new URL(u); if (!x.searchParams.has('sesskey')) el.setAttribute('data-mo-online', x.href);
+      }
+    }
+    const setAsset = (el, attr) => {
+      const v = el.getAttribute(attr); if (!v || /^(data:|#)/.test(v)) return;
+      const u = abs(v, base); if (!u || !/^http/.test(u)) return;
+      jobs.push((async () => { const saved = this.resolve(u)?.path || await this.asset(u); el.setAttribute(attr, saved ? relPath(from, saved) : u); })());
+    };
+    $('img[src],input[type="image"][src]').forEach(e => setAsset(e, 'src'));
+    $('video[poster]').forEach(e => setAsset(e, 'poster'));
+    $('link[href]').forEach(e => { if (/stylesheet|icon/i.test(e.rel)) setAsset(e, 'href'); else e.remove(); });
+    $('svg image[href],svg use[href]').forEach(e => setAsset(e, 'href'));
+    $('[srcset]').forEach(e => { if (e.localName === 'source' && !e.closest('picture')) return; if (e.localName === 'source') e.remove(); else e.removeAttribute('srcset'); });
+    for (const el of $('video[src],audio[src],source[src],track[src],embed[src],iframe[src],object[data]')) {
+      const attr = el.localName === 'object' ? 'data' : 'src';
+      const u = abs(el.getAttribute(attr), base); if (!u || !/^http/.test(u)) continue;
+      const t = this.resolve(u); el.setAttribute(attr, t?.path ? relPath(from, t.path) : t?.external || u);
+    }
+    for (const el of $('param[name="src"],param[name="movie"]')) el.remove();
+    for (const f of $('iframe[srcdoc]')) jobs.push(this.rewrite(f.getAttribute('srcdoc'), base, from).then(h => f.setAttribute('srcdoc', h)));
+    for (const f of $('form')) { f.removeAttribute('action'); }
+
+    await Promise.all(jobs);
+    const meta = doc.createElement('meta'); meta.setAttribute('charset', 'utf-8');
+    $('meta[charset]').forEach(e => e.remove()); doc.head.prepend(meta);
+    const s = doc.createElement('script'); s.src = relPath(from, 'assets/offline.js'); doc.body.append(s);
+    return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+  }
+
+  // ---------- 主流程 ----------
+  async run() {
+    const { ui } = this;
+    this.stats('正在读取课程');
+    await this.ensureSession();
+    this.tabs = [];
+    try {
+      const me = await chrome.tabs.getCurrent();
+      for (let i = 0; i < 2; i++) {
+        const t = await chrome.tabs.create({ url: 'about:blank', active: false, windowId: me?.windowId });
+        this.tabs.push(t.id); await chrome.tabs.update(t.id, { autoDiscardable: false, muted: true });
+      }
+      chrome.power?.requestKeepAwake('system');
+
+      // 先只抓课程首页，得到课程名和章节，之后的文件才能归类
+      const first = { key: this.rules.courseUrl, kind: 'page', status: 'queued' };
+      this.recs.set(first.key, first);
+      await this.doPage(first, this.tabs[0]); first.status = 'done';
+      const cd = new DOMParser().parseFromString(first.html || '', 'text/html');
+      const h1 = cd.querySelector('.page-header-headings h1, #page-header h1, h1')?.textContent.replace(/\s+/g, ' ').trim();
+      this.title = h1 || first.title;
+      this.folder = safeName(this.title, 50);
+      this.out = await this.parent.getDirectoryHandle(this.folder, { create: true });
+      try { const s = JSON.parse(await (await (await this.out.getFileHandle(STATE)).getFile()).text()); if (s.course === this.rules.courseUrl) this.prev = s.files; } catch { /* 第一次导出 */ }
+      ui.title(this.title);
+      this.stats('正在保存页面和文件');
+      this.add(`${this.rules.root}/grade/report/user/index.php?id=${this.rules.course}`);
+      await this.drain();
+
+      this.stats('正在整理样式和链接');
+      await this.write('assets/offline.js', await (await fetch(chrome.runtime.getURL('offline.js'))).text());
+      this.taken.add('assets/offline.js');
+      for (const rec of this.recs.values()) {
+        this.check();
+        if (!rec.html) continue;
+        await this.write(rec.path, await this.rewrite(rec.html, rec.url, rec.path));
+        rec.html = null;
+      }
+      await this.write('导出报告.html', this.reportHtml());
+      this.stats('完成');
+      return { folder: this.folder, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
+    } finally {
+      if (this.out) await this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, date: new Date().toISOString(), files: { ...this.prev, ...this.files } })).catch(() => {});
+      this.stopped = true;
+      chrome.power?.releaseKeepAwake();
+      await chrome.tabs.remove(this.tabs).catch(() => {});
+    }
+  }
+  reportHtml() {
+    const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const link = u => (/^https?:/.test(u) ? `<a href="${e(u)}">${e(u)}</a>` : e(u));
+    const list = (t, note, rows) => `<h2>${t}（${rows.length}）</h2><p>${note}</p>` + (rows.length ? `<ul>${rows.map(([n, u, why]) => `<li>${n && n !== u ? `<b>${e(n)}</b><br>` : ''}${link(u)}${why ? `<br><small>${e(why)}</small>` : ''}</li>`).join('')}</ul>` : '');
+    return `<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><title>导出报告</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#1d2125}li{margin:8px 0;overflow-wrap:anywhere}small{color:#5a6570}</style>
+<h1>${e(this.title)}</h1><p><a href="index.html">打开课程</a> · 导出于 ${e(new Date().toLocaleString('zh-CN'))} · ${this.count.pages} 个页面，${this.count.files} 个文件</p>
+${list('没有保存成功', '再导出一次到同一个文件夹会重试这些。', this.report.failed)}
+${list('有意跳过', '', this.report.skipped)}
+${list('外部内容', '这些在别的网站上（YouTube、Drive 等），离线看不到，需要的话请单独下载。', [...this.report.external].map(([u, w]) => [w, u]))}</html>`;
+  }
+}
