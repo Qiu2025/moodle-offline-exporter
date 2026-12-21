@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Moodle</title>
@@ -26,19 +26,19 @@
     <svg class="glyph" aria-hidden="true"><use id="glyph" href="#i-save"/></svg>
   </button>
   <form id="options">
-    <label title="同时保存外部网站上的图片（需要允许访问所有网站）"><input type="checkbox" id="ext"><svg aria-hidden="true"><use href="#i-image"/></svg>外部图片</label>
-    <label title="打开后可能开始计时，或留下尝试记录"><input type="checkbox" id="inter"><svg aria-hidden="true"><use href="#i-clock"/></svg>Lección · SCORM</label>
-    <label title="跳过更大的文件"><svg aria-hidden="true"><use href="#i-file"/></svg>≤ <input type="number" id="max" min="1" placeholder="∞" aria-label="文件大小上限（MB）"> MB</label>
+    <label data-title="imagesHint"><input type="checkbox" id="ext"><svg aria-hidden="true"><use href="#i-image"/></svg><span data-text="images"></span></label>
+    <label data-title="lessonsHint"><input type="checkbox" id="inter"><svg aria-hidden="true"><use href="#i-clock"/></svg><span data-text="lessons"></span></label>
+    <label data-title="maxHint"><svg aria-hidden="true"><use href="#i-file"/></svg>≤ <input type="number" id="max" min="1" placeholder="∞" data-label="maxLabel"> MB</label>
   </form>
   <section id="progress">
     <ul id="counts">
-      <li class="page" title="页面"><svg aria-hidden="true"><use href="#i-page"/></svg><b id="n-pages">0</b></li>
-      <li class="file" title="文件"><svg aria-hidden="true"><use href="#i-file"/></svg><b id="n-files">0</b></li>
-      <li title="已下载"><b id="n-bytes">0</b> MB</li>
+      <li class="page" data-title="pages"><svg aria-hidden="true"><use href="#i-page"/></svg><b id="n-pages">0</b></li>
+      <li class="file" data-title="files"><svg aria-hidden="true"><use href="#i-file"/></svg><b id="n-files">0</b></li>
+      <li data-title="downloaded"><b id="n-bytes">0</b> MB</li>
     </ul>
     <div id="tiles" aria-hidden="true"></div>
     <p id="now"></p>
-    <button id="report" title="查看报告"></button>
+    <button id="report" data-title="openReport"></button>
   </section>
   <p id="status" class="sr" role="status"></p>
 </main>

@@ -1,12 +1,12 @@
-// URL 规则：哪些链接属于这门课、可以安全地用 GET 打开。
-// 用白名单而不是黑名单，这样绝不会误点「开始测验」「删除」「退出登录」。
+// Which links belong to the course and are safe to open with GET.
+// An allowlist, not a blocklist, so nothing can start a quiz, delete a post or log the user out.
 
-// 每种活动的 view.php 除 id 之外允许保留的参数
+// Parameters of view.php kept besides id, per activity
 const VIEW_PARAMS = {
   book: ['chapterid'], forum: ['f', 'p'], wiki: ['pageid'], data: ['d', 'page', 'rid'],
   glossary: ['page'], resource: ['redirect'],
 };
-// 只要打开就可能开始计时或产生一次尝试的活动
+// Activities that may start a timer or an attempt just by being opened
 export const INTERACTIVE = new Set(['lesson', 'scorm']);
 
 const pick = (sp, names) => {
@@ -37,7 +37,7 @@ export class Rules {
     };
     const no = { kind: 'internal', key: u.href };
 
-    if (path === '/pluginfile.php') { // 服务器未启用 slash arguments
+    if (path === '/pluginfile.php') { // the server has slash arguments turned off
       const f = sp.get('file');
       return f ? { kind: 'file', key: `${bare}?file=${encodeURIComponent(f)}` } : no;
     }
@@ -59,7 +59,7 @@ export class Rules {
     const m = path.match(/^\/mod\/(\w+)\/view\.php$/);
     if (m) {
       const act = sp.get('action');
-      if (act && act !== 'view') return no;                                       // 编辑提交、批改……
+      if (act && act !== 'view') return no;                                       // edit a submission, grade, ...
       if (m[1] === 'glossary' && sp.get('mode') && !(sp.get('mode') === 'letter' && /^(ALL)?$/.test(sp.get('hook') || ''))) return no;
       const r = page(['id', ...(VIEW_PARAMS[m[1]] || [])], { mod: m[1], cmid: sp.get('id') });
       return r.key.includes('?') ? r : no;
@@ -68,7 +68,7 @@ export class Rules {
   }
 }
 
-// /pluginfile.php/CTX/COMPONENT/AREA/[ITEM/]dir/name  =>  各部分
+// /pluginfile.php/CTX/COMPONENT/AREA/[ITEM/]dir/name  =>  its parts
 export function parsePluginfile(key) {
   const u = new URL(key);
   const raw = u.searchParams.get('file') || u.pathname.split('/pluginfile.php')[1] || '';

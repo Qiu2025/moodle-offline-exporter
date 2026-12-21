@@ -1,0 +1,134 @@
+{
+  "appName": {
+    "message": "Exportador de Moodle sin conexión"
+  },
+  "appDesc": {
+    "message": "Guarda un curso completo de Moodle como copia navegable sin conexión, con los archivos ordenados por sección."
+  },
+  "actionTitle": {
+    "message": "Exportar este curso de Moodle"
+  },
+  "save": {
+    "message": "Elegir una carpeta y exportar"
+  },
+  "stop": {
+    "message": "Detener"
+  },
+  "login": {
+    "message": "Inicia sesión en Moodle para continuar"
+  },
+  "done": {
+    "message": "Listo"
+  },
+  "retry": {
+    "message": "Reintentar"
+  },
+  "openCourse": {
+    "message": "Abre primero un curso de Moodle"
+  },
+  "images": {
+    "message": "Imágenes externas"
+  },
+  "imagesHint": {
+    "message": "Guardar también las imágenes de otros sitios (requiere acceso a todos los sitios)"
+  },
+  "lessons": {
+    "message": "Lecciones · SCORM"
+  },
+  "lessonsHint": {
+    "message": "Abrirlas puede iniciar un temporizador o registrar un intento"
+  },
+  "maxHint": {
+    "message": "Omitir los archivos más grandes"
+  },
+  "maxLabel": {
+    "message": "Tamaño máximo de archivo (MB)"
+  },
+  "pages": {
+    "message": "Páginas"
+  },
+  "files": {
+    "message": "Archivos"
+  },
+  "downloaded": {
+    "message": "Descargado"
+  },
+  "openReport": {
+    "message": "Abrir el informe"
+  },
+  "failed": {
+    "message": "Con errores"
+  },
+  "skipped": {
+    "message": "Omitidos"
+  },
+  "external": {
+    "message": "Enlaces externos"
+  },
+  "stopped": {
+    "message": "Detenido"
+  },
+  "noAccess": {
+    "message": "Sin permiso para abrirlo"
+  },
+  "mayStart": {
+    "message": "No se ha abierto: puede iniciar un temporizador o registrar un intento"
+  },
+  "outside": {
+    "message": "Lleva fuera del curso"
+  },
+  "otherCourse": {
+    "message": "Pertenece a otro curso"
+  },
+  "tabClosed": {
+    "message": "Se ha cerrado una pestaña de trabajo"
+  },
+  "captureFailed": {
+    "message": "No se ha podido leer la página"
+  },
+  "tooLarge": {
+    "message": "Supera el límite ($1 MB)"
+  },
+  "incomplete": {
+    "message": "La descarga ha quedado incompleta"
+  },
+  "asset": {
+    "message": "Imagen o estilo"
+  },
+  "notAsset": {
+    "message": "El servidor no ha devuelto una imagen ni un estilo"
+  },
+  "reportTitle": {
+    "message": "Informe de exportación"
+  },
+  "reportOpen": {
+    "message": "Abrir el curso"
+  },
+  "reportSummary": {
+    "message": "$1 · Páginas: $2 · Archivos: $3"
+  },
+  "reportFailed": {
+    "message": "No se ha guardado"
+  },
+  "reportFailedNote": {
+    "message": "Exporta de nuevo en el mismo lugar para reintentarlo."
+  },
+  "reportSkipped": {
+    "message": "Omitido a propósito"
+  },
+  "reportExternal": {
+    "message": "En otros sitios"
+  },
+  "reportExternalNote": {
+    "message": "Los vídeos y documentos alojados en otros sitios, como YouTube o Drive, no están en la copia. Descárgalos aparte si los necesitas."
+  },
+  "copyMissing": {
+    "message": "Esta página no está en la copia sin conexión."
+  },
+  "copyOnline": {
+    "message": "Abrir en línea"
+  },
+  "copyDisabled": {
+    "message": "Esto no funciona en la copia sin conexión."
+  }
+}

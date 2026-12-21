@@ -1,63 +1,75 @@
-# moodle-offline-exporter
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
 
-把一门 Moodle 课程保存成离线网页的 Chrome / Edge 扩展（电脑版）。外观和原网页几乎一样，文件按章节和活动分类，可以直接打开。
+# Moodle Offline Exporter
 
-*A Chrome/Edge extension that saves a whole Moodle course as a browsable offline copy. The interface is in Chinese.*
+A Chrome and Edge extension that saves a whole Moodle course as an offline copy. It looks like the original, and its files are sorted by section and open directly.
 
-## 安装
+<p align="center"><img src="docs/screenshot.png" width="640" alt="The export page halfway through a course: a progress ring, page and file counts, and one tile per saved item"></p>
 
-1. 在 GitHub 页面点 Code → Download ZIP，解压到一个不会删掉的文件夹。
-2. 打开 `chrome://extensions`（Edge 是 `edge://extensions`），开启「开发者模式」。
-3. 点「加载已解压的扩展程序」，选择有 `manifest.json` 的那个文件夹。
+## Install
 
-## 使用
+1. Choose **Code → Download ZIP** on GitHub and unzip it into a folder you will keep. The extension runs from there.
+2. Open `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the folder that contains `manifest.json`.
 
-1. 登录 Moodle，打开要导出的课程。
-2. 点工具栏上的扩展图标，再点中间的大按钮，允许访问 Moodle，然后选择保存位置。如果授权后没有弹出文件夹选择，再点一次按钮。
-3. 等圆环走完。中途别关导出进度页，也别关它打开的两个工作标签页。
-4. 打开课程文件夹里的 `index.html`。
+## Use
 
-开始前可以选：保存外部网站的图片（需要允许访问所有网站）、包括 Lección 和 SCORM、跳过大于某个大小的文件。
-圆环变成锁的图标表示登录过期或断网：点它登录 Moodle，回到这个页面就会自动继续。
+1. Log in to Moodle and open the course.
+2. Click the extension's icon, then the large button. Allow access to your Moodle and choose where to save. If no folder prompt follows, click the button again.
+3. Wait for the ring to close. Keep the export page and the two tabs it opens until then.
+4. Open `index.html` in the course folder.
 
-## 得到什么
+A lock means the session expired or the network dropped. Click it, log in, and return to the export page to continue.
+
+### Options
+
+All are off by default, which suits most courses.
+
+| Option | Default | When on |
+| --- | --- | --- |
+| External images | Off | Also saves images hosted on other sites. Needs access to all sites. |
+| Lessons · SCORM | Off, skipped | Opens them too. This may start a timer or record an attempt. |
+| File size | No limit | Skips files larger than the number of MB you enter. |
+
+## What you get
 
 ```
-课程名/
-  index.html      课程首页
-  files/          PDF、Word、视频等，按章节和活动分类
-  pages/          论坛、测验回顾、作业、成绩等页面
-  assets/         样式和图标
-  导出报告.html    失败、跳过和外部的内容
-  导出数据.json    再次导出时用来跳过已下载的文件
+Course name/
+  index.html         the course page
+  files/             PDFs, documents and videos, by section and activity
+  pages/             forums, quiz reviews, assignments, grades and other pages
+  assets/            styles and icons
+  report.html        what failed, was skipped, or is on another site
+  export-data.json   used by the next export to skip files already saved
 ```
 
-再次导出到同一个位置，页面会更新，已下载的文件基本不会重新下载。登录中途过期会暂停，重新登录后可以继续。
+Export to the same place again to update the pages and add new files.
 
-## 不能离线的内容
+## What does not work offline
 
-- YouTube、Drive、Teams 等外部网站上的内容，报告里有链接清单。
-- H5P 只保存画面，不能作答。
-- Lección 和 SCORM 默认跳过，因为打开可能会开始计时。
+- Content on other sites, such as YouTube, Drive or Teams. The report lists the links.
+- H5P activities, which are saved as a picture of their first screen.
+- Anything that needs the server, such as searching, posting or submitting.
 
-## 隐私
+## Privacy
 
-- 使用浏览器里已登录的状态，不读取密码，也不把数据发送到别处。
-- 只打开你本来就能看到的页面，不提交或修改内容。Moodle 会像平时一样留下访问记录。
-- 导出的副本里有老师的材料、你的成绩和论坛里同学的名字，请不要公开分享。
+- The extension uses the session already open in your browser. It never sees your password and sends your data nowhere.
+- It opens only pages you can already see, and does not submit or edit anything. Moodle logs these visits like any others, and activities that complete on viewing may be marked as done.
+- The copy contains your teachers' material, your grades and classmates' names in forums. Do not publish it.
 
-## 测试情况
+## Compatibility
 
-在 Moodle 4.5 的默认主题（Boost）上测试过。其他版本和主题可能需要调整。
+Tested on Moodle 4.5 with the default theme (Boost). Other versions and themes may need adjustments. The interface is in English, Spanish and Chinese, following the browser.
 
-## 代码结构
+## Code
 
-| 文件 | 作用 |
+| File | Purpose |
 | --- | --- |
-| `background.js` | 点击图标时识别课程 |
-| `app.html` `app.css` `app.js` `icons/` | 导出界面和图标 |
-| `rules.js` | 哪些链接可以打开（白名单），以及文件命名 |
-| `crawler.js` | 抓取、下载、改写链接 |
-| `capture.js` | 在 Moodle 页面里等待加载并保存画面 |
-| `offline.js` | 离线副本里的折叠、菜单等交互 |
-| `tests/` | 自动测试，使用扩展时不需要 |
+| `background.js` | Finds the course when the icon is clicked |
+| `app.html` `app.css` `app.js` | The export page |
+| `rules.js` | Which links may be opened, and file names |
+| `crawler.js` | Opens pages, downloads files, rewrites links |
+| `capture.js` | Waits for a Moodle page to load and captures it |
+| `offline.js` | Sections and menus in the offline copy |
+| `i18n.js` `_locales/` | Translations |
+| `tests/` | Automated tests, not needed to use the extension |

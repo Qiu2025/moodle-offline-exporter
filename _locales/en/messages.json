@@ -1,0 +1,134 @@
+{
+  "appName": {
+    "message": "Moodle Offline Exporter"
+  },
+  "appDesc": {
+    "message": "Save a whole Moodle course as a browsable offline copy, with files sorted by section."
+  },
+  "actionTitle": {
+    "message": "Export this Moodle course"
+  },
+  "save": {
+    "message": "Choose a folder and export"
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "login": {
+    "message": "Log in to Moodle to continue"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "retry": {
+    "message": "Try again"
+  },
+  "openCourse": {
+    "message": "Open a Moodle course first"
+  },
+  "images": {
+    "message": "External images"
+  },
+  "imagesHint": {
+    "message": "Also save images hosted on other sites (needs access to all sites)"
+  },
+  "lessons": {
+    "message": "Lessons · SCORM"
+  },
+  "lessonsHint": {
+    "message": "Opening them may start a timer or record an attempt"
+  },
+  "maxHint": {
+    "message": "Skip larger files"
+  },
+  "maxLabel": {
+    "message": "Maximum file size (MB)"
+  },
+  "pages": {
+    "message": "Pages"
+  },
+  "files": {
+    "message": "Files"
+  },
+  "downloaded": {
+    "message": "Downloaded"
+  },
+  "openReport": {
+    "message": "Open the report"
+  },
+  "failed": {
+    "message": "Failed"
+  },
+  "skipped": {
+    "message": "Skipped"
+  },
+  "external": {
+    "message": "External links"
+  },
+  "stopped": {
+    "message": "Stopped"
+  },
+  "noAccess": {
+    "message": "No permission to open it"
+  },
+  "mayStart": {
+    "message": "Not opened: it may start a timer or record an attempt"
+  },
+  "outside": {
+    "message": "It leads outside the course"
+  },
+  "otherCourse": {
+    "message": "It belongs to another course"
+  },
+  "tabClosed": {
+    "message": "A working tab was closed"
+  },
+  "captureFailed": {
+    "message": "The page could not be read"
+  },
+  "tooLarge": {
+    "message": "Larger than the limit ($1 MB)"
+  },
+  "incomplete": {
+    "message": "The download was incomplete"
+  },
+  "asset": {
+    "message": "Image or style"
+  },
+  "notAsset": {
+    "message": "The server did not return an image or style"
+  },
+  "reportTitle": {
+    "message": "Export report"
+  },
+  "reportOpen": {
+    "message": "Open the course"
+  },
+  "reportSummary": {
+    "message": "$1 · Pages: $2 · Files: $3"
+  },
+  "reportFailed": {
+    "message": "Not saved"
+  },
+  "reportFailedNote": {
+    "message": "Export again to the same place to retry."
+  },
+  "reportSkipped": {
+    "message": "Skipped on purpose"
+  },
+  "reportExternal": {
+    "message": "On other sites"
+  },
+  "reportExternalNote": {
+    "message": "Videos and documents hosted elsewhere, such as YouTube or Drive, are not in the copy. Download them separately if you need them."
+  },
+  "copyMissing": {
+    "message": "This page is not in the offline copy."
+  },
+  "copyOnline": {
+    "message": "Open online"
+  },
+  "copyDisabled": {
+    "message": "This does not work in the offline copy."
+  }
+}
