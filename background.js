@@ -2,7 +2,7 @@
 function detect() {
   const m = document.body.className.match(/(?:^|\s)course-(\d+)(?:\s|$)/);
   const cfg = window.M && window.M.cfg;
-  if (!cfg || !cfg.wwwroot) return { error: 'not-moodle' };
+  if (!cfg || !cfg.wwwroot || new URL(cfg.wwwroot).origin !== location.origin) return { error: 'not-moodle' };
   if (!m || m[1] === '1') return { error: 'not-course' };
   const h1 = /\/course\/view\.php$/.test(location.pathname) && document.querySelector('.page-header-headings h1, #page-header h1, h1');
   const crumb = document.querySelector(`.breadcrumb a[href*="/course/view.php?id=${m[1]}"]`);

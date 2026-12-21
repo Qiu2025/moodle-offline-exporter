@@ -130,5 +130,47 @@
   },
   "copyDisabled": {
     "message": "This does not work in the offline copy."
+  },
+  "sendsData": {
+    "message": "Not opened: it would send your details to another site"
+  },
+  "unknownType": {
+    "message": "Not opened: unknown type of activity"
+  },
+  "about": {
+    "message": "What an export leaves behind"
+  },
+  "aboutLog": {
+    "message": "Your teachers can see in the Moodle log that you opened nearly every page within minutes. This cannot be undone."
+  },
+  "aboutTicks": {
+    "message": "Activities that complete when viewed get ticked, and forum posts may be marked as read."
+  },
+  "aboutNever": {
+    "message": "It never submits work, starts a quiz, votes or posts."
+  },
+  "aboutCopy": {
+    "message": "The copy holds your grades and classmates' names. Do not share it."
+  },
+  "understood": {
+    "message": "Got it"
+  },
+  "riskTitle": {
+    "message": "Include lessons and SCORM?"
+  },
+  "riskTimer": {
+    "message": "A lesson starts at once, with its timer if it has one."
+  },
+  "riskAttempt": {
+    "message": "A SCORM package may record an attempt, and attempts can be limited."
+  },
+  "riskSeen": {
+    "message": "Your teachers can see it, and you cannot undo it."
+  },
+  "riskInclude": {
+    "message": "Include them"
+  },
+  "riskSkip": {
+    "message": "Keep skipping"
   }
 }

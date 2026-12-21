@@ -130,5 +130,47 @@
   },
   "copyDisabled": {
     "message": "离线副本里不能使用这个功能。"
+  },
+  "sendsData": {
+    "message": "没有打开：会把你的信息发给别的网站"
+  },
+  "unknownType": {
+    "message": "没有打开：不认识的活动类型"
+  },
+  "about": {
+    "message": "导出会留下什么"
+  },
+  "aboutLog": {
+    "message": "老师能在 Moodle 日志里看到你几分钟内打开了几乎所有页面，无法撤销。"
+  },
+  "aboutTicks": {
+    "message": "「看过就算完成」的活动会打勾，论坛帖子可能变成已读。"
+  },
+  "aboutNever": {
+    "message": "不会交作业、开始测验、投票或发帖。"
+  },
+  "aboutCopy": {
+    "message": "副本里有你的成绩和同学的名字，请不要分享。"
+  },
+  "understood": {
+    "message": "知道了"
+  },
+  "riskTitle": {
+    "message": "要包括 Lección 和 SCORM 吗？"
+  },
+  "riskTimer": {
+    "message": "Lección 会立刻开始，有计时的也会开始计时。"
+  },
+  "riskAttempt": {
+    "message": "SCORM 可能会记一次尝试，而次数可能有限。"
+  },
+  "riskSeen": {
+    "message": "老师看得到，你自己无法撤销。"
+  },
+  "riskInclude": {
+    "message": "仍然包括"
+  },
+  "riskSkip": {
+    "message": "继续跳过"
   }
 }

@@ -28,10 +28,17 @@ $('report').hidden = true;
 if (root && course) { title(q.get('name') || `Moodle ${course}`); state('idle'); }
 else { title(t('openCourse')); state('none'); }
 
+// Opens a dialog; true if the user agreed, false if they declined or pressed Escape
+function ask(id) {
+  const d = $(id); d.returnValue = ''; d.showModal();
+  return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'ok'), { once: true }));
+}
+$('info').onclick = () => ask('about');
+$('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } };
 $('options').onsubmit = e => e.preventDefault();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
-  if (s === 'idle') start();
+  if (s === 'idle') { if (localStorage.about) start(); else ask('about').then(ok => { if (ok) { localStorage.about = 1; start(); } }); }
   else if (s === 'run') { ex.stop(); wake(); }
   else if (s === 'login') chrome.tabs.create({ url: ex.rules.courseUrl });
   else if (s === 'fail') location.reload();
@@ -44,8 +51,9 @@ addEventListener('focus', () => wake());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 addEventListener('online', () => wake());
 
+const EVERYWHERE = ['http://*/*', 'https://*/*'];
 function origins() {
-  if ($('ext').checked) return ['http://*/*', 'https://*/*'];
+  if ($('ext').checked) return EVERYWHERE;
   const u = new URL(root); return [`${u.protocol}//${u.hostname}/*`];
 }
 
@@ -94,4 +102,6 @@ async function start() {
     state('fail'); $('now').textContent = e.message;
   }
   removeEventListener('beforeunload', leave);
+  // Access to every site is only for this export; access to Moodle stays, for the next course
+  if (await chrome.permissions.contains({ origins: EVERYWHERE })) await chrome.permissions.remove({ origins: EVERYWHERE }).catch(console.error);
 }

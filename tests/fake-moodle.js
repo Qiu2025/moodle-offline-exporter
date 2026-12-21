@@ -5,11 +5,12 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 export const PDF = Buffer.from('%PDF-1.4\n%%EOF\n');
 
 export async function startMoodle() {
-  const site = { hits: [], loggedIn: true, slow: 0 };
+  const site = { hits: [], fetched: [], loggedIn: true }; // fetched: asked for by the extension itself, not by a page
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, site.origin);
     const path = url.pathname.replace('/campus', '') + url.search;
     site.hits.push(path);
+    if (req.headers['sec-fetch-dest'] === 'empty') site.fetched.push(path);
     const send = (type, body, status = 200) => { res.writeHead(status, { 'content-type': type, 'content-length': Buffer.byteLength(body) }); res.end(body); };
     const go = to => { res.writeHead(303, { location: site.root + to }); res.end(); };
     const page = (title, body, course = 7) => send('text/html; charset=utf-8', `<!DOCTYPE html><html><head><title>${title}</title>
@@ -36,12 +37,26 @@ export async function startMoodle() {
         <div id="module-3"><a href="${site.root}/mod/lesson/view.php?id=3">Lección</a></div>
         <div id="module-4"><a href="${site.root}/mod/url/view.php?id=4">Enlace</a></div>
         <div id="module-5"><a href="${site.root}/mod/page/view.php?id=5">De otro curso</a></div>
+        <div id="module-7"><a href="${site.root}/mod/lti/view.php?id=7">Herramienta</a></div>
+        <div id="module-8"><a href="${site.root}/mod/someplugin/view.php?id=8">Plugin</a></div>
+        <div id="module-9"><a href="${site.root}/mod/page/view.php?id=9">Hostil</a></div>
+        <div id="module-10"><a href="${site.root}/mod/page/view.php?id=10">Salta</a></div>
+        <div id="module-11"><a href="${site.root}/mod/url/view.php?id=11">Enlace hostil</a></div>
         <div id="module-6"><a href="${site.root}/mod/quiz/view.php?id=6">Test</a></div></div></li></ul>`);
       case '/mod/page/view.php?id=1': return page('Apuntes', `<img src="${site.root}/pluginfile.php/1/mod_page/content/1/foto.png">
         <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/user/view.php?id=2">Perfil</a>`);
       case '/mod/resource/view.php?id=2': return go('/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf');
       case '/mod/url/view.php?id=4&forceview=1': return page('Enlace', '<div class="urlworkaround"><a href="https://example.org/lectura">abrir</a></div>');
       case '/mod/page/view.php?id=5': return page('De otro curso', '', 8);
+      case '/mod/page/view.php?id=9': return page('Hostil', `<iframe src="javascript:parent.hacked=1"></iframe>
+        <div><template shadowrootmode="open"></template><template shadowrootmode="open"><img src="x:" onerror="window.hacked=1"></template></div>
+        <svg width="50" height="20"><a id="evil" xlink:href="javascript:window.hacked=1"><text y="15">clic</text></a></svg>
+        <a href="${site.root}/rss/file.php/1/TOKEN1/mod_forum/1/rss.xml">RSS</a><img src="${site.root}/tokenpluginfile.php/TOKEN1/1/user/icon/x.gif">
+        <img src="${site.root}/mod/url/view.php?id=99&amp;redirect=1"><p data-key="SECRET1">SECRET1</p>`);
+      case '/mod/page/view.php?id=10': return go('/mod/lesson/view.php?id=33');
+      case '/mod/url/view.php?id=11&forceview=1': return page('Enlace hostil', `<div class="urlworkaround"><a href="javascript:window.hacked=1">abrir</a></div>`);
+      case '/mod/lesson/view.php?id=33':
+      case '/mod/lesson/view.php?id=3': return page('Lección', '');
       case '/mod/quiz/view.php?id=6': return page('Test', `<form action="${site.root}/mod/quiz/startattempt.php" method="post"><input type="hidden" name="sesskey" value="SECRET1"><button>Empezar</button></form>`);
       case '/grade/report/user/index.php?id=7': return page('Notas', '');
       default: return send('text/html', 'not found', 404);

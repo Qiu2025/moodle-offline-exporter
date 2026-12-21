@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Rules, parsePluginfile, relPath, safeName } from '../rules.js';
+import { Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../rules.js';
 
 const root = 'https://example.com/campus';
 const rules = new Rules(root, 7);
@@ -20,11 +20,28 @@ test('never opens a link that could change something', () => {
   ]) assert.equal(kind(path), 'internal', path);
 });
 
+test('leaves activities with consequences closed', () => {
+  for (const mod of ['page', 'forum', 'quiz', 'assign']) assert.equal(whyNot(mod, false), null, mod);
+  for (const mod of ['lesson', 'scorm']) { assert.equal(whyNot(mod, false), 'mayStart', mod); assert.equal(whyNot(mod, true), null, mod); }
+  for (const [mod, why] of [['lti', 'sendsData'], ['someplugin', 'unknownType']]) for (const opted of [false, true]) assert.equal(whyNot(mod, opted), why, mod);
+});
+
 test('tells files, external sites and other sites under the same host apart', () => {
   assert.equal(kind('/pluginfile.php/1/mod_resource/content/2/a.pdf?forcedownload=1'), 'file');
   assert.equal(rules.classify('https://example.org/x').kind, 'external');
   assert.equal(rules.classify('https://example.com/campus2/course/view.php?id=7').kind, 'external');
   assert.equal(rules.classify('javascript:void(0)').kind, 'none');
+});
+
+test('fetches images only from scripts that serve files', () => {
+  for (const p of ['/pluginfile.php/1/a/b/x.png', '/theme/image.php/boost/core/1/i', '/theme/image.php?image=i', '/pix/a.png', '/filter/tex/pix.php/x.png', '/lib/editor/tiny/loader.php/1/skin.css']) assert.ok(rules.isAsset(root + p), p);
+  for (const p of ['/mod/url/view.php?id=9&redirect=1', '/mod/url/view.php?id=9&x=.woff', '/mod/url/view.php/pluginfile.php', '/course/view.php?id=7', '/login/logout.php']) assert.ok(!rules.isAsset(root + p), p);
+  assert.ok(rules.isAsset('https://example.org/a.php'));
+});
+
+test('recognises addresses that work without logging in', () => {
+  for (const p of ['/rss/file.php/1/TOKEN/mod_forum/1/rss.xml', '/calendar/export_execute.php?userid=2&authtoken=x', '/tokenpluginfile.php/TOKEN/1/a.png', '/a.php?returnurl=%2Fb%3Fsesskey%3Dx']) assert.ok(hasSecret(root + p), p);
+  assert.ok(!hasSecret(root + '/mod/page/view.php?id=1'));
 });
 
 test('gives one address to the same page', () => {

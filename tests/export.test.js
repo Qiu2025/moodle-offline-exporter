@@ -30,9 +30,10 @@ before(async () => {
 });
 after(async () => { await browser?.close(); site?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
-async function openApp() {
+async function openApp({ informed = true } = {}) {
   const app = await browser.newPage();
   await app.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
+  await app.addInitScript(yes => { if (yes) localStorage.about = 1; else localStorage.removeItem('about'); }, informed);
   await app.goto(`chrome-extension://${id}/app.html?${new URLSearchParams({ root: site.root, course: '7', name: 'Curso de prueba' })}`);
   return app;
 }
@@ -63,8 +64,38 @@ test('a page that is not a course offers nothing to click', async () => {
   await app.close();
 });
 
+test('the first export explains its traces and starts only once they are accepted', async () => {
+  const app = await openApp({ informed: false });
+  await app.click('#go');
+  assert.ok(await app.locator('#about').isVisible());
+  await app.keyboard.press('Escape');
+  assert.equal(await app.getAttribute('body', 'data-state'), 'idle');
+  await app.click('#go'); await app.click('#about button');
+  await state(app, 'run'); await app.click('#go'); await state(app, 'fail');
+  await app.close();
+});
+
+test('lessons and SCORM are opened only after a second confirmation', async () => {
+  const app = await openApp();
+  const toggle = app.locator('label:has(#inter)');
+  const closed = () => app.waitForFunction(() => !document.querySelector('dialog[open]') && new Promise(r => setTimeout(r, 100, true)));
+  await toggle.click(); await app.keyboard.press('Escape'); await closed();
+  assert.ok(!await app.isChecked('#inter'), 'on after Escape');
+  await toggle.click(); await app.click('#risk button.main'); await closed();
+  assert.ok(!await app.isChecked('#inter'), 'on after declining');
+  await toggle.click(); await app.click('#risk button[value=ok]');
+  await app.waitForSelector('#inter:checked', { state: 'attached', timeout: 2000 });
+  site.hits.length = 0;
+  await app.click('#go'); await state(app, 'done');
+  assert.ok(site.hits.includes('/mod/lesson/view.php?id=3'));
+  assert.ok(!site.hits.some(h => h.startsWith('/mod/lti/')));
+  await app.close();
+  site.hits.length = 0;
+});
+
 test('exports the course, and the copy works offline', async () => {
   const app = await openApp();
+  await app.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry('Curso de prueba', { recursive: true })); // from the test above
   await app.click('#go'); await state(app, 'done');
   const out = path.join(tmp, 'copy');
   const files = await save(app, out);
@@ -77,11 +108,15 @@ test('exports the course, and the copy works offline', async () => {
   assert.ok(files.includes('pages/page-1.html') && files.includes('pages/quiz-6.html'));
   assert.ok(!files.includes('pages/page-5.html'), 'a page of another course was saved');
 
-  for (const bad of ['/login/logout', '/mod/quiz/startattempt', '/mod/lesson/', '/user/view']) assert.ok(!site.hits.some(h => h.startsWith(bad)), `opened ${bad}`);
-  for (const f of files.filter(f => /\.(html|css|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /SECRET1/, `session key in ${f}`);
+  for (const bad of ['/login/logout', '/mod/quiz/startattempt', '/mod/lti/', '/mod/someplugin/', '/user/view']) assert.ok(!site.hits.some(h => h.startsWith(bad)), `opened ${bad}`);
+  for (const f of files.filter(f => /\.(html|css|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /SECRET1|TOKEN1|javascript:window\.hacked=1">abrir/, `secret or script in ${f}`);
 
   const report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
-  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} missing from the report`);
+  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} missing from the report`);
+
+  assert.ok(!site.hits.includes('/mod/lesson/view.php?id=3'), 'opened a lesson');
+  assert.ok(site.fetched.length > 5 && !site.fetched.some(h => h.startsWith('/mod/url/view.php?id=99')), 'fetched a page posing as an image');
+  assert.ok(!files.some(f => f.startsWith('pages/lesson')), 'saved a lesson reached by a redirect');
 
   const viewer = await chromium.launch();
   try {
@@ -89,7 +124,7 @@ test('exports the course, and the copy works offline', async () => {
     const broken = [];
     page.on('requestfailed', r => broken.push(r.url()));
     page.on('pageerror', e => broken.push(e.message));
-    for (const f of files.filter(f => /^(index|pages\/.*)\.html$/.test(f))) {
+    for (const f of files.filter(f => f !== 'pages/page-9.html' && /^(index|pages\/.*)\.html$/.test(f))) {
       await page.goto(pathToFileURL(path.join(dir, f)).href);
       assert.equal(await page.locator('#courseindex .courseindex-link').count(), 2, `course index in ${f}`);
       assert.equal(await page.getByText('TOUR').count(), 0, `tour popup in ${f}`);
@@ -97,6 +132,10 @@ test('exports the course, and the copy works offline', async () => {
         if (href.startsWith('file:') && !fs.existsSync(fileURLToPath(href.split('#')[0]))) broken.push(`${f} -> ${href}`);
       }
     }
+    await page.goto(pathToFileURL(path.join(dir, 'pages/page-9.html')).href);
+    await page.locator('#evil text').click(); await page.waitForTimeout(300);
+    assert.ok(!await page.evaluate(() => window.hacked), 'a script from the course ran in the copy');
+    broken.length = 0; // the hostile page asks for things that do not exist
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     const content = page.locator('#c1'), toggle = page.locator('[data-for=sectiontoggler]');
     await toggle.click(); assert.ok(!await content.isVisible(), 'section did not collapse');
@@ -117,6 +156,20 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
   await state(app, 'done');
   assert.equal(await app.innerText('#n-files'), '1');
   assert.equal(await app.innerText('#n-bytes'), '0.0');
+  await app.close();
+});
+
+test('leaves a folder alone that is not its own', async () => {
+  const app = await openApp();
+  await app.evaluate(async () => {
+    const top = await navigator.storage.getDirectory();
+    await top.removeEntry('Curso de prueba', { recursive: true });
+    const w = await (await (await top.getDirectoryHandle('Curso de prueba', { create: true })).getFileHandle('index.html', { create: true })).createWritable();
+    await w.write('mine'); await w.close();
+  });
+  await app.click('#go'); await state(app, 'done');
+  assert.match(await app.innerText('#now'), /^Curso de prueba \(2\)/);
+  assert.equal(await app.evaluate(async () => (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('index.html')).getFile()).text()), 'mine');
   await app.close();
 });
 

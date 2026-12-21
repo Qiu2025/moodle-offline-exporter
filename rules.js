@@ -6,8 +6,17 @@ const VIEW_PARAMS = {
   book: ['chapterid'], forum: ['f', 'p'], wiki: ['pageid'], data: ['d', 'page', 'rid'],
   glossary: ['page'], resource: ['redirect'],
 };
-// Activities that may start a timer or an attempt just by being opened
-export const INTERACTIVE = new Set(['lesson', 'scorm']);
+// Activities known to be safe to open: Moodle only records the visit
+const SAFE = new Set(['assign', 'bigbluebuttonbn', 'book', 'chat', 'choice', 'data', 'feedback', 'folder', 'forum', 'glossary',
+  'h5pactivity', 'imscp', 'label', 'page', 'quiz', 'resource', 'subsection', 'survey', 'url', 'wiki', 'workshop']);
+
+// Why an activity must not be opened, as the name of the message that says so, or null if it may be
+export function whyNot(mod, interactive) {
+  if (SAFE.has(mod)) return null;
+  if (mod === 'lti') return 'sendsData';                                  // opening it logs the user in to an outside site
+  if (mod === 'lesson' || mod === 'scorm') return interactive ? null : 'mayStart'; // may start a timer or an attempt
+  return 'unknownType';                                                   // a plugin: no telling what a visit does
+}
 
 const pick = (sp, names) => {
   const out = new URLSearchParams();
@@ -20,6 +29,14 @@ export class Rules {
     this.root = root.replace(/\/$/, '');
     this.course = String(course);
     this.courseUrl = `${this.root}/course/view.php?id=${this.course}`;
+  }
+
+  // Images, styles and fonts come from any site, but on Moodle only from scripts that serve files:
+  // a page could name another script as an image, to have it called with the user's session
+  isAsset(url) {
+    if (!url.startsWith(this.root + '/')) return true;
+    const script = new URL(url).href.slice(this.root.length).match(/^[^?#]*?\.php(?=[/?#]|$)/i);
+    return !script || /^\/(theme\/\w+|pluginfile|tokenpluginfile|user\/pix|filter\/\w+\/\w+|lib\/editor\/\w+\/loader|h5p\/\w+)\.php$/.test(script[0]);
   }
 
   // => { kind: 'page' | 'file' | 'internal' | 'external' | 'none', key, mod?, cmid? }
@@ -67,6 +84,9 @@ export class Rules {
     return no;
   }
 }
+
+// Addresses that work without logging in, such as private feeds, must not end up in the copy
+export const hasSecret = url => /\/(rss\/file|tokenpluginfile)\.php|[?&](authtoken|token|wstoken|key|sesskey)=|sesskey%3D/i.test(url);
 
 // /pluginfile.php/CTX/COMPONENT/AREA/[ITEM/]dir/name  =>  its parts
 export function parsePluginfile(key) {
