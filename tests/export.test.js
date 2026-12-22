@@ -202,6 +202,11 @@ test('exports the course, and the copy works offline', async () => {
     assert.equal(await dark(), false);
     await page.click('#mo-theme'); assert.equal(await dark(), true);
     await page.reload(); assert.equal(await dark(), true, 'the choice of colours was forgotten');
+    const index = () => page.locator('#indice').evaluate(d => d.classList.contains('show'));
+    assert.equal(await index(), true);
+    await page.click('[data-toggler]'); await page.reload(); assert.equal(await index(), false, 'the course index opened again');
+    await page.click('[data-toggler]'); await page.reload(); assert.equal(await index(), true);
+    await page.setViewportSize({ width: 400, height: 800 }); await page.reload(); assert.equal(await index(), false, 'the course index covers a small screen');
     assert.deepEqual(await page.$$eval('img', a => a.map(i => i.naturalWidth)), [1, 1]);
     assert.deepEqual(broken, []);
   } finally { await viewer.close(); }

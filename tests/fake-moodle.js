@@ -31,7 +31,7 @@ export async function startMoodle() {
     const page = (title, body, course = 7) => send('text/html; charset=utf-8', `<!DOCTYPE html><html><head><title>${title}</title>
       <link rel="stylesheet" href="${site.root}/theme/styles.php/boost/1/all"><script>window.M={cfg:{wwwroot:"${site.root}",sesskey:"SECRET1"},util:{pending_js:[]}}</script></head>
       <body class="path-mod course-${course}" id="page-x"><a href="${site.root}/login/logout.php?sesskey=SECRET1">Salir</a>
-      <div id="courseindex" data-flexitour="highlight"><div id="courseindex-content"></div></div><span data-flexitour="container">TOUR</span>
+      <button data-toggler="drawers" data-target="indice">Índice</button><div id="indice" class="drawer drawer-left show"></div><div id="courseindex" data-flexitour="highlight"><div id="courseindex-content"></div></div><span data-flexitour="container">TOUR</span>
       <nav class="navbar"><a href="${site.root}/mod/page/view.php?id=50">Ayuda</a></nav><main id="region-main"><h1>${title}</h1>${body}</main>
       <script>setTimeout(()=>{document.getElementById('courseindex-content').innerHTML=\`
         <div class="courseindex-section" data-id="31" data-number="1"><a data-for="section_title">Tema 1</a>

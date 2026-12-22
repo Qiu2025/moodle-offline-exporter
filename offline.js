@@ -36,6 +36,10 @@
     var d = id && document.getElementById(id.replace(/^#/, ''));
     if (!d) return;
     var open = btn.getAttribute('data-action') === 'closedrawer' ? false : !d.classList.contains('show');
+    setDrawer(d, open);
+    if (d.classList.contains('drawer-left') && wide) try { localStorage.setItem('mo-index', open ? 'open' : 'closed'); } catch (e) { /* only for this page, then */ }
+  }
+  function setDrawer(d, open) {
     var page = document.getElementById('page'), state = d.getAttribute('data-state');
     d.classList.toggle('show', open);
     if (open) { d.removeAttribute('aria-hidden'); d.removeAttribute('inert'); d.style.visibility = ''; }
@@ -43,6 +47,12 @@
     if (d.classList.contains('drawer-left')) document.body.classList.toggle('drawer-open-index', open);
     if (d.classList.contains('drawer-right')) document.body.classList.toggle('drawer-open-block', open);
   }
+  // The course index covers the page on a phone, so it starts closed there; elsewhere it stays as the reader left it
+  var wide = window.innerWidth >= 992, index = null;
+  try { index = localStorage.getItem('mo-index'); } catch (e) { /* the browser keeps nothing for files */ }
+  $$('.drawer.show').forEach(function (d) { if (wide && !(index === 'closed' && d.classList.contains('drawer-left'))) return; d.style.transition = 'none'; setDrawer(d, false); requestAnimationFrame(function () { requestAnimationFrame(function () { d.style.transition = ''; }); }); });
+  var here = document.querySelector('.courseindex .pageitem, #courseindex .pageitem'), pane = here && here.closest('.drawercontent');
+  if (pane) pane.scrollTop += here.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 2;
   document.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target : e.target.parentElement;
     if (!el) return;
