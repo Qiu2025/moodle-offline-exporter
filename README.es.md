@@ -2,7 +2,7 @@
 
 # Moodle Offline Exporter
 
-Extensión para Chrome y Edge que guarda un curso completo de Moodle como copia sin conexión. Se ve como el original, y los archivos quedan ordenados por sección y se abren directamente.
+Extensión para Chrome y Edge que guarda un curso completo de Moodle como copia sin conexión. Se ve como el original, y los archivos quedan ordenados por sección y se abren directamente: un clic lleva al contenido, lo haya configurado como lo haya configurado el profesor, y Ctrl + clic lo abre en una pestaña.
 
 <p align="center"><img src="docs/screenshot.png" width="640" alt="La página de exportación a mitad de un curso: el curso a la izquierda, la carpeta a la derecha, una barra de progreso entre ambos y 51 % en grande"></p>
 

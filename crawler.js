@@ -24,6 +24,17 @@ const refusal = status => status === 404 || status === 410 ? t('notThere') : sta
 const noHash = u => u.split('#')[0];
 const ownTitle = el => /^((youtube )?video player)?$/i.test(el.title.trim()) ? '' : el.title.trim(); // of an embedded video
 
+// The file or address that a page of a file or of a link only wraps: "Click on … to open it", or a frame with it. Null if
+// the teacher wrote something there, which is then worth its page
+function wrapped(doc, base) {
+  for (const box of doc.querySelectorAll('#intro, #resourceintro, #urlintro, .activity-description')) {
+    const said = box.cloneNode(true); said.querySelectorAll('.resourcedetails, .activity-information, [data-region="activity-information"], script, style').forEach(e => e.remove());
+    if (said.textContent.trim() || said.querySelector('img, iframe, video, audio, object, svg')) return null;
+  }
+  const el = doc.querySelector('.resourceworkaround a[href], .urlworkaround a[href], .resourcecontent :is(object[data], iframe[src], embed[src], img[src], video[src], audio[src], source[src]), .mediaplugin :is(iframe[src], video[src], audio[src], source[src])');
+  return el && abs(el.getAttribute('href') || el.getAttribute('data') || el.getAttribute('src'), base);
+}
+
 class SkipError extends Error {}
 export class StopError extends Error {}
 export class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
@@ -308,9 +319,12 @@ export class Exporter {
     if (rec.mod === 'url') { // with forceview a URL activity does not redirect, so its real address can be read
       const r = await this.get(rec.key + '&forceview=1');
       const d = new DOMParser().parseFromString(new TextDecoder().decode(await this.bytes(r)), 'text/html');
-      const a = d.querySelector('.urlworkaround a[href]');
-      const to = a && abs(a.getAttribute('href'), r.url);
-      if (/^https?:/.test(to)) { rec.external = to; const name = this.cms.get(rec.cmid)?.name; if (!this.addOutside(to, { cmid: rec.cmid, section: rec.section, label: name })) this.noteExternal(to, name); return; }
+      const only = wrapped(d, r.url), a = d.querySelector('.urlworkaround a[href]');
+      const to = only || a && abs(a.getAttribute('href'), r.url);
+      if (/^https?:/.test(to)) {
+        const name = this.cms.get(rec.cmid)?.name; if (!this.addOutside(to, { cmid: rec.cmid, section: rec.section, label: name })) this.noteExternal(to, name);
+        if (only) { rec.external = watchable(to); return; }
+      }
       url = r.url;
     }
     if (rec.mod === 'resource' || rec.mod === 'url') { // these may turn out to be a file; any other page is opened just once
@@ -323,7 +337,9 @@ export class Exporter {
         try { return await this.saveFile(f, r); }
         catch (e) { if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e.fatal) throw e; await this.ensureSession(); return this.doFile(f); }
       }
-      r.body?.cancel();
+      const to = wrapped(new DOMParser().parseFromString(new TextDecoder().decode(await this.bytes(r)), 'text/html'), r.url);
+      const c = to && rec.mod === 'resource' && this.rules.classify(to);
+      if (c?.kind === 'file') { const f = this.become(rec, c.key, 'file'); if (f) { f.main = true; await this.doFile(f); } return; }
     }
     let snap;
     for (let i = 0; ; i++) {
@@ -638,7 +654,7 @@ export class Exporter {
     const u = new URL(url);
     const a = doc.createElement('a'), host = doc.createElement('small');
     if (own) { a.setAttribute('href', '#'); a.setAttribute('data-mo-online', url); }
-    else { a.setAttribute('href', watchable(url)); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noreferrer'); }
+    else { a.setAttribute('href', watchable(url)); a.setAttribute('rel', 'noreferrer'); }
     a.className = 'mo-embed'; host.textContent = u.hostname.replace(/^www\./, '');
     a.append(...[title, host].filter(Boolean));
     return [a];
@@ -665,7 +681,8 @@ export class Exporter {
     }
     for (const v of $('video,audio')) { v.setAttribute('controls', ''); v.removeAttribute('autoplay'); v.removeAttribute('class'); v.removeAttribute('data-setup-lazy'); if (v.localName === 'video') v.style.maxWidth = '100%'; }
 
-    for (const el of $('[onclick]')) { const w = this.popup(el); if (w && el.localName === 'a') { const u = abs(w, base); if (this.resolve(u)) el.setAttribute('href', u); el.setAttribute('target', '_blank'); } }
+    for (const el of $('[onclick]')) { const w = this.popup(el); if (w && el.localName === 'a') { const u = abs(w, base); if (this.resolve(u)) el.setAttribute('href', u); } }
+    for (const el of $('a[target],area[target]')) if (/^_?(blank|new)$/i.test(el.getAttribute('target'))) el.removeAttribute('target'); // every link opens in the same way, and the reader goes back or asks for a tab
     for (const el of $('*')) {
       for (const a of [...el.attributes]) if (/^on/i.test(a.name) || a.name === 'integrity' || a.name === 'crossorigin' || a.name === 'nonce' || (a.name !== 'href' && a.name !== 'srcdoc' && /sesskey/i.test(a.value))) el.removeAttribute(a.name);
       const st = el.getAttribute('style');
