@@ -90,7 +90,7 @@
     // Long texts folded in an assignment
     if ((b = el.closest('[class*="expand_"],[class*="contract_"]'))) {
       var id = b.className.match(/(expand|contract)_(\S+)/), full = id[1] === 'expand';
-      $$('.full_' + id[2] + ',.contract_' + id[2]).forEach(function (x) { x.classList.toggle('hidefull', !full); x.style.display = full ? 'block' : 'none'; });
+      $$('.full_' + id[2] + ',.contract_' + id[2]).forEach(function (x) { x.classList.toggle('hidefull', !full); x.hidden = !full; x.style.display = full ? 'block' : 'none'; });
       $$('.summary_' + id[2] + ',.expand_' + id[2]).forEach(function (x) { x.style.display = full ? 'none' : ''; });
       e.preventDefault(); return;
     }
@@ -143,7 +143,7 @@
     el.appendChild(document.createTextNode(text.slice(i)));
   }
   function find() {
-    var words = plain(input.value).split(/\s+/).filter(Boolean), hits = [];
+    var words = plain(input.value).split(/[\s,;"“”«»()]+/).filter(Boolean), whole = words.join(' '), hits = [], names = {};
     list.textContent = '';
     if (!words.length || !window.moSearch || box.dataset.busy) return;
     window.moSearch.forEach(function (e) {
@@ -154,6 +154,8 @@
         if (!inTitle && e.low[1].indexOf(words[i]) < 0) return;
         score += inTitle ? 10 : 1;
       }
+      if (plain(e[0]).indexOf(whole) >= 0) score += 100;
+      names[e[0]] = (names[e[0]] || 0) + 1;
       hits.push([score, e]);
     });
     hits.sort(function (a, b) { return b[0] - a[0]; }).slice(0, 50).forEach(function (h) {
@@ -171,7 +173,8 @@
       if (at >= 0) text = e[3].split('\f')[number];
       var small = a.querySelector('small'), from = Math.max(0, at - 40);
       function tag(text) { var i = document.createElement('i'); i.textContent = text; small.appendChild(i); }
-      if (e[4] && at >= 0) tag(e[4]);
+      if (at >= 0 && names[e[0]] > 1 && e[2]) tag(e[2]); // tells apart those with one name
+      else if (e[4] && at >= 0) tag(e[4]);
       if (at >= 0 && e[3].indexOf('\f') >= 0) {
         tag(window.moText.page.replace('#', number + 1));
         if (/\.pdf$/i.test(e[1])) a.href += '#page=' + (number + 1);
@@ -217,7 +220,9 @@
     var nav = document.getElementById('usernavigation'), lens = document.createElement('button'), swap = document.createElement('button'), bar = document.createElement('div');
     var page = document.createElement('style');
     page.textContent = '#mo-bar{display:flex;gap:4px;align-self:center;margin-left:auto}#mo-bar button{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#mo-bar button:hover{background:rgba(127,127,127,.2)}#mo-bar button:focus-visible{outline:2px solid currentColor}' +
-      '#mo-bar.alone{position:fixed;top:12px;right:12px;z-index:9999;border-radius:20px;background:#fff;color:#1d2125;box-shadow:0 2px 8px rgba(0,0,0,.25)}#mo-bar.list{position:fixed;top:11px;right:52px}#mo-note{clear:both;margin:48px 0 0;font-size:13px;opacity:.7}@media print{#mo-bar{display:none}}';
+      '#mo-bar.alone{position:fixed;top:12px;right:12px;z-index:9999;border-radius:20px;background:#fff;color:#1d2125;box-shadow:0 2px 8px rgba(0,0,0,.25)}#mo-bar.list{position:fixed;top:11px;right:52px}#mo-note{clear:both;margin:48px 0 0;font-size:13px;opacity:.7}#resourceobject{width:100%!important}' +
+      '.mo-embed{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;max-width:560px;margin:8px 0;padding:14px 18px;border:1px solid rgba(127,127,127,.35);border-radius:10px;overflow-wrap:anywhere}.mo-embed::before{content:"";width:0;border:solid transparent;border-width:7px 0 7px 12px;border-left-color:currentColor}.mo-embed small{opacity:.75}' +
+      '@media print{#mo-bar{display:none}#page-header{display:block!important}html,body,#page-wrapper,#page{height:auto!important;min-height:0!important}}';
     document.head.appendChild(page);
     bar.id = 'mo-bar'; if (!nav) bar.className = 'alone';
     swap.type = 'button'; swap.id = 'mo-theme'; swap.title = window.moText.theme; swap.setAttribute('aria-label', window.moText.theme);

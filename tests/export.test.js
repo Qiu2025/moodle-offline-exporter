@@ -241,6 +241,14 @@ test('exports the course, and the copy works offline', async () => {
     await page.locator('[href="#forum_overview"]').click(); assert.ok(await forum.isVisible(), 'panel without its content');
     assert.equal(await page.getByText('Cargando').count(), 0, 'panel that loads forever');
     assert.match(report, /Actividades \(quiz\)/);
+    await page.goto(pathToFileURL(path.join(dir, 'pages/assign-14.html')).href);
+    await page.locator('.expand_t1').click(); assert.ok(await page.getByText('Mi respuesta entera').isVisible(), 'the whole answer cannot be read');
+    assert.ok(await page.getByText('Muy buen trabajo').isVisible(), 'the comments of the teacher are lost');
+    assert.ok((await page.locator('iframe.h5p-player').boundingBox()).height >= 200, 'an H5P exercise cannot be seen');
+    assert.deepEqual(await page.$$eval('.mo-embed', a => a.map(x => [x.textContent, x.href])), [['Clase grabada127.0.0.2', `${site.other}/embed/video`], ['Tema 3youtube.com', 'https://www.youtube.com/watch?v=abcdefghijk']]);
+    await page.locator('#mo-lens').click();
+    await page.fill('#mo-search input', '"buen, trabajo"'); await page.waitForSelector('#mo-search a'); assert.equal(await page.locator('#mo-search a').count(), 1);
+    await page.fill('#mo-search input', 'insertar tabla'); assert.equal(await page.locator('#mo-search a').count(), 0, 'finds a button that is not in the copy');
     await page.goto(pathToFileURL(path.join(dir, 'pages/choicegroup-13.html')).href);
     assert.ok(await page.getByText('Compañera de equipo').isVisible(), 'the members of a group cannot be seen');
     assert.ok(await page.locator('input[type=radio]:checked:disabled').isVisible(), 'the chosen group is lost');

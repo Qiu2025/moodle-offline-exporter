@@ -43,6 +43,19 @@ export async function waitReady(whole) { // whole: false if a picture never arri
     for (const p of unloaded()) p.parentElement.dispatchEvent(new CustomEvent('core_collapsable_section_shown', { bubbles: true }));
     for (const until = Date.now() + 8000; unloaded().length && Date.now() < until;) await sleep(150);
   }
+  // H5P draws itself inside its frame, which has no height until then
+  const drawn = f => {
+    const d = f.contentDocument, inner = d && d.querySelector('iframe.h5p-iframe');
+    return !!(inner ? inner.contentDocument : d)?.querySelector('.h5p-content > *');
+  };
+  try { for (const until = Date.now() + 8000; ![...document.querySelectorAll('iframe.h5p-player')].every(drawn) && Date.now() < until;) await sleep(150); } catch { /* from another site */ }
+  // The comments on an assignment are loaded when opened, which only reads them
+  const lists = [...document.querySelectorAll('a.comment-link')].filter(a => +(a.textContent.match(/\((\d+)\)/) || [])[1] > 0).map(a => { a.click(); return a.parentElement.querySelector('.comment-ctrl'); }).filter(Boolean);
+  if (lists.length) {
+    for (const until = Date.now() + 8000; !lists.every(l => l.querySelector('.comment-message')) && Date.now() < until;) await sleep(150);
+    await sleep(400); // it unfolds
+    lists.forEach(l => { l.style.cssText = 'display:block'; });
+  }
   try {
     if (document.querySelector('.filter_mathjaxloader_equation')) { // MathJax never starts on a page without formulas
       const until = Date.now() + 8000;
@@ -94,6 +107,11 @@ export function snapshot() {
     clone.setAttribute('data-mo-base', doc.baseURI);
     return '<!DOCTYPE html>\n' + clone.outerHTML;
   }
+  // The height that H5P has not set yet, from the inside out
+  const fit = doc => doc.querySelectorAll('iframe.h5p-player,iframe.h5p-iframe').forEach(f => {
+    try { const d = f.contentDocument; fit(d); if (f.clientHeight < 40) f.style.height = `${Math.max(d.documentElement.scrollHeight, d.body.scrollHeight)}px`; } catch { /* from another site */ }
+  });
+  fit(document);
   // Panels that never loaded are named, and do not pretend to be loading forever
   const missing = [...document.querySelectorAll('[data-region="loading-icon-container"][data-modname]:not([data-loaded])')].map(p => { p.textContent = '—'; return p.dataset.modname; });
   const status = performance.getEntriesByType('navigation')[0]?.responseStatus || 0;

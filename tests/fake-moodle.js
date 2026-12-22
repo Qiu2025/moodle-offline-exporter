@@ -90,6 +90,7 @@ export async function startMoodle() {
         <div id="module-7"><a href="${site.root}/mod/lti/view.php?id=7">Herramienta</a></div>
         <div id="module-8"><a href="${site.root}/mod/someplugin/view.php?id=8">Plugin</a></div>
         <div id="module-13"><a href="${site.root}/mod/choicegroup/view.php?id=13">Equipos</a></div>
+        <div id="module-14"><a href="${site.root}/mod/assign/view.php?id=14">Entrega</a></div>
         <div id="module-9"><a href="${site.root}/mod/page/view.php?id=9">Hostil</a></div>
         <div id="module-10"><a href="${site.root}/mod/page/view.php?id=10">Salta</a></div>
         <div id="module-11"><a href="${site.root}/mod/url/view.php?id=11">Enlace hostil</a></div>
@@ -111,6 +112,14 @@ export async function startMoodle() {
         })</script>`);
       case '/mod/choicegroup/view.php?id=13': return page('Equipos', `<form method="post"><input type="hidden" name="sesskey" value="SECRET1"><table class="choicegroups"><tr><th>Grupo <a role="button" class="choicegroup-memberdisplay btn" href="#">Mostrar miembros</a></th></tr>
         <tr><td><input type="radio" name="answer" checked> Grupo 3</td><td><div class="choicegroups-membersnames hidden" style="">Compañera de equipo</div></td></tr></table><input type="submit" value="Guardar"></form><style>.hidden{display:none}</style>`);
+      case '/h5p/embed.php?url=x': return send('text/html', `<body style="margin:0"><div class="h5p-content"></div><script>setTimeout(() => { document.querySelector('.h5p-content').innerHTML = '<p style="height:200px;margin:0">Ejercicio interactivo</p>'; }, 600)</script></body>`);
+      case '/mod/assign/view.php?id=14': return page('Entrega', `<div class="submissionstatustable"><table><tr><th>Texto</th><td><a href="#" class="expand_t1">más</a><div class="summary_t1">Mi res…</div><div class="full_t1" hidden>Mi respuesta entera</div></td></tr>
+        <tr><th>Comentarios</th><td><div><a href="#" class="comment-link" role="button">Comentarios (2)</a><div class="comment-ctrl" style="display:none"><ul class="comment-list"></ul><div class="comment-area"><textarea></textarea></div></div></div></td></tr></table></div>
+        <iframe class="h5p-player" style="height:0" src="${site.root}/h5p/embed.php?url=x"></iframe>
+        <iframe src="${site.other}/embed/video" title="Clase grabada"></iframe>
+        <div class="video-js" title="Tema 3" data-setup-lazy='{"sources":[{"type":"video/youtube","src":"https://www.youtube.com/watch?v=abcdefghijk"}]}'><div></div></div>
+        <button>Insertar tabla</button><script>document.querySelector('.comment-link').onclick = e => { e.preventDefault(); const box = document.querySelector('.comment-ctrl'); box.style.display = 'block';
+          setTimeout(() => { box.firstChild.innerHTML = '<li><div class="comment-message">Muy buen trabajo</div></li>'; }, 300); };</script>`);
       case '/mod/page/view.php?id=12': return page('Repaso', '');
       case '/mod/page/view.php?id=51': return page('Contacto', '', 1);
       case '/mod/page/view.php?id=5': return page('De otro curso', '', 8);
