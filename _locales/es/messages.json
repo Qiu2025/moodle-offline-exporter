@@ -243,16 +243,16 @@
     "message": "Bloqueado por el antivirus o el navegador"
   },
   "lostSearch": {
-    "message": "La copia funciona, pero no su buscador"
+    "message": "La copia no tiene buscador"
   },
   "lostMenus": {
-    "message": "En la copia no responden los menús, las secciones plegadas ni el buscador"
+    "message": "No funcionan los menús, las secciones plegadas ni el buscador"
   },
   "lostTheme": {
     "message": "La copia no puede cambiar entre claro y oscuro"
   },
   "lostState": {
-    "message": "La próxima vez no se reconocerá esta copia y se hará otra nueva"
+    "message": "La próxima vez se hará una copia nueva"
   },
   "copyNoSearch": {
     "message": "No se guardó el texto para el buscador"
@@ -375,10 +375,10 @@
     "message": "Copia incompleta"
   },
   "oneUnfinished": {
-    "message": "1 curso sin terminar"
+    "message": "1 curso incompleto"
   },
   "manyUnfinished": {
-    "message": "$1 cursos sin terminar"
+    "message": "$1 cursos incompletos"
   },
   "notSaved": {
     "message": "No se ha podido guardar"
