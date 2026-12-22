@@ -256,5 +256,8 @@
   },
   "copyNote": {
     "message": "Offline copy of $1"
+  },
+  "writing": {
+    "message": "Writing $1"
   }
 }

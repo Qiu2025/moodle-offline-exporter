@@ -256,5 +256,8 @@
   },
   "copyNote": {
     "message": "离线副本 · $1"
+  },
+  "writing": {
+    "message": "正在写入 $1"
   }
 }
