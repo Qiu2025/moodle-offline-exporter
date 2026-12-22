@@ -19,6 +19,7 @@ const REVISION = /\/mod_(resource|folder|page)\/content\/\d+\//;
 const sameFile = key => key.replace(REVISION, m => m.replace(/\d+\/$/, '')); // the same for every revision of a file
 const isHtml = t => /^(text\/html|application\/xhtml)/i.test(t || '');
 const abs = (v, base) => { try { return new URL(v, base).href; } catch { return null; } };
+const refusal = status => status === 404 || status === 410 ? t('notThere') : status === 401 || status === 403 ? t('noAccess') : t('serverError', status);
 const noHash = u => u.split('#')[0];
 
 class SkipError extends Error {}
@@ -210,7 +211,7 @@ export class Exporter {
         r.giveUp = () => ctl.abort(new Error(t('stalled')));
         if (own && this.loginUrl(r.url)) { r.body?.cancel(); err = new Error(t('noAccess')); }
         else if (r.ok || r.status === 304) return r;
-        else { r.body?.cancel(); err = new Error('HTTP ' + r.status); if (r.status < 500 && r.status !== 429) throw Object.assign(err, { fatal: true, gone: true }); }
+        else { r.body?.cancel(); err = new Error(refusal(r.status)); if (r.status < 500 && r.status !== 429) throw Object.assign(err, { fatal: true, gone: true }); }
       } catch (e) { if (e.fatal || e instanceof StopError) throw e; err = e; }
       if (i >= (own ? 2 : 0)) throw err;
       await this.ensureSession();
@@ -269,7 +270,7 @@ export class Exporter {
           if (e instanceof StopError || e instanceof DiskError) { this.queue.push(rec); throw e; }
           if (e instanceof SkipError) { rec.status = 'skipped'; this.report.skipped.push([rec.title || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); }
           else if (!rec.again && !e.fatal) { rec.again = true; this.later.push(rec); }
-          else { rec.status = 'failed'; this.report.failed.push([(e instanceof RefusedError && rec.title) || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); this.ui.log(`${t('failed')}: ${rec.key} (${e.message})`); }
+          else { rec.status = 'failed'; this.report.failed.push([this.nameOf(rec), rec.key, e.message]); this.ui.log(`${t('failed')}: ${this.nameOf(rec)}`); }
         } finally {
           this.running--; this.stats(); this.wake();
         }
@@ -319,7 +320,7 @@ export class Exporter {
       try {
         snap = await this.render(tab, url);
         if (this.loginUrl(snap.url) || snap.bodyId === 'page-login-index') err = new Error(t('noAccess'));
-        else if (snap.status >= 400) { err = new Error('HTTP ' + snap.status); if (snap.status < 500 && snap.status !== 429) throw Object.assign(err, { fatal: true }); }
+        else if (snap.status >= 400) { err = new Error(refusal(snap.status)); if (snap.status < 500 && snap.status !== 429) throw Object.assign(err, { fatal: true }); }
       } catch (e) {
         if (e.fatal || e instanceof StopError) throw e; err = e;
         const at = await chrome.tabs.get(tab).catch(() => null); // still on its way: the address is that of the page before
@@ -727,6 +728,11 @@ export class Exporter {
       rec.text = await documentText(await (await this.handle(rec.path, false)).getFile(), rec.path);
     }).catch(() => {}).finally(() => this.reading.delete(rec.path)));
   }
+  // What to call something that could not be saved
+  nameOf(r) {
+    const file = decode(new URL(r.key).pathname.split('/').pop());
+    return r.title || (r.kind !== 'file' && this.cms.get(r.cmid)?.name) || file || r.key;
+  }
   pageTitle(r) { return (/\/view\.php\?id=\d+$/.test(r.key) && this.cms.get(r.cmid)?.name) || (r.title || '').split(' | ')[0]; }
   // [title, path, section, text] of each page and file; \f separates the pages of a document
   texts() {
@@ -803,7 +809,7 @@ ${rows.join('\n')}
       // Out of the way: folded into a group of their own
       try {
         this.group = await chrome.tabs.group({ tabIds: this.tabs, createProperties: { windowId: me?.windowId } });
-        await chrome.tabGroups.update(this.group, { title: 'Moodle', color: 'orange', collapsed: this.rules.root.startsWith('https:') || /^http:\/\/(localhost|127\.)/.test(this.rules.root) }); // locks need a secure page
+        await chrome.tabGroups.update(this.group, { title: t('saving'), color: 'orange', collapsed: this.rules.root.startsWith('https:') || /^http:\/\/(localhost|127\.)/.test(this.rules.root) }); // locks need a secure page
       } catch { /* the user is dragging a tab */ }
       // Just opening a page can make Moodle save which panels are open, or an H5P activity report on the user. Not from these tabs
       await this.guard(this.tabs, ['main_frame', 'sub_frame'], [{ type: 'block', requestMethods: ['post', 'put', 'patch', 'delete'], resourceTypes: ['xmlhttprequest', 'ping'], regexFilter: '/lib/ajax/service\\.php\\?.*info=[^&]*(user_preference|xapi)|/api/rest/' }]);

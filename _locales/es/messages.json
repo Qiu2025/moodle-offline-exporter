@@ -135,10 +135,10 @@
     "message": "Tus profesores pueden verlo y tú no puedes deshacerlo."
   },
   "riskInclude": {
-    "message": "Incluirlos"
+    "message": "Incluirlas"
   },
   "riskSkip": {
-    "message": "Seguir omitiéndolos"
+    "message": "Seguir omitiéndolas"
   },
   "chooseFolder": {
     "message": "Elige una carpeta"
@@ -167,9 +167,6 @@
   "copyNothing": {
     "message": "No se ha encontrado nada"
   },
-  "courses": {
-    "message": "Cursos: $1"
-  },
   "moreCourses": {
     "message": "Elegir más cursos"
   },
@@ -192,7 +189,7 @@
     "message": "Claro u oscuro"
   },
   "newFolder": {
-    "message": "Si Chrome no aceptó la carpeta, crea otra dentro. Por ejemplo: Documentos / Moodle."
+    "message": "Si el navegador no aceptó la carpeta, crea otra dentro. Por ejemplo: Documentos / Moodle."
   },
   "chooseCourses": {
     "message": "¿Qué cursos quieres guardar?"
@@ -343,5 +340,20 @@
   },
   "needAccess": {
     "message": "Sin ese permiso no se pueden leer tus cursos."
+  },
+  "manyCourses": {
+    "message": "$1 cursos"
+  },
+  "needFolder": {
+    "message": "Sin ese permiso no se puede guardar nada en la carpeta."
+  },
+  "notThere": {
+    "message": "Ya no existe"
+  },
+  "serverError": {
+    "message": "El servidor respondió con un error ($1)"
+  },
+  "saving": {
+    "message": "Guardando…"
   }
 }

@@ -18,7 +18,7 @@ To update, replace the contents of that folder with the new release and click th
 
 1. Log in to Moodle and open the course.
 2. Click the extension's icon, then the large button. Allow access to your Moodle and choose where to save. The browser does not accept Documents, Desktop or Downloads themselves, but it does accept a folder inside them; if yours has other things in it, the courses go into a `Moodle` folder there. If no folder prompt follows, click the button again. The folder is remembered, and the pages are read again each time, but files already saved there are not downloaded again.
-3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called Moodle: the pages are read there.
+3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called “Saving…”: the pages are read there.
 4. Open `index.html` in the course folder.
 
 If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.

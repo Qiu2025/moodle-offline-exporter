@@ -167,9 +167,6 @@
   "copyNothing": {
     "message": "没有找到"
   },
-  "courses": {
-    "message": "已选课程：$1"
-  },
   "moreCourses": {
     "message": "选择更多课程"
   },
@@ -192,7 +189,7 @@
     "message": "浅色或深色"
   },
   "newFolder": {
-    "message": "如果 Chrome 不接受那个文件夹，在里面新建一个就行，比如：文档 / Moodle。"
+    "message": "如果浏览器不接受那个文件夹，在里面新建一个就行，比如：文档 / Moodle。"
   },
   "chooseCourses": {
     "message": "要保存哪些课程？"
@@ -343,5 +340,20 @@
   },
   "needAccess": {
     "message": "没有这个权限就无法读取你的课程。"
+  },
+  "manyCourses": {
+    "message": "$1 门课程"
+  },
+  "needFolder": {
+    "message": "没有这个权限就无法保存到该文件夹。"
+  },
+  "notThere": {
+    "message": "已经不存在"
+  },
+  "serverError": {
+    "message": "服务器返回错误（$1）"
+  },
+  "saving": {
+    "message": "正在保存…"
   }
 }

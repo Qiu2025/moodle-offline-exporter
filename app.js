@@ -288,7 +288,7 @@ function finish(results, library) {
     state('fail'); chosen.clear(); bad.forEach(r => chosen.add(r.id));
     q.set('pick', [...chosen].join()); history.replaceState(null, '', '?' + q);
   } else { ring(100); state('done'); }
-  if (!one) title(t('courses', results.length));
+  if (!one) title(t('manyCourses', results.length));
   const where = (parts, file) => make('div', 'row', ...line('i-folder', parts.filter(Boolean).join(' / '), t('openIt', file)));
   say(one && one.error || '');
   if (!one || one.ex) {
@@ -363,7 +363,7 @@ async function choosePlace() {
 async function findPlace() {
   if (copyOf && (chosen.size > 1 || !chosen.has(copyOf))) { copyOf = null; setPlace(await store('readonly', s => s.get('folder'))); }
   if (!place) return choosePlace();
-  if (await place.requestPermission({ mode: 'readwrite' }) !== 'granted') return null;
+  if (await place.requestPermission({ mode: 'readwrite' }) !== 'granted') { $('hint').textContent = t('needFolder'); return null; }
   try { await place.keys().next(); return place; } catch { setPlace(null); throw new DOMException('', 'SecurityError'); } // moved or deleted: ask for another click
 }
 $('change').onclick = () => choosePlace().catch(refused);
@@ -381,7 +381,7 @@ function origins() {
 let busy = false, began = 0;
 async function start() {
   if (busy) return;
-  busy = true;
+  busy = true; $('hint').textContent = '';
   let release, lock;
   await new Promise(held => { lock = navigator.locks.request('export', { mode: 'shared' }, () => { held(); return new Promise(r => { release = r; }); }); });
   try { await run(); }
@@ -391,7 +391,7 @@ async function run() {
   let dir;
   try {
     await ready;
-    if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) return;
+    if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) { $('hint').textContent = t('needAccess'); return; }
     localStorage.root = root; // of a site the user trusted
     dir = await findPlace();
     if (!dir) return;

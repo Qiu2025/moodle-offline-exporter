@@ -311,6 +311,7 @@ test('exports the course, and the copy works offline', async () => {
   await clear(app);
   await app.click('#go'); await state(app, 'done');
   const out = path.join(tmp, 'copy'), report = await outcome(app);
+  assert.match(report, /falta\.pdfIt is no longer there/);
   assert.match(await app.locator('#results .row').first().innerText(), /Curso de prueba\n+Open index\.html/);
   assert.ok(!await app.locator('#results li').first().isVisible(), 'the details are not folded');
   await app.locator('#results summary').first().click(); assert.ok(await app.locator('#results li').first().isVisible());
@@ -676,7 +677,7 @@ test('makes a folder of its own among other things, and refuses the copy of anot
   await app.click('#go'); await state(app, 'folder');
   assert.match(await app.innerText('#hint'), /Otra copia/);
   await app.evaluate(() => { window.showDirectoryPicker = async () => { throw new DOMException('', 'AbortError'); }; });
-  await app.click('#go'); await app.waitForFunction(() => /Chrome/.test(document.getElementById('hint').textContent));
+  await app.click('#go'); await app.waitForFunction(() => /browser/.test(document.getElementById('hint').textContent));
   await app.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Cosas'); });
   await app.click('#go'); await state(app, 'done');
   assert.equal(await app.innerText('#results b >> nth=0'), 'Moodle / Curso de prueba');
@@ -691,6 +692,17 @@ test('is not led to an activity that must stay closed, and says why', async () =
   assert.match(await app.innerText('#now'), /send your details/);
   assert.ok(!site.hits.some(h => h.startsWith('/mod/')), `opened ${site.hits}`);
   await app.waitForFunction(async () => !(await chrome.declarativeNetRequest.getSessionRules()).length, null, { timeout: 5000 }); // also those of an export cut short
+  await app.close();
+});
+
+test('says so when the browser is not allowed to read the course or to save in the folder', async () => {
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done'); await app.reload(); await app.waitForSelector('#place:not([hidden])'); // the folder is known
+  await app.evaluate(() => { FileSystemHandle.prototype.requestPermission = async () => 'denied'; });
+  await app.click('#go'); await app.waitForFunction(() => /nothing can be saved/.test(document.getElementById('hint').textContent));
+  await app.evaluate(() => { chrome.permissions.contains = async () => false; chrome.permissions.request = async () => false; });
+  await app.click('#go'); await app.waitForFunction(() => /cannot be read/.test(document.getElementById('hint').textContent));
+  assert.equal(await app.getAttribute('body', 'data-state'), 'idle');
   await app.close();
 });
 
@@ -727,6 +739,7 @@ test('keeps a history that starts a course again and can be cleared', async () =
   await app.click('#go'); await state(app, 'done');
   await app.evaluate(root => { sessionStorage.list = JSON.stringify({ root, courses: [['7', 'Curso de prueba'], ['8', 'Otro']] }); }, site.root);
   await app.goto(app.url().replace(/&course=7.*/, ''));
+  await state(app, 'idle');
   assert.equal(await app.locator('#list time').count(), 1, 'the list does not say what is saved');
   await app.click('#past');
   assert.deepEqual(await app.locator('#entries b').allInnerTexts(), ['Curso de prueba', 'Antiguo']);
