@@ -3,7 +3,7 @@ import { detect } from './detect.js';
 import { giveBack } from './access.js';
 
 chrome.runtime.onStartup.addListener(giveBack);
-chrome.tabs.onRemoved.addListener(giveBack); // the export page may have been closed halfway
+chrome.tabs.onRemoved.addListener(() => setTimeout(giveBack, 500)); // the export page may have been closed halfway
 
 // The names of the user's courses go to the page by message: its address would leave them in the browser's history
 const waiting = new Map();

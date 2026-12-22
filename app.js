@@ -21,6 +21,7 @@ const LOOK = { // state -> [icon, name of the button]
   folder: ['i-folder', t('chooseFolder')],
   login: ['i-login', t('login')], offline: ['i-wifi', t('offline')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
 };
+let copyOf = null; // the course whose own copy was chosen as the folder, which is not remembered for others
 let away = false, openMoodle, ex, wake = () => {}, best = 0, name = '', place = null; // place: the folder chosen the last time
 
 function state(s) {
@@ -61,17 +62,26 @@ async function findMoodle() {
     if (last && last.url === tab.url && last.until > Date.now()) return false;
     tried.set(tab.id, { url: tab.url, until: Date.now() + 8000 }); // a tab that is frozen or in between pages may never answer
     const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', injectImmediately: true, func: detect }).catch(() => []);
-    if (gone || !r?.result?.root) return false;
+    return r?.result?.root ? r.result : false;
+  };
+  const go = async found => {
+    if (gone) return true;
     gone = true;
     if (called) await comeBack();
-    const { list: courses, ...rest } = r.result; keep(rest.root, JSON.parse(courses));
+    const { list: courses, ...rest } = found; keep(rest.root, JSON.parse(courses));
     location.replace('app.html?' + new URLSearchParams(rest)); return true;
   };
-  // Every tab on its own, so that one that does not answer does not hold up the rest. True as soon as one shows Moodle
+  // Every tab on its own, so that one that does not answer does not hold up the rest. True once one shows Moodle:
+  // the one used last, if it answers soon after the first
   const look = async () => {
     const known = (await chrome.permissions.getAll()).origins.filter(o => !/^(\*|https?):\/\/\*\//.test(o));
     const tabs = known.length ? await chrome.tabs.query({ url: known, discarded: false }) : [];
-    return Promise.any(tabs.sort((a, b) => b.lastAccessed - a.lastAccessed).map(t => inspect(t).then(ok => ok || Promise.reject()))).catch(() => false);
+    const asked = tabs.sort((a, b) => b.lastAccessed - a.lastAccessed).map(inspect);
+    const first = await Promise.any(asked.map(p => p.then(r => r || Promise.reject()))).catch(() => null);
+    if (!first || gone) return gone;
+    const late = new Promise(r => setTimeout(r, 500));
+    for (const p of asked) { const r = await Promise.race([p, late]); if (r) return go(r); }
+    return go(first);
   };
   chrome.tabs.onUpdated.addListener((id, change) => { if (change.status || change.url) { tried.delete(id); look(); } });
   const soon = () => Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
@@ -104,7 +114,7 @@ async function tell(text) {
 }
 
 // What was exported from this browser, the latest first. It stays here, and can be cleared
-function past() { try { return JSON.parse(localStorage.history) || []; } catch { return []; } }
+function past() { try { return JSON.parse(localStorage.history).filter(e => e?.date); } catch { return []; } }
 function day(date) { return new Date(date).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'short', year: new Date(date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
 function remember(results, courses) {
   const all = past(), date = new Date().toISOString();
@@ -205,11 +215,11 @@ function finish(results, library) {
   if (!one) title(t('courses', results.length));
   const where = (parts, file) => make('div', 'row', ...line('i-folder', parts.filter(Boolean).join(' / '), t('openIt', file)));
   say(one && one.error || '');
-  if (one ? one.ex : results.some(r => r.ex)) {
+  if (!one || one.ex) {
     $('results').hidden = false;
     if (one) {
       const o = outcome(one);
-      $('results').append(...[one.partial && make('div', 'row', ...line('i-alert', t('unfinished'), '', 'bad')), where([place?.name, one.folder], 'index.html'), make('div', 'row', ...line('i-page', o.what, o.note)), ...o.parts].filter(Boolean));
+      $('results').append(...[one.partial && make('div', 'row', ...line('i-alert', t('unfinished'), '', 'bad')), where([place?.name !== one.folder && place?.name, one.folder], 'index.html'), make('div', 'row', ...line('i-page', o.what, o.note)), ...o.parts].filter(Boolean));
     } else {
       if (library) $('results').append(where([place?.name || t('libraryTitle')], library));
       for (const r of results) {
@@ -238,7 +248,7 @@ $('options').onsubmit = e => e.preventDefault();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
   if (s === 'idle' || s === 'folder') { if (localStorage.about) start(); else ask('about').then(ok => { if (ok) { localStorage.about = 1; start(); } }); }
-  else if (s === 'run') { ex.stop(); wake(); }
+  else if (s === 'run') { if (Date.now() - began > 600) ex.stop(); } // not with a double click on Export
   else if (s === 'offline') wake();
   else if (s === 'login') { away = true; chrome.tabs.create({ url: ex.rules.courseUrl }); }
   else if (s === 'fail') start();
@@ -268,13 +278,14 @@ async function choosePlace() {
   const home = await homeFor(dir, chosen.size === 1 && `${root}/course/view.php?id=${[...chosen][0]}`);
   if (!home) { if (!place) state('folder'); $('hint').textContent = t('courseFolder', dir.name); return null; }
   $('hint').textContent = '';
-  if (await home.getFileHandle('export-data.json').catch(() => null)) return home; // the copy of this course: only for this time
-  await store('readwrite', s => s.put(home, 'folder')).catch(console.error);
+  copyOf = await home.getFileHandle('export-data.json').then(() => [...chosen][0], () => null);
+  if (!copyOf) await store('readwrite', s => s.put(home, 'folder')).catch(console.error);
   setPlace(home);
   return home;
 }
 // The folder of the last time, if it is still there and the user lets it be used; otherwise a new one
 async function findPlace() {
+  if (copyOf && (chosen.size > 1 || !chosen.has(copyOf))) { copyOf = null; setPlace(await store('readonly', s => s.get('folder'))); }
   if (!place) return choosePlace();
   if (await place.requestPermission({ mode: 'readwrite' }) !== 'granted') return null;
   try { await place.keys().next(); return place; } catch { setPlace(null); throw new DOMException('', 'SecurityError'); } // moved or deleted: ask for another click
@@ -291,13 +302,14 @@ function origins() {
 
 // Held from the first click to the end, so that access is not taken back halfway. The browser may also freeze or
 // drop a tab left in the background, but not one that holds a lock
-let busy = false;
+let busy = false, began = 0;
 async function start() {
   if (busy) return;
   busy = true;
-  let release; const lock = navigator.locks.request('export', { mode: 'shared' }, () => new Promise(r => { release = r; }));
+  let release, lock;
+  await new Promise(held => { lock = navigator.locks.request('export', { mode: 'shared' }, () => { held(); return new Promise(r => { release = r; }); }); });
   try { await run(); }
-  finally { busy = false; await navigator.locks.query(); release?.(); await lock; giveBack().catch(console.error); }
+  finally { busy = false; release(); await lock; giveBack().catch(console.error); }
 }
 async function run() {
   let dir;
@@ -315,7 +327,7 @@ async function run() {
     return;
   }
   best = 0; ring(0); $('results').replaceChildren(); $('results').hidden = true; say('');
-  state('run');
+  state('run'); began = Date.now();
   const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
   const ui = {
     title: text => title(jobs.length > 1 ? `${results.length + 1}/${jobs.length} · ${text}` : text),
@@ -354,5 +366,5 @@ giveBack().catch(console.error); // of an export cut short
 if (!root || !list.length) findMoodle();
 else {
   state('idle'); setPlace(place);
-  if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; }
+  if (!course || chosen.size !== 1 || !chosen.has(course)) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; }
 }

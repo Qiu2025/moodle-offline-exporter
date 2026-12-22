@@ -14,6 +14,7 @@ const EXT = {
 };
 // Addresses that change whenever the teacher changes the file
 const REVISION = /\/mod_(resource|folder|page)\/content\/\d+\//;
+const sameFile = key => key.replace(REVISION, m => m.replace(/\d+\/$/, '')); // the same for every revision of a file
 const isHtml = t => /^(text\/html|application\/xhtml)/i.test(t || '');
 const abs = (v, base) => { try { return new URL(v, base).href; } catch { return null; } };
 const noHash = u => u.split('#')[0];
@@ -84,15 +85,22 @@ export class Exporter {
     this.guards = []; this.report = { external: new Map(), failed: [], skipped: [], fresh: [] };
     this.net = limiter(6); this.save = limiter(4);
     this.read = limiter(2); this.reading = new Map(); // file being read for the search -> Promise
-    this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {};
+    this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {}; this.pending = {};
     this.count = { pages: 0, files: 0, bytes: 0, reused: 0 };
   }
 
-  stop() { // whatever is still waiting for an answer ends too
-    this.stopped = true; this.halt.abort(new StopError(t('stopped')));
-    chrome.tabs.remove(this.tabs).catch(() => {}); this.wake();
+  stop(why = t('stopped')) { // whatever is still waiting for an answer ends too
+    this.stopped = true; this.why = why; this.halt.abort(new StopError(why));
+    chrome.tabs.remove(this.tabs.splice(0)).catch(() => {}); this.wake();
   }
-  check() { if (this.stopped) throw new StopError(t('stopped')); }
+  check() { if (this.stopped) throw new StopError(this.why || t('stopped')); }
+  // Ends with the promise, or as soon as the export is stopped
+  orStop(promise) {
+    const { signal } = this.halt; let end;
+    return Promise.race([promise, new Promise((_, no) => { end = () => no(signal.reason); if (signal.aborted) end(); else signal.addEventListener('abort', end); })]).finally(() => signal.removeEventListener('abort', end));
+  }
+  // Stopped, but what there is still makes a copy that works
+  finishEarly() { this.partial = true; this.stopped = false; this.halt = new AbortController(); this.ui.log(t('finishing')); }
   stats() { this.ui.stats({ ...this.count, left: this.queue.length + this.running + this.later.length, failed: this.report.failed.length }); }
 
   // ---------- Disk ----------
@@ -126,10 +134,15 @@ export class Exporter {
       throw e;
     }
   }
-  unique(path) {
+  // A path that nothing else uses. key: the file it is for, which may take the one it, or an earlier revision of it, had
+  unique(path, key) {
+    const free = p => {
+      const low = p.toLowerCase(), owner = this.owners?.get(low);
+      return !this.taken.has(low) && (!owner || owner === key || (key && sameFile(owner) === sameFile(key) && !this.recs.has(owner)));
+    };
     let p = path;
     const m = path.match(/^(.*?)(\.[^./]{1,8})?$/s);
-    for (let n = 2; this.taken.has(p.toLowerCase()); n++) p = `${m[1]} (${n})${m[2] || ''}`;
+    for (let n = 2; !free(p); n++) p = `${m[1]} (${n})${m[2] || ''}`;
     this.taken.add(p.toLowerCase());
     return p;
   }
@@ -165,7 +178,7 @@ export class Exporter {
   // Session expired, network down or server overloaded: pause until it is over
   async ensureSession() {
     this.checking ??= (async () => {
-      for (let why; (why = await this.trouble());) { this.check(); if (why === 'closed') throw Object.assign(new Error(t('courseClosed')), { fatal: true }); await this.ui.pause(why); this.check(); }
+      for (let why; (why = await this.trouble());) { this.check(); if (why === 'closed') throw Object.assign(new Error(t('courseClosed')), { fatal: true }); await this.orStop(this.ui.pause(why)); this.check(); }
       this.ui.resume();
     })().finally(() => { this.checking = null; });
     return this.checking;
@@ -334,20 +347,20 @@ export class Exporter {
     this.check();
     const whole = await new Promise((resolve, reject) => {
       let started = false;
-      const done = f => { chrome.tabs.onUpdated.removeListener(on); chrome.tabs.onRemoved.removeListener(gone); clearTimeout(timer); clearTimeout(early); f(); };
+      const done = f => { chrome.tabs.onUpdated.removeListener(on); signal.removeEventListener('abort', halted); clearTimeout(timer); clearTimeout(early); f(); };
       const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') { started = true; chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', injectImmediately: true, func: quicken }).catch(() => {}); } if (ch.status === 'complete' && started) done(() => resolve(true)); };
-      const gone = id => { if (id === tabId) { this.stopped = true; done(() => reject(new StopError(t('tabClosed')))); } };
+      const { signal } = this.halt, halted = () => done(() => reject(signal.reason));
       // Capture it anyway when a picture hangs, but not if the tab still shows the page before
       const shown = async () => { const tab = await chrome.tabs.get(tabId).catch(() => null); return started && tab && !tab.pendingUrl; };
       const early = setTimeout(async () => { if (await shown()) done(() => resolve(false)); }, LOAD / 3);
       const timer = setTimeout(async () => { done(await shown() ? () => resolve(false) : () => reject(new Error(t('stalled')))); }, LOAD);
-      chrome.tabs.onUpdated.addListener(on); chrome.tabs.onRemoved.addListener(gone);
+      chrome.tabs.onUpdated.addListener(on); signal.addEventListener('abort', halted);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
     const thaw = setTimeout(() => chrome.tabGroups.update(this.group, { collapsed: false }).catch(() => {}), 20000); // in case it was frozen all the same
     try {
-      const [ready] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady, args: [whole] }));
-      const [r] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot }));
+      const [ready] = await this.orStop(within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady, args: [whole] })));
+      const [r] = await this.orStop(within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot })));
       if (!r?.result) throw new Error(t('captureFailed'));
       if (ready?.result?.length > 5) r.result.html = r.result.html.replaceAll(ready.result, '');
       return r.result;
@@ -453,6 +466,15 @@ export class Exporter {
   reuse(rec, old, etag) {
     this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = etag ? { ...old, etag } : old;
     this.count.files++; this.count.reused++; this.readText(rec);
+    if (this.pending[rec.key]) this.isNew(rec); // brought by an export that was stopped, which did not get to say so
+  }
+  isNew(rec) { if (this.since && !rec.pack) this.report.fresh.push([rec.path.slice(6), rec.path, this.before.has(rec.path) ? t('updated') : '']); }
+  // Whether a file already has this very content
+  async holds(path, buf) {
+    try {
+      const file = await (await this.handle(path, false)).getFile(); if (file.size !== buf.byteLength) return false;
+      const a = new Uint8Array(await file.arrayBuffer()), b = new Uint8Array(buf); return a.every((x, i) => x === b[i]);
+    } catch { return false; }
   }
   place(rec, html) {
     const p = rec.source ? { dirs: [], name: rec.title } : parsePluginfile(rec.key);
@@ -461,9 +483,9 @@ export class Exporter {
     if (p.component === 'course' && p.area === 'section' && this.sections.has(p.item)) sec = p.item;
     const top = 'files/' + (this.sections.get(sec) || 'Other');
     const dirs = p.dirs.map(d => safeName(d, 32));
-    if (!cm || rec.label || (p.component === 'mod_resource' && !html && !rec.pack)) return this.unique([top, ...dirs, safeName(p.name, 64)].join('/'));
+    if (!cm || rec.label || (p.component === 'mod_resource' && !html && !rec.pack)) return this.unique([top, ...dirs, safeName(p.name, 64)].join('/'), rec.key);
     if (!this.actDirs.has(rec.cmid)) this.actDirs.set(rec.cmid, this.unique(`${top}/${safeName(cm.name, 32)}`));
-    return this.unique([this.actDirs.get(rec.cmid), ...dirs, safeName(p.name, 64)].join('/'));
+    return this.unique([this.actDirs.get(rec.cmid), ...dirs, safeName(p.name, 64)].join('/'), rec.key);
   }
   outsideName(rec, r) { // a link that is an activity gives its name to the file
     let own = headerName(r.headers.get('content-disposition'));
@@ -478,24 +500,25 @@ export class Exporter {
     const html = isHtml(r.headers.get('content-type')) || /\.x?html?$/i.test(name);
     const old = this.prev[rec.key];
     if (rec.main && old && await this.usable(old)) { r.body?.cancel(); return this.reuse(rec, old); }
-    let path = rec.dest ??= this.place(rec, html);
+    let path = rec.dest ??= this.place(rec, html), same = false;
     if (html || /\.css$/i.test(name)) {           // an uploaded website: keep its folders and follow its references to the files beside it
       const buf = await this.bytes(r); const text = new TextDecoder().decode(buf);
-      await this.write(path, buf);
+      same = !!old && await this.holds(path, buf);
+      if (!same) { await this.write(path, buf); this.count.bytes += buf.byteLength; }
       const refs = html
         ? [...new DOMParser().parseFromString(text, 'text/html').querySelectorAll('[src],[href],[data],[poster]')].map(e => e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('data') || e.getAttribute('poster'))
         : [...text.matchAll(/url\(\s*['"]?([^'")]+)/g)].map(m => m[1]);
       const [host, tail = ''] = rec.key.split('/pluginfile.php/');
       const pack = `${host}/pluginfile.php/${tail.split('/').slice(0, 3).join('/')}/`; // same file area of the same activity
       for (const x of refs) { const u = x && abs(x, rec.key); if (u && u.startsWith(pack)) this.add(u, { cmid: rec.cmid, section: rec.section, pack: true }); }
-      this.files[rec.key] = { path, size: buf.byteLength, html: true }; this.count.bytes += buf.byteLength;
+      this.files[rec.key] = { path, size: buf.byteLength, html: true };
     } else {
       let n = 0;
       await this.save(() => this.disk(async () => {
         const open = async () => (await this.handle(path)).createWritable();
         const w = await open().catch(() => { // Windows does not take paths of more than 260 characters: try a shorter one
           const [top, section, ...rest] = path.split('/');
-          path = rec.dest = this.unique([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/')); return open();
+          path = rec.dest = this.unique([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/'), rec.key); return open();
         });
         await this.watch(r, c => { n += c.byteLength; this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
@@ -503,8 +526,8 @@ export class Exporter {
       }));
       this.files[rec.key] = { path, size: n, etag: r.headers.get('etag') || undefined };
     }
-    rec.path = path; this.count.files++; this.readText(rec);
-    if (this.since && !rec.pack && !(html && old)) this.report.fresh.push([path.slice(6), path, this.before.has(path) ? t('updated') : '']);
+    rec.path = path; this.count.files++; if (same) this.count.reused++; this.readText(rec);
+    if (!same || this.pending[rec.key]) this.isNew(rec);
     if (Date.now() - this.noted > NOTE) { this.noted = Date.now(); this.saveState().catch(() => {}); } // in case the browser is closed
     this.ui.log(path.split('/').pop(), 'i-file');
   }
@@ -699,8 +722,9 @@ export class Exporter {
     }
   }
   settle(dir, saved) {
-    this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete;
-    if (this.complete) { this.since = saved.date; this.before = new Set(Object.values(this.prev).map(f => f.path)); this.seen = saved.pages && new Set(saved.pages); }
+    this.out = dir; this.last = saved?.complete ? saved : null; this.pending = saved?.pending || {}; this.prev = { ...saved?.files, ...this.pending };
+    if (this.last) { this.since = saved.date; this.before = new Set(Object.values(saved.files || {}).map(f => f.path)); this.seen = saved.pages && new Set(saved.pages); }
+    this.owners = new Map(Object.entries(this.prev).map(([key, f]) => [String(f.path).toLowerCase(), key]));
     // The text of the course goes to a file whose name cannot be guessed: a web page that someone uploaded to the
     // course keeps its scripts, and could otherwise read the grades from there
     this.written = INDEX.test(saved?.search) ? saved.search : null;
@@ -708,14 +732,21 @@ export class Exporter {
     this.noted = Date.now();
     return this.saveState();                                              // so that it is recognised even if this export is cut short
   }
+  // Until an export ends, a complete one from before stands, and what this one brings is kept apart: the next
+  // then still knows what is new
   saveState() {
-    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, date: new Date().toISOString(), complete: this.complete, search: this.written || undefined, pages: [...new Set([...this.seen || [], ...[...this.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key)])], files: { ...this.prev, ...this.files } }));
+    const pages = () => [...new Set([...this.seen || [], ...[...this.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key)])];
+    const now = this.last && !this.finished ? { date: this.last.date, complete: true, pages: this.last.pages, files: this.last.files, pending: { ...this.pending, ...this.files } }
+      : { date: new Date().toISOString(), complete: !!this.finished, pages: pages(), files: { ...this.prev, ...this.files } };
+    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, search: this.written || undefined, ...now }));
   }
 
   // ---------- Main ----------
   async run() {
     const { ui } = this;
     const me = await chrome.tabs.getCurrent();
+    const closed = id => { if (this.tabs.includes(id)) this.stop(t('tabClosed')); };
+    chrome.tabs.onRemoved.addListener(closed);
     try {
       await this.guard([me.id], ['xmlhttprequest']);
       await this.ensureSession();
@@ -744,25 +775,25 @@ export class Exporter {
       this.add(`${this.rules.root}/grade/report/user/index.php?id=${this.rules.course}`);
       try { await this.drain(); }
       catch (e) { // stopped: leave a copy that works with what there is, unless a complete one from before is already there
-        if (!(e instanceof StopError) || this.complete) throw e;
-        this.partial = true; this.stopped = false; this.halt = new AbortController(); ui.log(t('finishing'));
+        if (!(e instanceof StopError) || this.last) throw e;
+        this.finishEarly();
         for (const r of [...this.queue, ...this.later]) this.report.failed.push([this.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
       }
 
       await this.write('assets/offline.js', await viewerScript(t('copySearch')));
       await this.write('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text());
       while (this.reading.size) { // documents take longer to read than to download
-        this.check();
         const [[path, done]] = this.reading; ui.log(t('reading', path.split('/').pop()));
-        await done;
+        try { this.check(); await this.orStop(done); }
+        catch (e) { if (!(e instanceof StopError) || this.last) throw e; this.finishEarly(); break; } // everything is saved, only the search is not
       }
       this.taken.add('assets/offline.js'); this.taken.add('assets/theme.js'); this.taken.add(this.index);
-      await chrome.tabs.remove(this.tabs).catch(() => {}); // everything has been read
+      await chrome.tabs.remove(this.tabs.splice(0)).catch(() => {}); // everything has been read
       const pages = [...this.recs.values()].filter(r => r.html);
       try { await this.writePages(pages); }
       catch (e) { // stopped: the pages are here, so finish them without what is still missing around them
         if (!(e instanceof StopError)) throw e;
-        this.partial = this.hurry = true; this.stopped = false; ui.log(t('finishing'));
+        this.hurry = true; this.finishEarly();
         this.report.failed.push([t('asset'), '', t('notReached')]);
         await this.writePages(pages);
       }
@@ -773,13 +804,14 @@ export class Exporter {
         await (await this.getDir('assets')).removeEntry('search.js').catch(() => {});
       }
       this.written = this.index;
-      this.complete = !this.partial;
+      this.finished = !this.partial;
       return { partial: this.partial, folder: this.folder, since: this.since, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {
+      chrome.tabs.onRemoved.removeListener(closed);
       if (this.out) await this.saveState().catch(() => {});
       this.stopped = true;
       chrome.power?.releaseKeepAwake();
-      await chrome.tabs.remove(this.tabs).catch(() => {});
+      await chrome.tabs.remove(this.tabs.splice(0)).catch(() => {});
       await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.guards }).catch(() => {});
     }
   }
