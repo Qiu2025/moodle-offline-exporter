@@ -3,7 +3,7 @@
     "message": "Moodle Offline Exporter"
   },
   "appDesc": {
-    "message": "Save a whole Moodle course as a browsable offline copy, with files sorted by section."
+    "message": "Save a whole Moodle course as a browsable offline copy, with files sorted by section"
   },
   "actionTitle": {
     "message": "Save this Moodle course"
@@ -21,13 +21,13 @@
     "message": "Files from other sites"
   },
   "imagesHint": {
-    "message": "Google Drive, Dropbox… if they are public."
+    "message": "Google Drive, Dropbox… if they are public"
   },
   "lessons": {
     "message": "Lessons and SCORM"
   },
   "lessonsHint": {
-    "message": "Opening them can use up an attempt or start a timer."
+    "message": "Opening them can use up an attempt or start a timer"
   },
   "maxLabel": {
     "message": "Largest file"
@@ -72,13 +72,13 @@
     "message": "The server did not return an image or style"
   },
   "copyMissing": {
-    "message": "This page is not in the offline copy."
+    "message": "This page is not in the offline copy"
   },
   "copyOnline": {
     "message": "Open online"
   },
   "copyDisabled": {
-    "message": "This does not work in the offline copy."
+    "message": "This does not work in the offline copy"
   },
   "sendsData": {
     "message": "Not opened: it would log you in to another site"
@@ -90,16 +90,16 @@
     "message": "What saving a course leaves behind"
   },
   "aboutLog": {
-    "message": "Your teachers will see in the log that you opened nearly everything within minutes. This cannot be undone."
+    "message": "Your teachers will see in the log that you opened nearly everything within minutes, and it cannot be undone"
   },
   "aboutTicks": {
-    "message": "Some activities and messages will count as seen."
+    "message": "Some activities and messages will count as seen"
   },
   "aboutNever": {
-    "message": "It never submits work, starts a quiz, votes or posts."
+    "message": "It never submits work, starts a quiz, votes or posts"
   },
   "aboutCopy": {
-    "message": "The copy holds your grades and classmates' names. Do not share it."
+    "message": "The copy holds your grades and classmates' names, so do not share it"
   },
   "understood": {
     "message": "Got it"
@@ -108,13 +108,13 @@
     "message": "Include lessons and SCORM?"
   },
   "riskTimer": {
-    "message": "A lesson starts at once, with its timer if it has one."
+    "message": "A lesson starts at once, with its timer if it has one"
   },
   "riskAttempt": {
-    "message": "A SCORM package may record an attempt, and attempts can be limited."
+    "message": "A SCORM package may record an attempt, and attempts can be limited"
   },
   "riskSeen": {
-    "message": "Your teachers can see it, and you cannot undo it."
+    "message": "Your teachers can see it, and you cannot undo it"
   },
   "riskInclude": {
     "message": "Include"
@@ -129,10 +129,10 @@
     "message": "The server stopped answering"
   },
   "diskFull": {
-    "message": "The disk is full. Free some space and save again to the same place: what is already saved is kept."
+    "message": "The disk is full: free some space and save again to the same place, without losing what is saved"
   },
   "folderLost": {
-    "message": "The folder is no longer available. Save again to the same place: what is already saved is kept."
+    "message": "The folder is no longer available: save again to the same place, without losing what is saved"
   },
   "finishing": {
     "message": "Finishing what is already saved…"
@@ -165,7 +165,7 @@
     "message": "Light or dark"
   },
   "newFolder": {
-    "message": "If the browser refused the folder, make one inside it and choose that."
+    "message": "If the browser refused the folder, make one inside it and choose that"
   },
   "chooseCourses": {
     "message": "Which courses do you want to save?"
@@ -194,17 +194,14 @@
   "copySearchAll": {
     "message": "Search all courses"
   },
-  "kept": {
-    "message": "$1 already saved"
-  },
   "courseFolder": {
-    "message": "“$1” is the copy of one course. Choose the folder that contains it."
+    "message": "“$1” is the copy of one course: choose the folder that contains it"
   },
   "address": {
     "message": "Address of your Moodle"
   },
   "badAddress": {
-    "message": "Type the address of your Moodle, such as moodle.example.com"
+    "message": "Type a valid address"
   },
   "history": {
     "message": "History"
@@ -236,9 +233,6 @@
   "manyFiles": {
     "message": "$1 files"
   },
-  "oneKept": {
-    "message": "1 already saved"
-  },
   "nothingNew": {
     "message": "Nothing new since $1"
   },
@@ -263,14 +257,11 @@
   "copyNoSearch": {
     "message": "The text for the search was not saved"
   },
-  "startTitle": {
-    "message": "Save your Moodle courses to your computer"
-  },
   "showCourses": {
-    "message": "Show my courses"
+    "message": "Find courses"
   },
   "looking": {
-    "message": "Looking for your courses…"
+    "message": "Searching…"
   },
   "whichMoodle": {
     "message": "Which Moodle is yours?"
@@ -278,11 +269,8 @@
   "logInFirst": {
     "message": "Log in to your Moodle"
   },
-  "comesBack": {
-    "message": "Your courses will then appear here."
-  },
   "orIcon": {
-    "message": "Already logged in? Click the extension’s icon on your Moodle."
+    "message": "Already logged in? Click the extension’s icon on your Moodle"
   },
   "goToMoodle": {
     "message": "Go to Moodle"
@@ -291,28 +279,28 @@
     "message": "Open one of your courses in Moodle"
   },
   "notMoodle": {
-    "message": "There is no Moodle at $1."
+    "message": "There is no Moodle at this address"
   },
   "noAnswer": {
-    "message": "$1 does not answer. Check the address."
+    "message": "This address does not answer"
   },
   "needAccess": {
-    "message": "Without that permission your courses cannot be read."
+    "message": "Without that permission your courses cannot be read"
   },
   "openCopy": {
     "message": "Open"
   },
   "copyAsk": {
-    "message": "The browser asks again whether this folder may be read."
+    "message": "The browser asks again whether this folder may be read"
   },
   "copyGone": {
-    "message": "The copy is no longer where it was saved. If you moved it, open index.html in its folder."
+    "message": "The copy is no longer where it was saved: if you moved it, open index.html in its folder"
   },
   "manyCourses": {
     "message": "$1 courses"
   },
   "needFolder": {
-    "message": "Without that permission nothing can be saved in the folder."
+    "message": "Without that permission nothing can be saved in the folder"
   },
   "notThere": {
     "message": "It is no longer there"
@@ -333,10 +321,10 @@
     "message": "For example: Documents / Moodle"
   },
   "folderGone": {
-    "message": "“$1” is no longer there. Choose the folder again."
+    "message": "“$1” is no longer there: choose the folder again"
   },
   "oneMore": {
-    "message": "The browser has to ask you once more. Click again."
+    "message": "The browser has to ask you once more: click again"
   },
   "oneCourse": {
     "message": "1 course"
@@ -358,12 +346,6 @@
   },
   "noReply": {
     "message": "Moodle does not answer"
-  },
-  "tryNow": {
-    "message": "Try now"
-  },
-  "goesOn": {
-    "message": "Then it goes on by itself."
   },
   "progress": {
     "message": "Progress"
@@ -406,9 +388,6 @@
   },
   "lostList": {
     "message": "The page with all your courses is missing"
-  },
-  "goesOnOnline": {
-    "message": "It goes on by itself when the connection is back."
   },
   "folder": {
     "message": "Folder"

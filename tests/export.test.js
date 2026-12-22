@@ -69,10 +69,10 @@ const begin = async app => { await folder(app); await app.click('#go'); };
 const outcome = async app => (await app.evaluate(() => [...['head', 'from-note', 'to-note', 'now', 'results'].map(id => document.getElementById(id).textContent), ...[...document.querySelectorAll('#results a')].map(a => a.href)])).join('\n').replaceAll('\u00a0', ' ');
 const opens = app => app.getAttribute('#place-name', 'title');
 // Waits until so many pages, and new files, are said to be saved
-const saved = (app, pages, files = 0) => app.waitForFunction(([pages, files]) => {
+const saved = (app, pages, files = 0, what = 'files?') => app.waitForFunction(([pages, files, what]) => {
   const count = (id, what) => +(document.getElementById(id).textContent.match(what)?.[1] || 0);
-  return count('from-note', /(\d+)\spages?/) >= pages && count('to-note', /(\d+)\s(?:files?|new)/) >= files;
-}, [pages, files]);
+  return count('from-note', /(\d+)\spages?/) >= pages && count('to-note', new RegExp(`(\\d+)\\s${what}`)) >= files;
+}, [pages, files, what]);
 const latest = app => app.evaluate(() => JSON.parse(localStorage.history)[0]); // of the last export: files, those that were there already, MB
 const clear = app => app.evaluate(async () => { const top = await navigator.storage.getDirectory(); for await (const n of top.keys()) await top.removeEntry(n, { recursive: true }); });
 
@@ -116,7 +116,7 @@ test('opened outside Moodle, goes on by itself once a tab shows it', async () =>
   const app = await openApp({ query: { error: 'not-moodle' } });
   await state(app, 'none');
   await app.fill('#address', 'no es'); await app.click('#go');
-  assert.match(await app.innerText('#wrong'), /moodle\.example\.com/, 'accepts any text');
+  assert.match(await app.innerText('#wrong'), /valid address/, 'accepts any text');
   const tab = await browser.newPage(); await tab.goto(`${site.root}/course/view.php?id=7`);
   await ready(app);
   assert.equal(await app.innerText('#title'), 'Curso de prueba');
@@ -456,7 +456,7 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
   const told = await app.evaluate(() => told);
   assert.equal(told.length, 2); assert.match(told[0], /session has expired/); assert.match(told[1], /: 4 items are missing$/);
   const said = (await app.evaluate(() => said)).filter(x => x && !x.endsWith('index.html'));
-  assert.equal(said.at(-1).replaceAll('\u00a0', ' '), '2 already saved'); assert.ok(!said.some(x => /new|files/.test(x)), `counts as new what was already there: ${said}`);
+  assert.equal(said.at(-1).replaceAll('\u00a0', ' '), '2 files'); assert.ok(!said.some(x => /new/.test(x)), `counts as new what was already there: ${said}`);
   const { files, reused, mb } = await latest(app); assert.deepEqual([files, reused, mb], [2, 2, 0]);
   await app.close();
 });
@@ -732,7 +732,7 @@ test('says so when the browser is not allowed to read the course or to save in t
   assert.equal(await app.getAttribute('body', 'data-state'), 'idle');
   // The first question was open for so long that the browser does not allow the second
   await app.evaluate(() => { chrome.permissions.request = async () => true; FileSystemHandle.prototype.requestPermission = async () => { throw new DOMException('User activation is required to request permissions.', 'SecurityError'); }; });
-  await app.click('#go'); await app.waitForFunction(() => /Click again/.test(document.getElementById('hint').textContent));
+  await app.click('#go'); await app.waitForFunction(() => /click again/.test(document.getElementById('hint').textContent));
   assert.equal(await app.getAttribute('body', 'data-state'), 'idle'); assert.ok(await app.locator('#go').isEnabled());
   await app.close();
 });
@@ -862,7 +862,7 @@ test('an export that was stopped does not hide what was new', async () => {
   await begin(app); await state(app, 'done');
   await app.reload(); site.version = 2; site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
   await begin(app); await state(app, 'run');
-  await saved(app, 3, 1); await app.waitForTimeout(700);
+  await saved(app, 3, 1, 'new'); await app.waitForTimeout(700);
   await app.click('#go'); await state(app, 'fail');
   site.trouble = {}; await app.reload(); await begin(app); await state(app, 'done'); site.version = 1;
   assert.match(await app.locator('.part:has(.new)', { hasText: 'Updated' }).textContent(), /notas\.pdf/);

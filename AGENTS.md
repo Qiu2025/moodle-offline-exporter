@@ -55,6 +55,7 @@ visual elements, not through a pile of text.
 - Nothing flashes, jumps or changes under the user's eyes while a page opens.
 - An empty state is hidden or useful, not a sentence saying that it is empty.
 - A number means one thing: do not show as new what was already there.
+- No text of the interface ends in a full stop, and one sentence is enough.
 - One count on each line, with no separators between facts.
 - A list has two columns that never move: what it is on the left, one fact about
   it on the right, and the same kind of fact in the whole list.
