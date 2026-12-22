@@ -27,10 +27,10 @@
     "message": "Abre primero un curso de Moodle"
   },
   "images": {
-    "message": "Imágenes externas"
+    "message": "Archivos externos"
   },
   "imagesHint": {
-    "message": "Guardar también las imágenes de otros sitios (requiere acceso a todos los sitios)"
+    "message": "Guardar también imágenes y archivos públicos de otros sitios, como Google Drive (requiere acceso a todos los sitios)"
   },
   "lessons": {
     "message": "Lecciones · SCORM"
@@ -223,5 +223,8 @@
   },
   "reading": {
     "message": "Leyendo $1 para el buscador"
+  },
+  "notPublic": {
+    "message": "No se pudo descargar: no es un archivo o no es público"
   }
 }

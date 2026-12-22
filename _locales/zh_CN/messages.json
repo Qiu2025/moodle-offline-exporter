@@ -27,10 +27,10 @@
     "message": "先打开一门 Moodle 课程"
   },
   "images": {
-    "message": "外部图片"
+    "message": "外部文件"
   },
   "imagesHint": {
-    "message": "同时保存外部网站上的图片（需要允许访问所有网站）"
+    "message": "同时保存其他网站上的图片和公开文件，例如 Google Drive（需要允许访问所有网站）"
   },
   "lessons": {
     "message": "Lección · SCORM"
@@ -223,5 +223,8 @@
   },
   "reading": {
     "message": "正在为搜索读取 $1"
+  },
+  "notPublic": {
+    "message": "无法下载：不是文件，或没有公开分享"
   }
 }

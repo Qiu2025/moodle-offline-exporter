@@ -85,6 +85,37 @@ export class Rules {
   }
 }
 
+// Where a file on another site can be downloaded, or null if the link is not to a file
+const FILE = /\.(pdf|docx?|pptx?|ppsx|xlsx?|od[tsp]|rtf|txt|csv|epub|zip|rar|7z|tgz|gz|mp3|m4a|wav|mp4|m4v|webm|mov)$/i;
+export function outsideFile(href) {
+  let u;
+  try { u = new URL(href); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const drive = id => {
+    const key = u.searchParams.get('resourcekey');
+    return `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t${key ? '&resourcekey=' + encodeURIComponent(key) : ''}`;
+  };
+  let m;
+  if (u.hostname === 'drive.google.com') {
+    if ((m = u.pathname.match(/^\/file\/(?:u\/\d+\/)?d\/([\w-]+)/))) return drive(m[1]);
+    const id = u.searchParams.get('id');
+    return /^\/(open|uc)$/.test(u.pathname) && /^[\w-]+$/.test(id || '') ? drive(id) : null;
+  }
+  if (u.hostname === 'docs.google.com') {
+    m = u.pathname.match(/^\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/(?!e\/)([\w-]+)/);
+    return m && `https://docs.google.com/${m[1]}/d/${m[2]}/export${m[1] === 'presentation' ? '/pdf' : '?format=' + (m[1] === 'spreadsheets' ? 'xlsx' : 'pdf')}`;
+  }
+  if (/\.sharepoint\.com$/.test(u.hostname) && /^\/:[a-z]:\//.test(u.pathname)) { if (u.pathname.startsWith('/:f:/')) return null; u.searchParams.set('download', '1'); return u.href; }
+  if (/^(www\.)?dropbox\.com$/.test(u.hostname) && FILE.test(u.pathname)) { u.searchParams.set('dl', '1'); return u.href; }
+  return FILE.test(u.pathname) ? u.href : null;
+}
+// The name in a Content-Disposition header, or ''
+export function headerName(value) {
+  const star = (value || '').match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (star) try { return decodeURIComponent(star[1].trim()); } catch { /* badly encoded */ }
+  return ((value || '').match(/filename\s*=\s*"([^"]*)"|filename\s*=\s*([^;]+)/i) || []).slice(1).find(Boolean)?.trim() || '';
+}
+
 // Addresses that work without logging in, such as private feeds, must not end up in the copy
 export const hasSecret = url => /\/(rss\/file|tokenpluginfile)\.php|[?&](authtoken|token|wstoken|key|sesskey)=|sesskey%3D/i.test(url);
 

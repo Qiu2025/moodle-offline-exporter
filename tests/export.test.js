@@ -20,7 +20,7 @@ before(async () => {
   fs.mkdirSync(ext);
   for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(icons|_locales|vendor)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')));
-  manifest.host_permissions = ['http://127.0.0.1/*'];
+  manifest.host_permissions = ['http://127.0.0.1/*', 'http://127.0.0.2/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
   // Shorter patience with a silent connection and with a panel that never loads
   for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['crawler.js', 'NOTE = 5000', 'NOTE = 0'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
@@ -307,8 +307,21 @@ test('exports a course that opens straight on its only activity', async () => {
   await app.click('#go'); await state(app, 'done');
   const files = await save(app, path.join(tmp, 'single'));
   assert.ok(files.includes('index.html') && !files.some(f => f.startsWith('pages/forum')), `got ${files}`);
-  assert.match(fs.readFileSync(path.join(tmp, 'single', 'Curso de un foro', 'index.html'), 'utf8'), /href="index\.html">Foro/);
+  const at = path.join(tmp, 'single', 'Curso de un foro'), index = () => fs.readFileSync(path.join(at, 'index.html'), 'utf8');
+  assert.match(index(), /href="index\.html">Foro/);
+  assert.ok(index().includes(`href="${site.other}/fuera/apuntes.pdf"`), 'the link to another site was lost');
   await app.close();
+
+  // Again, with the files of other sites
+  const more = await openApp({ query: { root: site.root, course: '12', name: 'x' } });
+  await more.evaluate(() => { chrome.permissions.contains = async () => true; chrome.permissions.remove = async () => true; });
+  await more.locator('label:has(#ext)').click(); await more.click('#go'); await state(more, 'done');
+  const now = await save(more, path.join(tmp, 'single'));
+  assert.ok(now.some(f => /^files\/.+\/Tema- repaso\.pdf$/.test(f)), `got ${now.filter(f => f.startsWith('files'))}`);
+  assert.match(index(), /href="files\/[^"]+\/Tema-%20repaso\.pdf"/);
+  const report = fs.readFileSync(path.join(at, 'report.html'), 'utf8');
+  assert.ok(report.includes('privado.pdf') && !report.includes('apuntes.pdf'), 'the report does not match what was saved');
+  await more.close();
 });
 
 test('remembers the files already saved when its page is closed halfway', async () => {

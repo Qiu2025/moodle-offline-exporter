@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../rules.js';
+import { outsideFile, headerName, Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../rules.js';
 
 const root = 'https://example.com/campus';
 const rules = new Rules(root, 7);
@@ -63,4 +63,17 @@ test('reads file addresses and writes relative links', () => {
   assert.deepEqual(parsePluginfile(`${root}/pluginfile.php/9/mod_folder/content/3/sub/Gu%C3%ADa.pdf`),
     { ctx: '9', component: 'mod_folder', area: 'content', item: '3', dirs: ['sub'], name: 'Guía.pdf' });
   assert.equal(relPath('pages/a.html', 'files/01 - A/b#1.pdf'), '../files/01%20-%20A/b%231.pdf');
+});
+
+test('finds where a file on another site can be downloaded', () => {
+  const id = 'AbC-1_2';
+  assert.equal(outsideFile(`https://drive.google.com/file/d/${id}/view?usp=sharing`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`);
+  assert.equal(outsideFile(`https://drive.google.com/open?id=${id}&resourcekey=0-k`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t&resourcekey=0-k`);
+  assert.equal(outsideFile(`https://docs.google.com/spreadsheets/d/${id}/edit#gid=0`), `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`);
+  assert.equal(outsideFile(`https://docs.google.com/presentation/d/${id}/edit`), `https://docs.google.com/presentation/d/${id}/export/pdf`);
+  assert.equal(outsideFile('https://x.sharepoint.com/:x:/g/personal/a/b?e=1'), 'https://x.sharepoint.com/:x:/g/personal/a/b?e=1&download=1');
+  assert.equal(outsideFile('https://example.com/a/tema.PDF?x=1'), 'https://example.com/a/tema.PDF?x=1');
+  for (const no of [`https://drive.google.com/drive/folders/${id}`, `https://docs.google.com/forms/d/${id}/viewform`, `https://docs.google.com/document/d/e/${id}/pub`, 'https://www.youtube.com/watch?v=1', 'https://example.com/', 'javascript:1', 'https://x.sharepoint.com/:f:/g/a']) assert.equal(outsideFile(no), null, no);
+  assert.equal(headerName("attachment; filename=\"a.pdf\"; filename*=UTF-8''Gu%C3%ADa%201.pdf"), 'Guía 1.pdf');
+  assert.equal(headerName('attachment; filename=b.pdf'), 'b.pdf'); assert.equal(headerName(null), '');
 });
