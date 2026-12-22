@@ -75,6 +75,7 @@ Exporting means opening the course page by page with your account, so Moodle rec
 | Log entries for nearly every page within minutes, visible to teachers | Yes | Yes |
 | Activities that complete when viewed are ticked, which may unlock others | Yes | Yes |
 | Forum posts marked as read, if the forum tracks it | Yes | Yes |
+| The same for activities of your other courses that this one links to | Yes | Yes |
 | Lessons started, with their timer | No | **Yes** |
 | SCORM attempts recorded, which may be limited | No | **Yes** |
 | Work submitted, quizzes started, votes, posts, messages, settings changed | Never | Never |
@@ -99,7 +100,7 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Cla
 
 | File | Purpose |
 | --- | --- |
-| `background.js` `detect.js` | Finds the open course and the user's list when the icon is clicked |
+| `background.js` `detect.js` `access.js` | Finds the open course and the user's list when the icon is clicked |
 | `app.html` `app.css` `app.js` | The export page |
 | `rules.js` | Which links may be opened, and file names |
 | `crawler.js` | Opens pages, downloads files, rewrites links |

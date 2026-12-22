@@ -16,7 +16,7 @@ test('opens pages that belong to the course', () => {
 test('never opens a link that could change something', () => {
   for (const path of [
     '/login/logout.php?sesskey=x', '/mod/page/view.php?id=1&sesskey=x', '/mod/quiz/startattempt.php?cmid=1', '/mod/quiz/attempt.php?attempt=1',
-    '/mod/assign/view.php?id=1&action=editsubmission', '/mod/forum/post.php?delete=1', '/course/view.php?id=8', '/user/view.php?id=2',
+    '/mod/assign/view.php?id=1&action=editsubmission', '/mod/forum/post.php?delete=1', '/course/view.php?id=8', '/user/view.php?id=2', '/mod/someplugin/index.php?id=7',
   ]) assert.equal(kind(path), 'internal', path);
 });
 
@@ -24,6 +24,21 @@ test('leaves activities with consequences closed', () => {
   for (const mod of ['page', 'forum', 'quiz', 'assign', 'choicegroup']) assert.equal(whyNot(mod, false), null, mod);
   for (const mod of ['lesson', 'scorm']) { assert.equal(whyNot(mod, false), 'mayStart', mod); assert.equal(whyNot(mod, true), null, mod); }
   for (const [mod, why] of [['lti', 'sendsData'], ['someplugin', 'unknownType'], ['vpl', 'unknownType'], ['zoom', 'unknownType']]) for (const opted of [false, true]) assert.equal(whyNot(mod, opted), why, mod);
+});
+
+test('tells the browser to refuse the same activities that no link may open', () => {
+  const why = (path, opted = false) => rules.whyBlocked(root + path, opted);
+  for (const path of ['/mod/page/view.php?id=1', '/mod/page/index.php?id=7', '/mod/lti/index.php?id=7', '/mod/forum/discuss.php?d=1', '/mod/quiz/review.php?attempt=1', '/course/view.php?id=7']) assert.equal(why(path), null, path);
+  for (const [path, reason] of [['/mod/lti/launch.php?id=1', 'sendsData'], ['/mod/lesson/view.php?id=1', 'mayStart'], ['/mod/wiki/create.php?wid=1', 'mayChange'], ['/mod/quiz/attempt.php?attempt=1', 'mayChange'], ['/mod/someplugin/index.php?id=7', 'unknownType'], ['/mod/l%74i/view%2Ephp?id=1', 'sendsData']]) assert.equal(why(path), reason, path);
+  assert.equal(why('/mod/lesson/view.php?id=1', true), null); assert.equal(why('/mod/lti/view.php?id=1', true), 'sendsData');
+  // Read the filters as the browser does: | is the start, * is anything
+  const hit = (list, path) => list.some(f => new RegExp('^' + f.slice(1).replace(/[.?+^$()[\]{}\\|]/g, '\\$&').replace(/\*/g, '.*'), 'i').test(root + path));
+  for (const opted of [false, true]) {
+    const { block, allow } = rules.filters(opted);
+    for (const path of ['/mod/page/view.php?id=1', '/mod/lti/view.php?id=1', '/mod/lti/launch.php?id=1', '/mod/lesson/view.php?id=1', '/mod/scorm/player.php?a=1', '/mod/wiki/create.php?wid=1', '/mod/wiki/edit.php?pageid=1', '/mod/quiz/startattempt.php', '/mod/quiz/review.php?attempt=1', '/mod/someplugin/index.php?id=7', '/mod/lti/view%2Ephp?id=1'])
+      assert.equal(hit(block, path) && !hit(allow, path), !!why(path, opted) , `${path} ${opted}`);
+    assert.ok(!hit(block, '/course/view.php?id=7'));
+  }
 });
 
 test('tells files, external sites and other sites under the same host apart', () => {
@@ -35,7 +50,7 @@ test('tells files, external sites and other sites under the same host apart', ()
 
 test('fetches images only from scripts that serve files', () => {
   for (const p of ['/pluginfile.php/1/a/b/x.png', '/theme/image.php/boost/core/1/i', '/theme/image.php?image=i', '/pix/a.png', '/filter/tex/pix.php/x.png', '/lib/editor/tiny/loader.php/1/skin.css']) assert.ok(rules.isAsset(root + p), p);
-  for (const p of ['/mod/url/view.php?id=9&redirect=1', '/mod/url/view.php?id=9&x=.woff', '/mod/url/view.php/pluginfile.php', '/course/view.php?id=7', '/login/logout.php']) assert.ok(!rules.isAsset(root + p), p);
+  for (const p of ['/mod/url/view.php?id=9&redirect=1', '/mod/url/view.php?id=9&x=.woff', '/mod/url/view.php/pluginfile.php', '/course/view.php?id=7', '/login/logout.php', '/mod/url/view%2Ephp?id=9', '/mod/url/view.ph%70/a.png', '/mod/url/view%2Ephp/%E0', '/a%E0.php']) assert.ok(!rules.isAsset(root + p), p);
   assert.ok(rules.isAsset('https://example.org/a.php'));
 });
 
