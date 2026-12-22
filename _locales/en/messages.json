@@ -228,7 +228,7 @@
     "message": "Light or dark"
   },
   "newFolder": {
-    "message": "Create a new folder for it: Chrome does not accept Documents, Desktop or Downloads themselves."
+    "message": "If Chrome refused the folder, make one inside it. For example: Documents / Moodle."
   },
   "reportSaved": {
     "message": "Everything in the course was saved."
@@ -280,5 +280,11 @@
   },
   "copySearchAll": {
     "message": "Search all courses"
+  },
+  "kept": {
+    "message": "$1 already saved"
+  },
+  "courseFolder": {
+    "message": "“$1” is the copy of one course. Choose the folder that contains it."
   }
 }

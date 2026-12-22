@@ -31,12 +31,33 @@ function within(ms, promise) {
   return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error(t('stalled')), { stalled: true })), ms); })]).finally(() => clearTimeout(timer));
 }
 
+// Servers that compress mark the tag of a file in their own way: W/"abc", "abc-gzip"
+const bareTag = tag => (tag || '').replace(/^W\//, '').replace(/"/g, '').replace(/[-;](gzip|br|zstd|deflate)$/, '');
+
 function limiter(n) {
   let active = 0; const wait = [];
   return async fn => {
     if (active >= n) await new Promise(r => wait.push(r)); else active++;
     try { return await fn(); } finally { const next = wait.shift(); if (next) next(); else active--; }
   };
+}
+
+// What an export left written in its folder, or null
+async function readState(dir) {
+  try { return JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { return null; }
+}
+
+// Where to put the courses, given the folder the user chose. In one with other things in it, a folder of their
+// own, so that nothing gets mixed. => null if it is the copy of a course other than `course`
+export async function homeFor(dir, course) {
+  const own = await readState(dir);
+  if (own) return own.course === course ? dir : null;
+  let empty = true;
+  for await (const [name, h] of dir) {
+    empty = false;
+    if (name === LIBRARY || (h.kind === 'directory' && await readState(h))) return dir;
+  }
+  return empty || /moodle/i.test(dir.name) ? dir : dir.getDirectoryHandle('Moodle', { create: true });
 }
 
 export class Exporter {
@@ -402,8 +423,9 @@ export class Exporter {
     if (rec.source) return this.doOutside(rec);
     for (let i = 0; ; i++) {
       try {
-        const r = await this.get(rec.key, STALL, kept && old.etag ? { 'if-none-match': old.etag } : {}); // Moodle's tag is a hash of the content
-        if (kept && (r.status === 304 || (!old.etag && +r.headers.get('content-length') === old.size))) { r.body?.cancel(); return this.reuse(rec, old, r.headers.get('etag')); }
+        const r = await this.get(rec.key, STALL, kept && old.etag ? { 'if-none-match': `"${bareTag(old.etag)}"` } : {}); // Moodle's tag is a hash of the content
+        const same = old?.etag ? bareTag(r.headers.get('etag')) === bareTag(old.etag) : +r.headers.get('content-length') === old?.size;
+        if (kept && (r.status === 304 || same)) { r.body?.cancel(); return this.reuse(rec, old, r.headers.get('etag')); }
         return await this.saveFile(rec, r);
       } catch (e) { // connection lost midway: start the file over
         if (kept && e.gone) return this.reuse(rec, old); // the teacher took it away, but it is still in the copy
@@ -419,7 +441,7 @@ export class Exporter {
   }
   reuse(rec, old, etag) {
     this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = etag ? { ...old, etag } : old;
-    this.count.files++; this.count.reused++; this.readText(rec); this.ui.item('file', old.path.slice(6));
+    this.count.files++; this.count.reused++; this.readText(rec); this.ui.item('file kept', old.path.slice(6));
   }
   place(rec, html) {
     const p = rec.source ? { dirs: [], name: rec.title } : parsePluginfile(rec.key);
@@ -652,20 +674,24 @@ export class Exporter {
   // The folder is named after the course. One that exists is used only if it is empty or holds an earlier
   // export of this very course; anything else is left alone.
   async openFolder() {
-    const name = safeName(this.title, 50);
+    const name = safeName(this.title, 50), own = await readState(this.parent);
+    if (own?.course === this.rules.courseUrl) { this.folder = this.parent.name; return this.settle(this.parent, own); } // the copy itself was chosen
     for (let n = 1; ; n++) {
       this.folder = n > 1 ? `${name} (${n})` : name;
-      let dir, saved = null, empty = true;
+      let dir, empty = true;
       try { dir = await this.parent.getDirectoryHandle(this.folder, { create: true }); }
       catch (e) { if (e.name === 'TypeMismatchError') continue; throw e; } // a file has that name
-      try { saved = JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { /* no earlier export */ }
+      const saved = await readState(dir);
       for await (const _ of dir.keys()) { empty = false; break; }
       if (!empty && saved?.course !== this.rules.courseUrl) continue;
-      this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete;
-      if (this.complete) { this.since = saved.date; this.before = new Set(Object.values(this.prev).map(f => f.path)); this.seen = saved.pages && new Set(saved.pages); }
-      this.noted = Date.now();
-      return this.saveState();                                            // so that it is recognised even if this export is cut short
+      return this.settle(dir, saved);
     }
+  }
+  settle(dir, saved) {
+    this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete;
+    if (this.complete) { this.since = saved.date; this.before = new Set(Object.values(this.prev).map(f => f.path)); this.seen = saved.pages && new Set(saved.pages); }
+    this.noted = Date.now();
+    return this.saveState();                                              // so that it is recognised even if this export is cut short
   }
   saveState() {
     return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, date: new Date().toISOString(), complete: this.complete, pages: [...new Set([...this.seen || [], ...[...this.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key)])], files: { ...this.prev, ...this.files } }));
@@ -798,7 +824,7 @@ export async function writeLibrary(dir) {
   for await (const [name, h] of dir) {
     if (h.kind !== 'directory') continue;
     try {
-      const d = JSON.parse(await (await (await h.getFileHandle(STATE)).getFile()).text());
+      const d = await readState(h);
       await h.getFileHandle('index.html');
       rows.push([d.title || name, name, d.date]);
     } catch { /* not an exported course */ }

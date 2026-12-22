@@ -1,4 +1,4 @@
-import { Exporter, StopError, DiskError, writeLibrary } from './crawler.js';
+import { Exporter, StopError, DiskError, writeLibrary, homeFor } from './crawler.js';
 import { t, translatePage } from './i18n.js';
 import { detect } from './detect.js';
 
@@ -25,7 +25,7 @@ function state(s) {
   $('go').disabled = s === 'done'; $('go').hidden = s === 'none' && !localStorage.root;
   if (!start) $('courses').hidden = $('more').hidden = true;
   $('options').hidden = !start;
-  $('hint').textContent = s === 'none' ? (localStorage.root ? t('openMoodleHint') : t('openCourseHint')) : start && !localStorage.folder ? t('newFolder') : ''; // the folder, only until one has been chosen
+  $('hint').textContent = s === 'none' ? (localStorage.root ? t('openMoodleHint') : t('openCourseHint')) : '';
   $('progress').hidden = start || s === 'none';
   tabTitle();
 }
@@ -156,14 +156,19 @@ const store = (mode, work) => new Promise((ok, no) => {
 });
 function setPlace(dir) {
   place = dir || null; $('place').hidden = !place;
+  if (place && document.body.dataset.state === 'folder') state('idle');
   if (place) $('place-name').textContent = $('place-name').title = place.name;
   if (document.body.dataset.state === 'idle') { const label = place ? t('export') : t('save'); $('go').setAttribute('aria-label', label); $('go-text').textContent = label; }
 }
 async function choosePlace() {
   const dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' });
-  await store('readwrite', s => s.put(dir, 'folder')).catch(console.error);
-  localStorage.folder = 1; setPlace(dir);
-  return dir;
+  const home = await homeFor(dir, chosen.size === 1 && `${root}/course/view.php?id=${[...chosen][0]}`);
+  if (!home) { if (!place) state('folder'); $('hint').textContent = t('courseFolder', dir.name); return null; }
+  $('hint').textContent = '';
+  if (await home.getFileHandle('export-data.json').catch(() => null)) return home; // the copy of this course: only for this time
+  await store('readwrite', s => s.put(home, 'folder')).catch(console.error);
+  setPlace(home);
+  return home;
 }
 // The folder of the last time, if it is still there and the user lets it be used; otherwise a new one
 async function findPlace() {
@@ -171,7 +176,9 @@ async function findPlace() {
   if (await place.requestPermission({ mode: 'readwrite' }) !== 'granted') return null;
   try { await place.keys().next(); return place; } catch { setPlace(null); throw new DOMException('', 'SecurityError'); } // moved or deleted: ask for another click
 }
-$('change').onclick = () => choosePlace().catch(() => {});
+$('change').onclick = () => choosePlace().catch(refused);
+// Closed without choosing. Perhaps the browser did not accept the folder, which it does not tell
+function refused() { $('hint').textContent = place ? '' : t('newFolder'); }
 const ready = store('readonly', s => s.get('folder')).then(setPlace).catch(() => {});
 
 const EVERYWHERE = ['http://*/*', 'https://*/*'];
@@ -190,12 +197,13 @@ async function start() {
   } catch (e) {
     // The permission prompt was open too long, so the browser wants another click
     if (e.name === 'SecurityError') state('folder');
-    else if (e.name !== 'AbortError') { state('fail'); $('now').textContent = e.message; }
+    else if (e.name === 'AbortError') refused();
+    else { state('fail'); $('now').textContent = e.message; }
     return;
   }
   localStorage.root = root;
   state('run');
-  const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0 };
+  const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
   const ui = {
     title: text => title(jobs.length > 1 ? `${results.length + 1}/${jobs.length} · ${text}` : text),
     log(m) { $('now').textContent = m; },
@@ -205,6 +213,7 @@ async function start() {
     },
     stats(s) {
       $('n-pages').textContent = total.pages + s.pages; $('n-files').textContent = total.files + s.files; $('n-bytes').textContent = ((total.bytes + s.bytes) / 1048576).toFixed(1);
+      $('n-kept').textContent = t('kept', total.reused + s.reused); $('kept').hidden = !(total.reused + s.reused);
       const n = s.pages + s.files; // the total is discovered along the way, so the ring only moves forward
       const part = n > 1 ? 90 * n / (n + s.left) * Math.min(1, n / 10) : 2;
       best = Math.max(best, (100 * results.length + part) / jobs.length); ring(best); tabTitle();
