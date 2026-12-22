@@ -93,6 +93,7 @@ test('the folder is remembered, and asked for again once it is gone', async () =
   });
   const asked = () => app.evaluate(() => +localStorage.asked);
   if (await app.locator('#place').isVisible()) await app.click('#change'); else { await app.click('#go'); await state(app, 'done'); }
+  await app.waitForFunction(() => document.getElementById('place-name').textContent === 'Mis cursos');
   assert.equal(await asked(), 1);
   await app.reload(); await app.waitForSelector('#place:not([hidden])');
   assert.equal(await app.innerText('#place-name'), 'Mis cursos');
@@ -175,7 +176,7 @@ test('exports the course, and the copy works offline', async () => {
     await toggle.click(); assert.ok(!await content.isVisible(), 'section did not collapse');
     await toggle.click(); assert.ok(await content.isVisible(), 'section did not expand');
     await page.locator('#mo-lens').click(); // search
-    await page.keyboard.type('GUIA');
+    await page.keyboard.type('GUIA'); await page.waitForSelector('#mo-search a');
     assert.deepEqual(await page.$$eval('#mo-search a', a => a.map(x => decodeURIComponent(x.href).split('/').pop()).slice(0, 1)), ['Guía.pdf']);
     await page.fill('#mo-search input', 'gradiente'); // only inside the PDF, on its second page
     assert.match(await page.locator('#mo-search a').first().getAttribute('href'), /Gu%C3%ADa\.pdf#page=2$/);

@@ -152,8 +152,8 @@ function setPlace(dir) {
 }
 async function choosePlace() {
   const dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' });
-  localStorage.folder = 1; setPlace(dir);
   await store('readwrite', s => s.put(dir, 'folder')).catch(console.error);
+  localStorage.folder = 1; setPlace(dir);
   return dir;
 }
 // The folder of the last time, if it is still there and the user lets it be used; otherwise a new one
