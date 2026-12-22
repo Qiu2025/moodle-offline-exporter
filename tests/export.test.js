@@ -175,6 +175,7 @@ test('exports the course, and the copy works offline', async () => {
     const words = await page.innerText('#region-main');
     assert.ok(/Perfil/.test(words) && /Tarea del profesor/.test(words), 'content lost while cleaning');
     assert.ok(!/Responder|Mensajes|Destacar/.test(words), 'controls that do nothing were left');
+    assert.equal(await page.locator('.columnleft, .blocks-pre').count(), 0, 'an empty column was left');
     assert.equal(await page.getByRole('link', { name: 'Perfil' }).count(), 0, 'a link to a person that cannot open');
     const dark = () => page.evaluate(() => document.documentElement.classList.contains('mo-dark'));
     assert.equal(await dark(), false);
