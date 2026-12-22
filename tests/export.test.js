@@ -263,6 +263,7 @@ test('recovers by itself from errors, silent connections and an overloaded serve
   assert.match(await app.title(), /^⚠ /);
   await app.click('#go'); await state(app, 'done');
   assert.match(await app.title(), /^✓ /);
+  for (const box of await app.$$eval('#progress svg', all => all.map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
   const files = await save(app, path.join(tmp, 'recovered'));
   const dir = path.join(tmp, 'recovered', 'Curso de prueba');
   assert.ok(files.includes('pages/page-1.html'));
@@ -282,6 +283,21 @@ test('stops when the disk is full instead of failing file by file', async () => 
   });
   await app.click('#go'); await state(app, 'fail');
   assert.match(await app.innerText('#now'), /disk|disco|磁盘/);
+  await app.close();
+});
+
+test('stopping while the pages are written still finishes them', async () => {
+  const app = await openApp(); await clear(app);
+  site.trouble = { '/theme/image.php/bg': ['hold', 'hold', 'hold'] };
+  await app.click('#go');
+  await app.waitForFunction(() => /^Writing/.test(document.getElementById('now').textContent));
+  await app.click('#go'); await state(app, 'fail');
+  site.trouble = {};
+  const files = await save(app, path.join(tmp, 'hurried')), dir = path.join(tmp, 'hurried', 'Curso de prueba');
+  assert.ok(files.includes('pages/page-1.html') && files.includes('pages/quiz-6.html'), `got ${files}`);
+  assert.match(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), /href="pages\/page-1\.html"/);
+  const css = files.filter(f => /^assets\/all.*\.css$/.test(f)); assert.ok(css.length);
+  for (const f of css) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /\.collapse:not/);
   await app.close();
 });
 
