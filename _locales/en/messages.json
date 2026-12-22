@@ -35,8 +35,8 @@
   "failed": {
     "message": "Not saved"
   },
-  "external": {
-    "message": "Links that need internet"
+  "leftOut": {
+    "message": "Not included"
   },
   "stopped": {
     "message": "Stopped"
@@ -45,13 +45,7 @@
     "message": "No permission to open it"
   },
   "mayStart": {
-    "message": "Not opened: it may start a timer or record an attempt"
-  },
-  "outside": {
-    "message": "It leads outside the course"
-  },
-  "otherCourse": {
-    "message": "It belongs to another course"
+    "message": "Turned off in the options"
   },
   "tabClosed": {
     "message": "A working tab was closed"
@@ -60,7 +54,7 @@
     "message": "The page could not be read"
   },
   "tooLarge": {
-    "message": "Larger than the limit ($1 MB)"
+    "message": "$1 MB, over the limit"
   },
   "incomplete": {
     "message": "The download was incomplete"
@@ -80,11 +74,8 @@
   "copyDisabled": {
     "message": "This does not work in the offline copy"
   },
-  "sendsData": {
-    "message": "Not opened: it would log you in to another site"
-  },
   "unknownType": {
-    "message": "Not opened: unknown type of activity"
+    "message": "Unknown type of activity"
   },
   "about": {
     "message": "What saving a course leaves behind"
@@ -159,7 +150,7 @@
     "message": "p. $1"
   },
   "notPublic": {
-    "message": "It could not be downloaded: it is not a file, or it is not public"
+    "message": "Not a file, or not public"
   },
   "theme": {
     "message": "Light or dark"
@@ -236,9 +227,6 @@
   "nothingNew": {
     "message": "Nothing new since $1"
   },
-  "mayChange": {
-    "message": "Not opened: it could create or change something in Moodle"
-  },
   "blocked": {
     "message": "Blocked by the antivirus or the browser"
   },
@@ -289,6 +277,9 @@
   },
   "openCopy": {
     "message": "Open"
+  },
+  "openAll": {
+    "message": "Open my courses"
   },
   "copyAsk": {
     "message": "The browser asks again whether this folder may be read"
@@ -406,5 +397,8 @@
   },
   "openEach": {
     "message": "Open index.html in the folder of each course"
+  },
+  "outside": {
+    "message": "It leads outside the course"
   }
 }

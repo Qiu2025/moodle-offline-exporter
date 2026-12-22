@@ -333,9 +333,9 @@ test('exports the course, and the copy works offline', async () => {
   assert.match(report, /falta\.pdfIt is no longer there/);
   assert.equal(await opens(app), 'My courses / Curso de prueba'); assert.match(report, /^4 items are missing\n\d+ pages\n2 files/);
   assert.equal(await app.innerText('#go'), 'Open'); assert.equal(await app.evaluate(() => document.activeElement.id), 'head');
-  const [missing, online] = await app.locator('#results > details').all();
-  assert.ok(await missing.locator('li').first().isVisible(), 'does not show what is missing'); assert.ok(!await online.locator('li').first().isVisible(), 'the rest is not folded');
-  await online.locator('summary').click(); assert.ok(await online.locator('li').first().isVisible());
+  const [missing, left] = await app.locator('#results > details').all();
+  assert.ok(await missing.locator('li').first().isVisible(), 'does not show what is missing'); assert.ok(!await left.locator('li').first().isVisible(), 'the rest is not folded');
+  await left.locator('summary').click(); assert.ok(await left.locator('li').first().isVisible());
   const files = await save(app, out);
   await app.close();
   const dir = path.join(out, 'Curso de prueba');
@@ -350,7 +350,9 @@ test('exports the course, and the copy works offline', async () => {
   for (const f of files.filter(f => /\.(html|css|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /SECRET1|TOKEN1|javascript:window\.hacked=1">abrir/, `secret or script in ${f}`);
 
   assert.ok(!files.includes('report.html'));
-  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'lti/launch.php?id=77', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} is not said to be missing`);
+  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'someplugin/view.php?id=8', 'lti/launch.php?id=77']) assert.ok(report.includes(item), `${item} is not said to be missing`);
+  const pages = files.filter(f => f.endsWith('.html')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join();
+  for (const link of ['lti/view.php?id=7', 'https://example.org/lectura']) { assert.ok(!report.includes(link), `${link} is said to be missing`); assert.ok(pages.includes(link), `${link} is not in the copy`); }
 
   assert.ok(!/view\.php\?id=51|libro\.png/.test(report), 'reported a page of the site or an image that can be read');
   assert.ok(!site.hits.includes('/mod/page/view.php?id=50'), 'opened a page from the menu of the site');
@@ -529,7 +531,7 @@ test('stops when the disk is full instead of failing file by file', async () => 
     FileSystemFileHandle.prototype.createWritable = function () { if (left-- > 0) return real.call(this); throw new DOMException('x', 'QuotaExceededError'); };
   });
   await begin(app); await state(app, 'fail');
-  assert.match(await app.innerText('#now'), /disk|disco|磁盘/); assert.equal(await app.innerText('#go'), 'Try again');
+  assert.match(await app.innerText('#now'), /disk/); assert.equal(await app.innerText('#go'), 'Try again');
   await app.close();
 });
 
@@ -717,7 +719,7 @@ test('makes a folder of its own among other things, and refuses the copy of anot
 test('is not led to an activity that must stay closed, and says why', async () => {
   const app = await openApp({ query: { root: site.root, course: '20', name: 'x' } }); await clear(app); site.hits.length = 0;
   await begin(app); await state(app, 'fail');
-  assert.match(await app.innerText('#now'), /log you in to another site/);
+  assert.match(await app.innerText('#now'), /leads outside the course/);
   assert.ok(!site.hits.some(h => h.startsWith('/mod/')), `opened ${site.hits}`);
   await app.waitForFunction(async () => !(await chrome.declarativeNetRequest.getSessionRules()).length, null, { timeout: 5000 }); // also those of an export cut short
   await app.close();
@@ -918,7 +920,7 @@ test('when every course fails each says why, and the ones to try again are shown
   const list = [['7', 'Curso de prueba'], ['9', 'Curso cerrado'], ['20', 'Herramienta']];
   const app = await openApp({ query: { root: site.root, course: '7', name: 'Curso de prueba', pick: '9,20', list } }); await clear(app);
   await begin(app); await state(app, 'fail');
-  assert.equal(await app.locator('#results > .row').count(), 2); assert.match(await outcome(app), /^2 courses are incomplete\n[^]*no longer/);
+  assert.equal(await app.locator('#results > .row').count(), 2); assert.match(await outcome(app), /^2 courses are incomplete\n[^]*no longer[^]*outside the course/);
   await app.close();
   const one = await openApp({ query: { root: site.root, course: '7', name: 'Curso de prueba', pick: '9', list } });
   assert.ok(await one.locator('#list input').nth(1).isChecked() && await one.locator('#list').isVisible(), 'shows the name of another course');

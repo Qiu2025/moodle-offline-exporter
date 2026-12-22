@@ -35,8 +35,8 @@
   "failed": {
     "message": "Sin guardar"
   },
-  "external": {
-    "message": "Enlaces que necesitan internet"
+  "leftOut": {
+    "message": "No incluido"
   },
   "stopped": {
     "message": "Detenido"
@@ -45,13 +45,7 @@
     "message": "Sin permiso para abrirlo"
   },
   "mayStart": {
-    "message": "No se ha abierto: puede iniciar un temporizador o registrar un intento"
-  },
-  "outside": {
-    "message": "Lleva fuera del curso"
-  },
-  "otherCourse": {
-    "message": "Pertenece a otro curso"
+    "message": "Desactivado en las opciones"
   },
   "tabClosed": {
     "message": "Se ha cerrado una pestaña de trabajo"
@@ -60,7 +54,7 @@
     "message": "No se ha podido leer la página"
   },
   "tooLarge": {
-    "message": "Supera el límite ($1 MB)"
+    "message": "$1 MB, supera el límite"
   },
   "incomplete": {
     "message": "La descarga ha quedado incompleta"
@@ -80,11 +74,8 @@
   "copyDisabled": {
     "message": "Esto no funciona en la copia sin conexión"
   },
-  "sendsData": {
-    "message": "No se ha abierto: iniciaría sesión con tu cuenta en otro sitio"
-  },
   "unknownType": {
-    "message": "No se ha abierto: tipo de actividad desconocido"
+    "message": "Tipo de actividad desconocido"
   },
   "about": {
     "message": "Qué rastro deja guardar un curso"
@@ -159,7 +150,7 @@
     "message": "pág. $1"
   },
   "notPublic": {
-    "message": "No se pudo descargar: no es un archivo o no es público"
+    "message": "No es un archivo o no es público"
   },
   "theme": {
     "message": "Claro u oscuro"
@@ -236,9 +227,6 @@
   "nothingNew": {
     "message": "Sin novedades desde el $1"
   },
-  "mayChange": {
-    "message": "No se ha abierto: podría crear o cambiar algo en Moodle"
-  },
   "blocked": {
     "message": "Bloqueado por el antivirus o el navegador"
   },
@@ -289,6 +277,9 @@
   },
   "openCopy": {
     "message": "Abrir"
+  },
+  "openAll": {
+    "message": "Abrir mis cursos"
   },
   "copyAsk": {
     "message": "El navegador vuelve a preguntar si se puede leer esta carpeta"
@@ -406,5 +397,8 @@
   },
   "openEach": {
     "message": "Abre index.html en la carpeta de cada curso"
+  },
+  "outside": {
+    "message": "Lleva fuera del curso"
   }
 }
