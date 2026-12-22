@@ -51,7 +51,8 @@ export class Exporter {
     this.later = [];             // failed once: tried again when everything else is done
     this.assets = new Map();     // url -> Promise<path|null>
     this.silent = new Set();     // other sites that do not answer
-    this.sheets = [];            // stylesheets being finished
+    this.sheets = [];            // stylesheets being finished: { run, done }
+    this.hurry = false;          // stopped while the pages were written: take nothing more from the network
     this.taken = new Set();      // paths in use, lower case because Windows and macOS ignore case
     this.dirs = new Map();
     this.actDirs = new Map();    // cmid -> folder
@@ -474,6 +475,7 @@ export class Exporter {
   // ---------- Styles, icons, images ----------
   asset(url, quiet) {   // quiet: decoration from CSS, which costs no content when missing; several are 404 in Moodle itself
     url = noHash(url);
+    if (this.hurry) return Promise.resolve(this.assets.get(url)).catch(() => null);
     if (!this.assets.has(url)) {
       this.assets.set(url, this.fetchAsset(url).catch(e => {
         if (e instanceof StopError || e instanceof DiskError) throw e;
@@ -498,8 +500,10 @@ export class Exporter {
     const ext = EXT[type]; if (ext && !(ext === '.jpg' && /\.jpe?g$/i.test(name)) && !name.toLowerCase().endsWith(ext)) name += ext;
     const path = this.unique('assets/' + name);
     // A stylesheet is finished later: two that import each other would wait for one another for good
-    if (type === 'text/css') this.sheets.push(this.css(new TextDecoder().decode(buf), url, path).then(text => this.write(path, text)).catch(e => { if (e instanceof StopError || e instanceof DiskError) throw e; this.report.failed.push([t('asset'), url, e.message]); }));
-    else await this.write(path, buf);
+    if (type === 'text/css') {
+      const run = () => this.css(new TextDecoder().decode(buf), url, path).then(text => this.write(path, text)).catch(e => { if (e instanceof StopError || e instanceof DiskError) throw e; this.report.failed.push([t('asset'), url, e.message]); });
+      const sheet = { run, done: run() }; sheet.done.catch(() => {}); this.sheets.push(sheet);
+    } else await this.write(path, buf);
     return path;
   }
   // Fonts go inside the CSS: Firefox does not let a file:// page read a font from a parent folder
@@ -516,6 +520,7 @@ export class Exporter {
     if (this.rules.isAsset(u) && /\/font\.php\/|\.(woff2?|ttf|otf|eot)(\?|#|$)/i.test(u)) {
       if (/\.(eot|svg)(\?|#|$)/i.test(u)) return 'data:,';
       this.fonts ??= new Map(); const k = noHash(u);
+      if (this.hurry) return (this.fonts.get(k) || Promise.resolve(u)).catch(() => u);
       if (!this.fonts.has(k)) this.fonts.set(k, this.net(async () => {
         const r = await this.get(k); const blob = new Blob([await this.bytes(r)], { type: r.headers.get('content-type') || '' });
         return new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
@@ -710,22 +715,16 @@ export class Exporter {
         await done;
       }
       this.taken.add('assets/offline.js'); this.taken.add('assets/theme.js'); this.taken.add('assets/search.js');
-      const pages = [...this.recs.values()].filter(r => r.html), write = limiter(6);
-      let written = 0; ui.writing(0);
-      try {
-        await Promise.all(pages.map(rec => write(async () => {
-          this.check();
-          try { await this.write(rec.path, await this.rewrite(rec.html, rec.url, rec.path)); }
-          catch (e) { // one page that cannot be written does not cost the others
-            if (e instanceof StopError || e instanceof DiskError) throw e;
-            this.check(); this.report.failed.push([rec.title, rec.key, e.message]);
-          }
-          rec.text = this.text(rec.html); rec.html = null;
-          ui.log(t('writing', rec.title)); ui.writing(++written / pages.length);
-        })));
-        if (this.seen) for (const r of pages) if (!this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
-        for (let i = 0; i < this.sheets.length; i++) await this.sheets[i]; // one can bring in others
-      } catch (e) { this.halt.abort(e); await Promise.allSettled(this.sheets); throw e; }
+      await chrome.tabs.remove(this.tabs).catch(() => {}); // everything has been read
+      const pages = [...this.recs.values()].filter(r => r.html);
+      try { await this.writePages(pages); }
+      catch (e) { // stopped: the pages are here, so finish them without what is still missing around them
+        if (!(e instanceof StopError)) throw e;
+        this.partial = this.hurry = true; this.stopped = false; ui.log(t('finishing'));
+        this.report.failed.push([t('asset'), '', t('notReached')]);
+        await this.writePages(pages);
+      }
+      if (this.seen) for (const r of pages) if (!this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
       await this.write('assets/search.js', `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
       await this.write('report.html', this.reportHtml());
       this.complete = !this.partial;
@@ -737,6 +736,23 @@ export class Exporter {
       await chrome.tabs.remove(this.tabs).catch(() => {});
       await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.tabs }).catch(() => {});
     }
+  }
+  async writePages(pages) {
+    const slot = limiter(6), jobs = pages.filter(r => r.html).map(rec => slot(async () => {
+      this.check();
+      try { await this.write(rec.path, await this.rewrite(rec.html, rec.url, rec.path)); }
+      catch (e) { // one page that cannot be written does not cost the others
+        if (e instanceof StopError || e instanceof DiskError) throw e;
+        this.check(); this.report.failed.push([rec.title, rec.key, e.message]);
+      }
+      rec.text = this.text(rec.html); rec.html = null;
+      this.ui.log(t('writing', rec.title)); this.ui.writing(pages.filter(r => !r.html).length / pages.length);
+    }));
+    this.ui.writing(0);
+    try {
+      await Promise.all(jobs);
+      for (const s of this.sheets) await (this.hurry ? s.done.catch(() => (s.done = s.run())) : s.done); // one can bring in others
+    } catch (e) { this.stopped = true; this.halt.abort(e); await Promise.allSettled([...jobs, ...this.sheets.map(s => s.done)]); throw e; }
   }
   reportHtml(inCopy = true) {
     const lang = chrome.i18n.getUILanguage(), site = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };

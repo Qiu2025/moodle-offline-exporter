@@ -71,12 +71,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #counts { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; color: var(--dim); }
 #counts li { display: flex; align-items: center; gap: 6px; }
 #counts b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+#counts svg, .report svg { width: 20px; height: 20px; flex: none; }
 #counts .file svg { color: var(--hot); }
 /* One tile lights up for each saved item */
 #tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 28px; }
 #tiles i { width: 10px; height: 10px; border-radius: 2px; background: var(--page); animation: pop .3s ease-out; }
 #tiles i.file { background: var(--hot); }
 @keyframes pop { from { transform: scale(0); } }
+/* At the end, the outcome comes before the tiles */
+:is([data-state=done], [data-state=fail]) #tiles { order: 1; }
 #now { width: 100%; min-height: 1.5em; margin: 24px 0 0; color: var(--dim); font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-state=done] #now, [data-state=fail] #now { white-space: normal; overflow-wrap: anywhere; font-size: 15px; color: var(--fg); }
 #results { width: 100%; margin: 16px 0 0; padding: 0; list-style: none; }
