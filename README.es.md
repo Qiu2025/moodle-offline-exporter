@@ -35,13 +35,13 @@ Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falte
 
 ### Opciones
 
-Todas están desactivadas por defecto, lo adecuado para la mayoría de los cursos. Se recuerda lo que elijas, salvo **Lecciones y SCORM**, que vuelve a estar desactivada cada vez.
+Todas están desactivadas por defecto, lo adecuado para la mayoría de los cursos. Se recuerda lo que elijas, salvo **Incluir actividades interactivas**, que vuelve a estar desactivada cada vez.
 
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
-| Archivos de otros sitios | Desactivada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
-| Lecciones y SCORM | Desactivada, se omiten | También las abre, tras una segunda confirmación. Más abajo se explican las consecuencias. |
-| Tamaño máximo por archivo | Sin límite | Omite los archivos que superen los MB que indiques. |
+| Incluir archivos externos | Desactivada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
+| Incluir actividades interactivas | Desactivada, se omiten | Abre también las lecciones y los paquetes SCORM, tras una segunda confirmación. Más abajo se explican las consecuencias. |
+| Omitir archivos de más de | Sin límite | Omite los archivos que superen los MB que indiques. |
 
 ## Qué obtienes
 
@@ -59,7 +59,7 @@ Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busc
 
 ## Qué no funciona sin conexión
 
-- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y el informe los enumera. **Archivos de otros sitios** guarda los que sean archivos públicos.
+- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y el informe los enumera. **Incluir archivos externos** guarda los que sean archivos públicos.
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
 - Todo lo que necesita el servidor, como publicar o entregar. Esos botones y los menús del sitio no aparecen en la copia.
 
