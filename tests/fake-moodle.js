@@ -66,6 +66,7 @@ export async function startMoodle() {
       { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
     switch (path) {
       case '/my/courses.php': return page('Mis cursos', '', 1);
+      case '/my/lento.php': return page('Mis cursos', `<img src="${site.other}/callado/x.png">`, 1); // never finishes loading
       case '/user/preferences.php': return page('Preferencias', '', 1);
       case '/course/view.php?id=8': return page('Otro & curso', '', 8);
       case '/grade/report/user/index.php?id=8': return page('Notas', '', 8);

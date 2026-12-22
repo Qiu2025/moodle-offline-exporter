@@ -45,26 +45,29 @@ $('theme').onclick = () => {
   document.documentElement.dataset.theme = localStorage.theme = dark ? 'light' : 'dark';
 };
 
-if (root && list.length) { localStorage.root = root; state('idle'); if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; } }
-else { title(t('openCourse')); state('none'); findMoodle(); }
-
 // Opened outside Moodle: go on by itself as soon as a tab shows one that the extension has access to
 async function findMoodle() {
-  let looking = false, called = false; // called: the user opened Moodle from here, so bring them back
-  const look = async () => {
-    if (looking) return;
-    looking = true;
-    try {
-      const known = (await chrome.permissions.getAll()).origins.filter(o => !/^(\*|https?):\/\/\*\//.test(o));
-      const tabs = known.length ? await chrome.tabs.query({ url: known, status: 'complete' }) : [];
-      for (const tab of tabs.sort((a, b) => b.lastAccessed - a.lastAccessed)) {
-        const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: detect }).catch(() => []);
-        if (r?.result?.root) { if (called) chrome.tabs.update((await chrome.tabs.getCurrent()).id, { active: true }); location.replace('app.html?' + new URLSearchParams(r.result)); return true; }
-      }
-    } finally { looking = false; }
+  let gone = false, called = false; // called: the user opened Moodle from here, so bring them back
+  const tried = new Map(); // tab -> its address and when to look at it again
+  const inspect = async tab => {
+    const last = tried.get(tab.id);
+    if (last && last.url === tab.url && last.until > Date.now()) return false;
+    tried.set(tab.id, { url: tab.url, until: Date.now() + 8000 }); // a tab that is frozen or in between pages may never answer
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', injectImmediately: true, func: detect }).catch(() => []);
+    if (gone || !r?.result?.root) return false;
+    gone = true;
+    if (called) { const me = await chrome.tabs.getCurrent(); chrome.tabs.update(me.id, { active: true }); chrome.windows.update(me.windowId, { focused: true }); }
+    location.replace('app.html?' + new URLSearchParams(r.result)); return true;
   };
-  chrome.tabs.onUpdated.addListener((id, change) => { if (change.status === 'complete') look(); });
-  addEventListener('focus', look);
+  // Every tab on its own, so that one that does not answer does not hold up the rest. True as soon as one shows Moodle
+  const look = async () => {
+    const known = (await chrome.permissions.getAll()).origins.filter(o => !/^(\*|https?):\/\/\*\//.test(o));
+    const tabs = known.length ? await chrome.tabs.query({ url: known, discarded: false }) : [];
+    return Promise.any(tabs.sort((a, b) => b.lastAccessed - a.lastAccessed).map(t => inspect(t).then(ok => ok || Promise.reject()))).catch(() => false);
+  };
+  chrome.tabs.onUpdated.addListener((id, change) => { if (change.status || change.url) { tried.delete(id); look(); } });
+  const soon = () => Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
+  addEventListener('focus', look); setInterval(look, 1500); // a login goes through several pages, and some never finish loading
   // Without access the browser does not tell which pages are open, so ask for it for this one address
   $('address').value = (localStorage.root || '').replace(/^https:\/\//, '');
   $('address').oninput = () => $('address').setCustomValidity('');
@@ -73,12 +76,14 @@ async function findMoodle() {
     try { u = new URL(/^https?:\/\//i.test(typed) ? typed : 'https://' + typed); } catch { /* shown below */ }
     if (!u || !/\.|^localhost$/.test(u.hostname)) { $('address').setCustomValidity(t('badAddress')); $('address').reportValidity(); return; }
     if (!await chrome.permissions.request({ origins: [`${u.protocol}//${u.hostname}/*`] })) return;
-    called = true; if (await look()) return;
+    called = true; tried.clear(); if (await soon()) return;
     $('hint').textContent = t('openMoodleHint');
     chrome.tabs.create({ url: u.href === localStorage.root + '/' || u.href === localStorage.root ? localStorage.root + '/my/' : u.href });
   };
   $('connect').onsubmit = e => { e.preventDefault(); openMoodle(); };
-  look();
+  // Shown only if there is no Moodle to go on with, so that it does not flash by
+  if (await soon()) return;
+  title(t('openCourse')); state('none');
 }
 
 // The user is probably somewhere else: tell them when they are needed, and when it is over
@@ -287,4 +292,12 @@ async function start() {
   removeEventListener('beforeunload', leave); release?.(); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
   // Access to every site is only for this export; access to Moodle stays, for the next course
   if (await chrome.permissions.contains({ origins: EVERYWHERE })) await chrome.permissions.remove({ origins: EVERYWHERE }).catch(console.error);
+}
+
+// Nothing is shown until the last folder is known, so that the page does not change under the user's eyes
+await Promise.race([ready, new Promise(r => setTimeout(r, 1000))]);
+if (!root || !list.length) findMoodle();
+else {
+  localStorage.root = root; state('idle'); setPlace(place);
+  if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; }
 }

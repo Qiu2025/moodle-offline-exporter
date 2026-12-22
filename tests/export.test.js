@@ -92,6 +92,22 @@ test('opens Moodle from its address, waits for the login, and comes back', async
   await tab.close(); await app.close();
 });
 
+test('comes back from a page that never finishes loading, past a tab that does not answer, without a flash', async () => {
+  const stuck = await browser.newPage(); await stuck.goto(site.root + '/login/index.php');
+  await stuck.evaluate(() => { window.M = { cfg: { get wwwroot() { for (;;); } } }; }); // like a frozen tab
+  const app = await openApp({ query: { error: 'not-moodle' } }); await state(app, 'none');
+  const tab = await browser.newPage(); await tab.goto(site.root + '/my/lento.php', { waitUntil: 'commit' });
+  await state(app, 'idle');
+  assert.equal(await app.locator('#list label').count(), 3);
+  await app.close();
+
+  const again = await browser.newPage(); // with Moodle already open, the first screen is never shown
+  await again.addInitScript(() => { window.seen = []; new MutationObserver(() => { const s = document.body?.dataset.state; if (s) sessionStorage.seen = (sessionStorage.seen || '') + s + ' '; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-state'] }); });
+  await again.goto(`chrome-extension://${id}/app.html?error=not-moodle`); await state(again, 'idle');
+  assert.ok(!/none/.test(await again.evaluate(() => sessionStorage.seen)), 'the first screen flashed by');
+  await again.close(); await tab.close(); await stuck.close({ runBeforeUnload: false });
+});
+
 test('the first export explains its traces and starts only once they are accepted', async () => {
   const app = await openApp({ informed: false });
   await app.click('#go');
