@@ -393,7 +393,7 @@
     "message": "Download"
   },
   "phase2": {
-    "message": "Prepare the copy"
+    "message": "Make it work offline"
   },
   "done": {
     "message": "Done"

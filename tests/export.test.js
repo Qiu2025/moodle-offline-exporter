@@ -888,7 +888,15 @@ test('what was saved long ago is not new after an export that was stopped', asyn
 test('stopping while documents are read keeps the copy', async () => {
   const app = await openApp(); await clear(app);
   await app.evaluate(() => { const get = File.prototype.arrayBuffer; File.prototype.arrayBuffer = function () { return /\.pdf$/.test(this.name) ? new Promise(() => {}) : get.call(this); }; });
-  await begin(app); await second(app);
+  await folder(app);
+  await app.evaluate(() => { // how full the bar of each stage is, at every change
+    const steps = [...document.querySelectorAll('#steps li')]; window.bars = [];
+    new MutationObserver(() => bars.push([...steps.map(li => parseFloat(li.style.getPropertyValue('--p'))), steps.findIndex(li => li.ariaCurrent)])).observe(document.getElementById('steps'), { subtree: true, attributes: true, attributeFilter: ['style'] });
+  });
+  await app.click('#go'); await second(app);
+  const bars = await app.evaluate(() => bars);
+  assert.ok(bars.some(([first, last, at]) => at === 0 && first > 0 && first <= 100 && last === 0), `the first stage does not fill its bar alone: ${JSON.stringify(bars)}`);
+  assert.ok(bars.filter(b => b[2] === 1).every(([first]) => first === 100), `the second starts before the first is full: ${JSON.stringify(bars)}`);
   await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail');
   await app.reload(); // reads files again
   const files = await save(app, path.join(tmp, 'reading'));
