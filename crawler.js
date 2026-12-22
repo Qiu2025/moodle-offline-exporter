@@ -322,7 +322,8 @@ export class Exporter {
         else if (snap.status >= 400) { err = new Error('HTTP ' + snap.status); if (snap.status < 500 && snap.status !== 429) throw Object.assign(err, { fatal: true }); }
       } catch (e) {
         if (e.fatal || e instanceof StopError) throw e; err = e;
-        const why = this.rules.whyBlocked((await chrome.tabs.get(tab).catch(() => null))?.url || '', this.interactive); // led somewhere that is not opened
+        const at = await chrome.tabs.get(tab).catch(() => null); // still on its way: the address is that of the page before
+        const why = !at?.pendingUrl && this.rules.whyBlocked(at?.url || '', this.interactive); // led somewhere that is not opened
         if (why) throw new SkipError(t(why));
       }
       if (!err) break;
