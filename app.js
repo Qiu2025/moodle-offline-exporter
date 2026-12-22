@@ -224,7 +224,7 @@ function showPast() {
   const all = past(), busy = /^(run|login|offline)$/.test(document.body.dataset.state);
   $('entries').replaceChildren(...all.map(e => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), bad = e.partial ? t('unfinished') : e.failed ? `${t('failed')}: ${e.failed}` : '';
-    n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang);
+    n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
     const icon = glyph(bad ? 'i-alert' : 'i-done'); icon.classList.toggle('bad', !!bad);
     b.append(icon, n, bad && make('span', 'sr', bad), when); b.disabled = busy; b.title = lines(bad, !busy && t('exportAgain'));
     b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name }));

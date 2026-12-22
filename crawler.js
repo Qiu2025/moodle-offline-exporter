@@ -739,7 +739,7 @@ export class Exporter {
     if (whole) {
       const theme = doc.createElement('script'); theme.src = relPath(from, 'assets/theme.js'); csp.after(theme);
       const note = doc.createElement('p'); note.id = 'mo-note';
-      note.textContent = t('copyNote', new Date().toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: 'long' }));
+      note.textContent = t('copyNote', new Date().toLocaleDateString(t('lang'), { dateStyle: 'long' }));
       (doc.querySelector('#region-main') || doc.body).append(note);
     }
     const s = doc.createElement('script'); s.src = relPath(from, 'assets/offline.js'); s.setAttribute('data-search', relPath(from, this.index)); doc.body.append(s);
@@ -781,7 +781,7 @@ export class Exporter {
   searchPage() {
     const rows = this.texts().map(([title, path, section, text]) => `<article><h2><a href="${esc(relPath(this.index, path))}">${esc(title)}</a></h2><small>${esc(section)}</small>\n${text.split('\f').map(p => `<p>${esc(p)}</p>`).join('\n')}</article>`);
     return `<!DOCTYPE html>
-<html lang="${chrome.i18n.getUILanguage()}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><meta name="color-scheme" content="light dark"><title>${esc(this.title)}</title></head>
+<html lang="${t('lang')}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><meta name="color-scheme" content="light dark"><title>${esc(this.title)}</title></head>
 <body id="mo-texts"><h1>${esc(this.title)}</h1>
 ${rows.join('\n')}
 <script src="offline.js"></script></body></html>`;
@@ -957,10 +957,10 @@ export async function writeLibrary(dir) {
   }
   if (rows.length < 2) return { page: null, courses };
   try { if (!(await (await (await dir.getFileHandle(LIBRARY)).getFile()).text()).includes(MARK)) return { page: null, courses }; } catch { /* does not exist yet */ }
-  const lang = chrome.i18n.getUILanguage();
+  const lang = t('lang');
   rows.sort((a, b) => a[0].localeCompare(b[0], lang));
   const page = `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}li a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
-${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul>
+${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang, { dateStyle: 'medium' }))}</time></a></li>`).join('')}</ul>
 <script>window.moCourses = ${JSON.stringify(rows.map(([title, folder, , search]) => [folder, title, search])).replace(/</g, '\\u003c')};
 ${await viewerScript(t('copySearchAll'))}</script></html>`;
   let h;

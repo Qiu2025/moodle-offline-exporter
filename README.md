@@ -62,7 +62,7 @@ Every saved page has a search box: click the magnifying glass or press `/`. It l
 
 ## What does not work offline
 
-- Content on other sites, such as YouTube or Teams. The links stay on the pages, and are listed at the end of the export. **Files from other sites** saves those that are public files.
+- Content on other sites, such as YouTube or Teams. The links stay on the pages. **Files from other sites** saves those that are public files.
 - H5P activities, which are saved as a picture of their first screen.
 - Anything that needs the server, such as posting or submitting. Those buttons and the menus of the site are left out of the copy.
 
@@ -97,7 +97,7 @@ External tools and activity types the extension does not know are never opened. 
 
 ## Compatibility
 
-Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Classic. Other versions and themes may need adjustments. The interface is in English or Spanish, following the browser.
+Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Classic. Other versions and themes may need adjustments. The interface is in English.
 
 ## Code
 
@@ -114,5 +114,5 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Cla
 | `offline.js` `theme-copy.js` | Sections, menus, search and colours in the offline copy |
 | `texts.js` | Reads the text inside documents for the search |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), which reads PDFs |
-| `i18n.js` `_locales/` | Translations |
+| `i18n.js` `_locales/` | The texts of the interface |
 | `tests/` | Automated tests, not needed to use the extension |

@@ -1,4 +1,7 @@
 {
+  "lang": {
+    "message": "en"
+  },
   "appName": {
     "message": "Moodle Offline Exporter"
   },
