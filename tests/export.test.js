@@ -366,6 +366,17 @@ test('recovers by itself from errors, silent connections and an overloaded serve
   await app.close();
 });
 
+test('a slow page is not taken for the blocked one its tab showed before', async () => {
+  const app = await openApp(); await clear(app);
+  const other = ['/mod/choicegroup/view.php?id=13', '/mod/assign/view.php?id=14', '/mod/page/view.php?id=9']; // these keep the other tabs busy
+  site.trouble = { ...Object.fromEntries(other.map(p => [p, ['hold']])), '/mod/url/view.php?id=11&forceview=1': [undefined, undefined, 'hold'] }; // read twice, then opened after the page that leads to a lesson
+  await app.click('#go'); await state(app, 'done');
+  assert.ok(Object.values(site.trouble).every(l => !l.length), 'a problem never came up');
+  const report = await outcome(app), files = await save(app, path.join(tmp, 'slow'));
+  for (const f of ['url-11', 'page-9', 'assign-14', 'choicegroup-13']) assert.ok(files.includes(`pages/${f}.html`), `${f} is missing: ${report}`);
+  await app.close();
+});
+
 test('stops when the disk is full instead of failing file by file', async () => {
   const app = await openApp(); await clear(app);
   await app.evaluate(() => {
