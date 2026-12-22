@@ -23,6 +23,8 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 
 Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo: la extensión lo abre y sigue sola cuando hayas iniciado sesión.
 
+El reloj de abajo a la derecha muestra qué has exportado y cuándo. Pulsa una entrada para exportar ese curso de nuevo.
+
 Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Elegir más cursos** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera y permite buscar en todos a la vez. Si un curso falla, los demás continúan; para volver a intentarlo, recarga la página.
 
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
@@ -85,7 +87,7 @@ Las herramientas externas y los tipos de actividad que la extensión no conoce n
 ## Privacidad
 
 - La extensión usa la sesión que ya tienes abierta en el navegador. No lee tu contraseña, y no tiene servidor propio ni rastreo.
-- En este ordenador solo recuerda tus opciones, la última carpeta y la dirección de tu Moodle.
+- En este ordenador solo recuerda tus opciones, la última carpeta, la dirección de tu Moodle y un historial de tus exportaciones: curso, fecha, carpeta y cantidades. **Borrar historial** lo elimina, y las copias se conservan.
 - Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios.
 - Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle.
 - La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la compartas.

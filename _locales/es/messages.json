@@ -292,5 +292,29 @@
   },
   "badAddress": {
     "message": "Escribe la dirección de tu Moodle, por ejemplo moodle.example.com"
+  },
+  "history": {
+    "message": "Historial"
+  },
+  "noHistory": {
+    "message": "Aún no has exportado nada."
+  },
+  "forget": {
+    "message": "Borrar historial"
+  },
+  "close": {
+    "message": "Cerrar"
+  },
+  "pastCounts": {
+    "message": "$1 páginas, $2 archivos, $3 MB descargados"
+  },
+  "unfinished": {
+    "message": "Incompleta"
+  },
+  "exportAgain": {
+    "message": "Exportar de nuevo"
+  },
+  "lastSaved": {
+    "message": "Guardado por última vez"
   }
 }

@@ -88,12 +88,46 @@ async function tell(text) {
   n.onclick = () => { chrome.tabs.update(me.id, { active: true }); chrome.windows.update(me.windowId, { focused: true }); n.close(); };
 }
 
+// What was exported from this browser, the latest first. It stays here, and can be cleared
+function past() { try { return JSON.parse(localStorage.history) || []; } catch { return []; } }
+function day(date) { return new Date(date).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'short', year: new Date(date).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
+function remember(results, courses) {
+  const all = past(), date = new Date().toISOString();
+  for (const r of results) if (r.ex) {
+    const { pages, files, bytes, reused } = r.ex.count;
+    all.push({ root, id: r.id, name: r.label, date, folder: place?.name || r.folder, pages, files, reused, mb: +(bytes / 1048576).toFixed(1), fresh: r.fresh, failed: r.failed, partial: r.partial });
+  }
+  // Those that were in the folder from before there was a history
+  for (const c of courses) if (!all.some(e => e.root === c.root && e.id === c.id)) all.push(c);
+  localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100));
+}
+function showPast() {
+  const all = past(), busy = /^(run|login|offline)$/.test(document.body.dataset.state);
+  $('no-history').hidden = all.length; $('forget').hidden = !all.length;
+  $('entries').replaceChildren(...all.map(e => {
+    const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), what = document.createElement('small');
+    n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang);
+    what.textContent = [e.folder, e.files !== undefined && t('pastCounts', e.pages, e.files, e.mb), e.fresh && `${t('fresh')}: ${e.fresh}`].filter(Boolean).join(' · ');
+    if (e.partial || e.failed) { const s = document.createElement('span'); s.className = 'bad'; s.textContent = ` · ${e.partial ? t('unfinished') : `${t('failed')}: ${e.failed}`}`; what.append(s); }
+    b.append(n, when, what); b.disabled = busy; b.title = busy ? '' : t('exportAgain');
+    b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name, list: JSON.stringify(e.root === root ? list : []) }));
+    li.append(b); return li;
+  }));
+  $('history').showModal();
+}
+$('past').onclick = showPast;
+$('forget').onclick = () => { localStorage.removeItem('history'); $('history').close(); };
+
 // The list to choose several courses from
 function showCourses() {
+  const all = past();
   const boxes = list.map(([id, label]) => {
     const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
     i.type = 'checkbox'; i.checked = chosen.has(id); i.onchange = () => { if (i.checked) chosen.add(id); else chosen.delete(id); refresh(); };
-    s.textContent = label; l.append(i, s); $('list').append(l); return i;
+    s.textContent = label; l.append(i, s); $('list').append(l);
+    const last = all.find(e => e.root === root && e.id === id && !e.partial);
+    if (last) { const d = document.createElement('time'); d.textContent = '✓ ' + day(last.date); d.title = t('lastSaved'); l.append(d); }
+    return i;
   });
   const refresh = () => {
     $('picked').textContent = t('picked', chosen.size, list.length);
@@ -248,7 +282,8 @@ async function start() {
     catch (e) { console.error(e); halted = e instanceof StopError || e instanceof DiskError; results.push({ id, label, error: e.message }); }
     for (const k in total) total[k] += ex.count[k];
   }
-  finish(results, await writeLibrary(dir).catch(console.error));
+  const kept = await writeLibrary(dir).catch(console.error);
+  remember(results, kept?.courses || []); finish(results, kept?.page);
   removeEventListener('beforeunload', leave); release?.(); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
   // Access to every site is only for this export; access to Moodle stays, for the next course
   if (await chrome.permissions.contains({ origins: EVERYWHERE })) await chrome.permissions.remove({ origins: EVERYWHERE }).catch(console.error);

@@ -114,6 +114,19 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #corner button:hover { background: var(--line); color: var(--fg); }
 
 dialog { max-width: 420px; padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--fg); }
+#history { width: 480px; max-width: calc(100vw - 48px); }
+#entries { gap: 0; max-height: 50vh; overflow: auto; scrollbar-width: thin; }
+#entries li { display: block; }
+#entries li + li { border-top: 1px solid var(--line); }
+#entries button { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; width: 100%; height: auto; padding: 12px; border: 0; border-radius: 8px; text-align: left; }
+#entries button:hover:enabled { background: color-mix(in srgb, var(--hot) 8%, transparent); }
+#entries button:disabled { cursor: default; }
+#entries b { font-weight: 500; overflow-wrap: anywhere; }
+#entries time, #entries small, #no-history { color: var(--dim); font-size: 13px; }
+#entries small { grid-column: 1 / -1; }
+#entries .bad { color: var(--bad); }
+#no-history { margin: 0; }
+#list time { margin-left: auto; flex: none; color: var(--dim); font-size: 13px; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { margin: 0 0 20px; font-size: 20px; font-weight: 600; }
 dialog ul { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }

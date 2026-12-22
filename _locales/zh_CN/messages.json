@@ -292,5 +292,29 @@
   },
   "badAddress": {
     "message": "请输入你的 Moodle 网址，例如 moodle.example.com"
+  },
+  "history": {
+    "message": "历史记录"
+  },
+  "noHistory": {
+    "message": "还没有导出过课程。"
+  },
+  "forget": {
+    "message": "清除历史记录"
+  },
+  "close": {
+    "message": "关闭"
+  },
+  "pastCounts": {
+    "message": "$1 个页面，$2 个文件，下载 $3 MB"
+  },
+  "unfinished": {
+    "message": "未完成"
+  },
+  "exportAgain": {
+    "message": "再次导出"
+  },
+  "lastSaved": {
+    "message": "上次保存"
   }
 }

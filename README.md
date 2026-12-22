@@ -23,6 +23,8 @@ To update, replace the contents of that folder with the new release and click th
 
 If you click the icon outside Moodle, type the address of yours: the extension opens it and goes on once you are logged in.
 
+The clock at the bottom right shows what you exported and when. Click an entry to export that course again.
+
 For several courses, click the icon on your Moodle dashboard, or choose **Choose more courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all and searches in all of them at once. A course that fails does not stop the rest; to try it again, reload the page.
 
 The tab's title shows the progress, so you can do something else meanwhile. A notification tells you when it ends or needs you to log in. If something gets in the way:
@@ -85,7 +87,7 @@ External tools and activity types the extension does not know are never opened. 
 ## Privacy
 
 - The extension uses the session already open in your browser. It does not read your password, and has no server of its own or tracking.
-- On this computer it remembers only your options, the last folder and the address of your Moodle.
+- On this computer it remembers only your options, the last folder, the address of your Moodle and a history of your exports: course, date, folder and counts. **Clear history** deletes it, and the copies stay.
 - Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites.
 - Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle.
 - The copy contains your teachers' material, your grades and classmates' names in forums. Do not share it.
