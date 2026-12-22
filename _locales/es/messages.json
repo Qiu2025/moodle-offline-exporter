@@ -20,9 +20,6 @@
   "images": {
     "message": "Archivos de otros sitios"
   },
-  "noImages": {
-    "message": "sin archivos de otros sitios"
-  },
   "imagesHint": {
     "message": "Google Drive, Dropbox… si son públicos."
   },
@@ -33,13 +30,13 @@
     "message": "Al abrirse pueden gastar un intento o iniciar un temporizador."
   },
   "maxLabel": {
-    "message": "Archivos de hasta"
+    "message": "Tamaño máximo por archivo"
   },
   "failed": {
     "message": "Sin guardar"
   },
   "external": {
-    "message": "Solo en línea"
+    "message": "Enlaces que necesitan internet"
   },
   "stopped": {
     "message": "Detenido"
@@ -84,7 +81,7 @@
     "message": "Esto no funciona en la copia sin conexión."
   },
   "sendsData": {
-    "message": "No se ha abierto: enviaría tus datos a otro sitio"
+    "message": "Se abre desde Moodle, con tu cuenta"
   },
   "unknownType": {
     "message": "No se ha abierto: tipo de actividad desconocido"
@@ -161,9 +158,6 @@
   "copyPage": {
     "message": "pág. $1"
   },
-  "reading": {
-    "message": "Leyendo $1 para el buscador"
-  },
   "notPublic": {
     "message": "No se pudo descargar: no es un archivo o no es público"
   },
@@ -185,9 +179,6 @@
   "copyNote": {
     "message": "Copia sin conexión del $1"
   },
-  "writing": {
-    "message": "Escribiendo $1"
-  },
   "waiting": {
     "message": "Esperando a $1"
   },
@@ -198,7 +189,7 @@
     "message": "Novedades"
   },
   "change": {
-    "message": "Cambiar"
+    "message": "Cambiar carpeta"
   },
   "copySearchAll": {
     "message": "Buscar en todos los cursos"
@@ -309,7 +300,7 @@
     "message": "Sin ese permiso no se pueden leer tus cursos."
   },
   "openCopy": {
-    "message": "Abrir la copia"
+    "message": "Abrir"
   },
   "copyAsk": {
     "message": "El navegador vuelve a preguntar si se puede leer esta carpeta."
@@ -355,9 +346,6 @@
   },
   "options": {
     "message": "Opciones"
-  },
-  "upTo": {
-    "message": "hasta $1 MB"
   },
   "beforeSaving": {
     "message": "Antes de guardar"
@@ -422,9 +410,6 @@
   "goOn": {
     "message": "Continuar"
   },
-  "openEach": {
-    "message": "Abre index.html en la carpeta de cada curso"
-  },
   "lostList": {
     "message": "Falta la página con todos tus cursos"
   },
@@ -433,5 +418,20 @@
   },
   "folder": {
     "message": "Carpeta"
+  },
+  "changeSite": {
+    "message": "Cambiar"
+  },
+  "phase1": {
+    "message": "Descargar"
+  },
+  "phase2": {
+    "message": "Preparar la copia"
+  },
+  "done": {
+    "message": "Listo"
+  },
+  "openEach": {
+    "message": "Abre index.html en la carpeta de cada curso"
   }
 }

@@ -4,7 +4,7 @@
 
 A Chrome and Edge extension that saves a whole Moodle course as an offline copy. It looks like the original, and its files are sorted by section and open directly.
 
-<p align="center"><img src="docs/screenshot.png" width="640" alt="The export page halfway through a course: the course on the left, the folder on the right, a progress bar between them, and 57% in large type"></p>
+<p align="center"><img src="docs/screenshot.png" width="640" alt="The export page halfway through a course: the course on the left, the folder on the right, a progress bar between them, and 51% in large type"></p>
 
 ## Install
 
@@ -17,10 +17,10 @@ To update, replace the contents of that folder with the new release and click th
 ## Use
 
 1. Log in to Moodle and open the course.
-2. Click the extension's icon. The page shows the course and the folder it goes to: the first time, click **Choose folder**. The browser does not accept Documents, Desktop or Downloads themselves, but it does accept a folder inside them; if yours has other things in it, the courses go into a `Moodle` folder there. The folder is remembered.
+2. Click the extension's icon. The page shows the course and the folder it goes to: the first time, click **Choose folder**; later, click the folder itself to change it. The browser does not accept Documents, Desktop or Downloads themselves, but it does accept a folder inside them; if yours has other things in it, the courses go into a `Moodle` folder there. The folder is remembered.
 3. Click **Save course** and allow access to your Moodle and to the folder. The pages are read again each time, but files already saved there are not downloaded again.
-4. Wait until it says that the course is saved. Until then, keep the export page and the folded group of tabs called “Saving…”: the pages are read there.
-5. Click **Open the copy**, or open `index.html` in the course folder whenever you like. The page also shows what is new since the last time, and what is missing, with its reason.
+4. Wait while it downloads the course and prepares the copy, until it says that the course is saved. Until then, keep the export page and the folded group of tabs called “Saving…”: the pages are read there.
+5. Click **Open**, or open `index.html` in the course folder whenever you like. The page also shows what is new since the last time, and what is missing, with its reason.
 
 If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.
 
@@ -39,13 +39,13 @@ Exporting again to the same place downloads only the files that are missing or h
 
 ### Options
 
-They are folded under the button. The defaults suit most courses, and what you change is shown beside **Options**. Your choices are remembered, except **Lessons and SCORM**, which is off again every time.
+Click **Options** under the button. The defaults suit most courses. Your choices are remembered, except **Lessons and SCORM**, which is off again every time.
 
 | Option | Default | When on |
 | --- | --- | --- |
 | Files from other sites | On | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which the browser asks for and which is given back when the export ends. If you refuse, the option turns off and the course is saved without those files. |
 | Lessons and SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
-| Files up to | No limit | Skips files larger than the number of MB you enter. |
+| Largest file | No limit | Skips files larger than the number of MB you enter. |
 
 ## What you get
 
@@ -91,8 +91,8 @@ External tools and activity types the extension does not know are never opened. 
 - The extension uses the session already open in your browser. It does not read your password, and has no server of its own or tracking.
 - On this computer it remembers only your options, the last folder, the address of your Moodle and a history of your exports: course, date, folder and counts. **Clear history** deletes it, and the copies stay.
 - Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites. So are the public files the course links to, unless you turn off **Files from other sites**; your accounts there are not used.
-- Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle, but **Open the copy** shows them without scripts, so some look incomplete there. Open those from the folder if you trust them.
-- **Open the copy** shows the pages shut in a frame that can use neither the extension nor the network. Nothing leaves your computer unless you click a link to another site.
+- Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle, but **Open** shows them without scripts, so some look incomplete there. Open those from the folder if you trust them.
+- **Open** shows the pages shut in a frame that can use neither the extension nor the network. Nothing leaves your computer unless you click a link to another site.
 - The copy contains your teachers' material, your grades and classmates' names in forums. Do not share it.
 
 ## Compatibility

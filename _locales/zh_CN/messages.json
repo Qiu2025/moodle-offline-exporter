@@ -20,9 +20,6 @@
   "images": {
     "message": "其他网站的文件"
   },
-  "noImages": {
-    "message": "不含其他网站的文件"
-  },
   "imagesHint": {
     "message": "Google Drive、Dropbox 等网站的公开文件。"
   },
@@ -33,13 +30,13 @@
     "message": "打开它们可能会用掉一次作答机会，或开始计时。"
   },
   "maxLabel": {
-    "message": "文件不超过"
+    "message": "单个文件上限"
   },
   "failed": {
     "message": "未保存"
   },
   "external": {
-    "message": "只能联网打开"
+    "message": "需要联网的链接"
   },
   "stopped": {
     "message": "已停止"
@@ -84,7 +81,7 @@
     "message": "离线副本里不能使用这个功能。"
   },
   "sendsData": {
-    "message": "没有打开：会把你的信息发给别的网站"
+    "message": "要从 Moodle 用你的账号打开"
   },
   "unknownType": {
     "message": "没有打开：不认识的活动类型"
@@ -161,9 +158,6 @@
   "copyPage": {
     "message": "第 $1 页"
   },
-  "reading": {
-    "message": "正在为搜索读取 $1"
-  },
   "notPublic": {
     "message": "无法下载：不是文件，或没有公开分享"
   },
@@ -185,9 +179,6 @@
   "copyNote": {
     "message": "离线副本 · $1"
   },
-  "writing": {
-    "message": "正在写入 $1"
-  },
   "waiting": {
     "message": "正在等待 $1"
   },
@@ -198,7 +189,7 @@
     "message": "新内容"
   },
   "change": {
-    "message": "更改"
+    "message": "更改文件夹"
   },
   "copySearchAll": {
     "message": "搜索所有课程"
@@ -309,7 +300,7 @@
     "message": "没有这个权限就无法读取你的课程。"
   },
   "openCopy": {
-    "message": "打开副本"
+    "message": "打开"
   },
   "copyAsk": {
     "message": "浏览器需要你再次允许读取这个文件夹。"
@@ -355,9 +346,6 @@
   },
   "options": {
     "message": "选项"
-  },
-  "upTo": {
-    "message": "不超过 $1 MB"
   },
   "beforeSaving": {
     "message": "保存之前"
@@ -422,9 +410,6 @@
   "goOn": {
     "message": "继续"
   },
-  "openEach": {
-    "message": "打开各课程文件夹里的 index.html"
-  },
   "lostList": {
     "message": "缺少汇总所有课程的页面"
   },
@@ -433,5 +418,20 @@
   },
   "folder": {
     "message": "文件夹"
+  },
+  "changeSite": {
+    "message": "更改"
+  },
+  "phase1": {
+    "message": "下载"
+  },
+  "phase2": {
+    "message": "整理副本"
+  },
+  "done": {
+    "message": "完成"
+  },
+  "openEach": {
+    "message": "打开各课程文件夹里的 index.html"
   }
 }

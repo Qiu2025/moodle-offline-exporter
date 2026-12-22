@@ -82,7 +82,7 @@ export async function swapUrls(text, swap) {
 }
 
 export class Exporter {
-  // ui: { title(text), log(msg), item('page'|'file', name), stats(obj), writing(part done),
+  // ui: { title(text), log(msg), item('page'|'file', name), stats(obj), preparing(part done, from 0 to 1),
   //       pause('login'|'offline'): Promise that ends when it is worth trying again, resume() }
   constructor({ root, course, dir, maxMB = 0, interactive = false, linked = false, ui }) {
     this.rules = new Rules(root, course);
@@ -846,20 +846,21 @@ ${rows.join('\n')}
 
       await this.own('assets/offline.js', await viewerScript(t('copySearch')), t('lostMenus'));
       await this.own('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text(), t('lostTheme'));
+      const documents = this.reading.size, share = documents ? .4 : 0; ui.preparing(0);
       while (this.reading.size) { // documents take longer to read than to download
-        const [[path, done]] = this.reading; ui.log(t('reading', path.split('/').pop()));
+        const [[, done]] = this.reading; ui.preparing(share * (1 - this.reading.size / documents) || .001);
         try { this.check(); await this.orStop(done); }
         catch (e) { if (!(e instanceof StopError) || this.last) throw e; this.finishEarly(); break; } // everything is saved, only the search is not
       }
       this.taken.add('assets/offline.js'); this.taken.add('assets/theme.js'); this.taken.add(this.index);
       await chrome.tabs.remove(this.tabs.splice(0)).catch(() => {}); // everything has been read
       const pages = [...this.recs.values()].filter(r => r.html);
-      try { await this.writePages(pages); }
+      try { await this.writePages(pages, share); }
       catch (e) { // stopped: the pages are here, so finish them without what is still missing around them
         if (!(e instanceof StopError)) throw e;
         this.hurry = true; this.finishEarly();
         this.report.failed.push([t('asset'), '', t('notReached')]);
-        await this.writePages(pages);
+        await this.writePages(pages, share);
       }
       if (this.seen) for (const r of pages) if (r.path && !this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
       if (Object.keys(this.prev).length && !this.written) await this.remove('report.html'); // of versions before 1.13.1
@@ -888,7 +889,8 @@ ${rows.join('\n')}
     await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: old, addRules: rules.map(({ type, priority = 3, ...condition }, i) => ({ id: from + i, priority, action: { type }, condition: { tabIds, ...condition } })) });
     this.guards.push(...rules.map((_, i) => from + i));
   }
-  async writePages(pages) {
+  async writePages(pages, share) { // share: how much of the preparation is already done
+    const ready = part => this.ui.preparing(share + (1 - share) * part);
     const slot = limiter(6), jobs = pages.filter(r => r.html).map(rec => slot(async () => {
       this.check();
       let html = rec.html; // the search finds what is in the copy, not the buttons and menus left out of it
@@ -898,9 +900,8 @@ ${rows.join('\n')}
         this.check(); this.report.failed.push([rec.title, rec.key, e.message]); rec.path = null;
       }
       rec.text = this.text(html); rec.html = null;
-      this.ui.log(t('writing', this.pageTitle(rec))); this.ui.writing(pages.filter(r => !r.html).length / pages.length);
+      ready(pages.filter(r => !r.html).length / pages.length);
     }));
-    this.ui.writing(0);
     try {
       await Promise.all(jobs);
       for (const s of this.sheets) await (this.hurry ? s.done.catch(() => (s.done = s.run())) : s.done); // one can bring in others

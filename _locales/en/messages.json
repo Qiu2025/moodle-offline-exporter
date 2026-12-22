@@ -20,9 +20,6 @@
   "images": {
     "message": "Files from other sites"
   },
-  "noImages": {
-    "message": "without files from other sites"
-  },
   "imagesHint": {
     "message": "Google Drive, Dropbox… if they are public."
   },
@@ -33,13 +30,13 @@
     "message": "Opening them can use up an attempt or start a timer."
   },
   "maxLabel": {
-    "message": "Files up to"
+    "message": "Largest file"
   },
   "failed": {
     "message": "Not saved"
   },
   "external": {
-    "message": "Online only"
+    "message": "Links that need internet"
   },
   "stopped": {
     "message": "Stopped"
@@ -84,7 +81,7 @@
     "message": "This does not work in the offline copy."
   },
   "sendsData": {
-    "message": "Not opened: it would send your details to another site"
+    "message": "Opens from Moodle, with your account"
   },
   "unknownType": {
     "message": "Not opened: unknown type of activity"
@@ -161,9 +158,6 @@
   "copyPage": {
     "message": "p. $1"
   },
-  "reading": {
-    "message": "Reading $1 for the search"
-  },
   "notPublic": {
     "message": "It could not be downloaded: it is not a file, or it is not public"
   },
@@ -185,9 +179,6 @@
   "copyNote": {
     "message": "Offline copy of $1"
   },
-  "writing": {
-    "message": "Writing $1"
-  },
   "waiting": {
     "message": "Waiting for $1"
   },
@@ -198,7 +189,7 @@
     "message": "New"
   },
   "change": {
-    "message": "Change"
+    "message": "Change folder"
   },
   "copySearchAll": {
     "message": "Search all courses"
@@ -309,7 +300,7 @@
     "message": "Without that permission your courses cannot be read."
   },
   "openCopy": {
-    "message": "Open the copy"
+    "message": "Open"
   },
   "copyAsk": {
     "message": "The browser asks again whether this folder may be read."
@@ -355,9 +346,6 @@
   },
   "options": {
     "message": "Options"
-  },
-  "upTo": {
-    "message": "up to $1 MB"
   },
   "beforeSaving": {
     "message": "Before saving"
@@ -422,9 +410,6 @@
   "goOn": {
     "message": "Continue"
   },
-  "openEach": {
-    "message": "Open index.html in the folder of each course"
-  },
   "lostList": {
     "message": "The page with all your courses is missing"
   },
@@ -433,5 +418,20 @@
   },
   "folder": {
     "message": "Folder"
+  },
+  "changeSite": {
+    "message": "Change"
+  },
+  "phase1": {
+    "message": "Download"
+  },
+  "phase2": {
+    "message": "Prepare the copy"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "openEach": {
+    "message": "Open index.html in the folder of each course"
   }
 }
