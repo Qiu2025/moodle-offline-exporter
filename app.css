@@ -23,15 +23,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #now { max-width: 100%; min-height: 24px; margin: 12px 0 0; color: var(--dim); text-align: center; }
 [data-end] #now { max-width: 480px; text-wrap: balance; overflow-wrap: anywhere; }
 /* First the course is downloaded, then the copy is prepared: one under the other, each with its own bar, and a tick when it is over */
-#steps { width: 440px; max-width: 100%; margin: 24px 0 0; padding: 0; list-style: none; }
-#steps li { position: relative; display: flex; align-items: baseline; gap: 20px; padding: 0 0 16px 36px; color: var(--dim); }
-#steps li + li { margin-top: 20px; }
-#steps b { flex: none; font-weight: 500; }
-#steps small { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
-#steps li::before { content: ""; position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border: 2px solid var(--edge); border-radius: 50%; }
-#steps li::after { content: ""; position: absolute; left: 36px; right: 0; bottom: 0; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--hot) var(--p, 0%), var(--line) 0); }
-#steps svg { display: none; position: absolute; left: -2px; top: -1px; width: 24px; height: 24px; color: var(--ok); stroke-width: 2; }
-#steps [aria-current] b { color: var(--fg); font-weight: 600; }
+#steps { width: 320px; max-width: 100%; margin: 24px 0 0; padding: 0; list-style: none; font-size: 13px; }
+#steps li { position: relative; display: flex; gap: 16px; padding: 0 0 9px 22px; color: var(--dim); }
+#steps li + li { margin-top: 12px; }
+#steps b { flex: none; font-weight: 400; }
+#steps small { flex: 1; min-width: 0; overflow: hidden; font-size: inherit; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+#steps li::before { content: ""; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border: 1.5px solid var(--edge); border-radius: 50%; }
+#steps li::after { content: ""; position: absolute; left: 22px; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--hot) var(--p, 0%), var(--line) 0); }
+#steps svg { display: none; position: absolute; left: -2px; top: 2px; width: 16px; height: 16px; color: var(--ok); stroke-width: 2.4; }
+#steps [aria-current] b { color: var(--fg); font-weight: 500; }
 #steps [aria-current]::before { border-color: var(--hot); border-top-color: transparent; animation: turn 1s linear infinite; }
 #steps .past { &::before { display: none; } & svg { display: block; } &::after { background: var(--ok); } }
 #hint { max-width: 440px; margin: 12px 0 0; color: var(--dim); text-align: center; text-wrap: balance; }
