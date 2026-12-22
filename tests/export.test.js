@@ -120,7 +120,7 @@ test('the first export explains its traces and starts only once they are accepte
   await app.keyboard.press('Escape');
   assert.equal(await app.getAttribute('body', 'data-state'), 'idle');
   await app.click('#go'); await app.click('#about button');
-  await state(app, 'run'); await app.click('#go'); await state(app, 'fail');
+  await state(app, 'run'); await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail');
   await app.close();
 });
 
@@ -291,7 +291,7 @@ test('knows a login on another site from a lost connection', async () => {
   await app.click('#go'); await state(app, 'login');
   site.loggedIn = true; site.sso = false;
   await app.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await state(app, 'run'); await app.click('#go'); await state(app, 'fail');
+  await state(app, 'run'); await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail');
   await app.close();
 });
 
@@ -598,4 +598,96 @@ test('light and dark can be swapped', async () => {
   await app.reload(); assert.equal(await back(app), light, 'the choice was forgotten');
   await app.evaluate(() => localStorage.removeItem('theme'));
   await app.close();
+});
+
+const text = (app, name) => app.evaluate(async name => { let at = await navigator.storage.getDirectory(); const p = name.split('/'); for (const d of p.slice(0, -1)) at = await at.getDirectoryHandle(d); return (await (await at.getFileHandle(p.at(-1))).getFile()).text(); }, name);
+
+test('exporting again keeps apart two files with one name, and an unchanged web page is not new', async () => {
+  site.web = 1; const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done');
+  site.twin = true; await app.reload(); await app.click('#go'); await state(app, 'done');
+  assert.deepEqual(await app.locator('.part:has(.new) li').allTextContents(), ['01 - Tema 1/Guía (2).pdf'], 'said to be new');
+  assert.equal(await text(app, 'Curso de prueba/files/01 - Tema 1/Guía (2).pdf'), 'otra');
+  assert.ok((await text(app, 'Curso de prueba/files/01 - Tema 1/Guía.pdf')).startsWith('%PDF'));
+  const index = await text(app, 'Curso de prueba/index.html');
+  assert.ok(index.includes('Gu%C3%ADa.pdf"') && index.includes('Gu%C3%ADa%20(2).pdf"'), 'two links open the same file');
+  site.web = 2; await app.reload(); await app.click('#go'); await state(app, 'done');
+  assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /web\.htmlUpdated$/);
+  site.web = site.twin = 0; await app.close();
+});
+
+test('an export that was stopped does not hide what was new', async () => {
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done');
+  await app.reload(); site.version = 2; site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
+  await app.click('#go'); await state(app, 'run');
+  await app.waitForFunction(() => +document.getElementById('n-files').textContent > 0 && +document.getElementById('n-pages').textContent > 2); await app.waitForTimeout(700);
+  await app.click('#go'); await state(app, 'fail');
+  site.trouble = {}; await app.reload(); await app.click('#go'); await state(app, 'done'); site.version = 1;
+  assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /notas\.pdf\s*Updated/);
+  assert.equal(await app.innerText('#n-files'), '0', 'downloaded again what the stopped export had saved');
+  await app.close();
+});
+
+test('stopping while documents are read keeps the copy', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(() => { const get = File.prototype.arrayBuffer; File.prototype.arrayBuffer = function () { return /\.pdf$/.test(this.name) ? new Promise(() => {}) : get.call(this); }; });
+  await app.click('#go'); await app.waitForFunction(() => /^Reading/.test(document.getElementById('now').innerText.trim()));
+  await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail');
+  await app.reload(); // reads files again
+  const files = await save(app, path.join(tmp, 'reading'));
+  assert.ok(files.includes('index.html') && files.includes('pages/page-1.html'), `got ${files}`);
+  await app.close();
+});
+
+test('closing the tabs of the export during a pause leaves the copy from before as it was', async () => {
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done');
+  const before = await text(app, 'Curso de prueba/index.html'); await app.reload();
+  site.trouble = { '/mod/quiz/view.php?id=6': [503, 503, 503], '/course/view.php?id=7': [undefined, undefined, 503, 503, 503, 503] };
+  await app.click('#go'); await state(app, 'offline');
+  await app.evaluate(async () => { const me = await chrome.tabs.getCurrent(); const [g] = await chrome.tabGroups.query({}); const tabs = await chrome.tabs.query({ groupId: g.id }); await chrome.tabs.remove(tabs.filter(t => t.id !== me.id).map(t => t.id)); });
+  await state(app, 'fail'); site.trouble = {};
+  assert.match(await app.innerText('#now'), /tab/i); assert.equal(await text(app, 'Curso de prueba/index.html'), before);
+  await app.close();
+});
+
+test('a double click starts one export and does not stop it', async () => {
+  const app = await openApp(); await clear(app); site.hits.length = 0;
+  await app.dblclick('#go', { delay: 40 }); await state(app, 'done');
+  assert.equal(site.hits.filter(h => h === '/mod/quiz/view.php?id=6').length, 1);
+  assert.equal(await app.locator('#results > .row').count(), 2);
+  await app.close();
+});
+
+test('when every course fails each says why, and the ones to try again are shown', async () => {
+  const list = [['7', 'Curso de prueba'], ['9', 'Curso cerrado'], ['20', 'Herramienta']];
+  const app = await openApp({ query: { root: site.root, course: '7', name: 'Curso de prueba', pick: '9,20', list } }); await clear(app);
+  await app.click('#go'); await state(app, 'fail');
+  assert.equal(await app.locator('#results > .row').count(), 2); assert.match(await outcome(app), /no longer/);
+  await app.close();
+  const one = await openApp({ query: { root: site.root, course: '7', name: 'Curso de prueba', pick: '9', list } });
+  assert.ok(await one.locator('#list input').nth(1).isChecked() && await one.locator('#list').isVisible(), 'shows the name of another course');
+  await one.close();
+});
+
+test('the copy of the course itself can be chosen with Change, only for that course', async () => {
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done'); await app.reload();
+  await app.evaluate(async () => { const top = await navigator.storage.getDirectory(); window.showDirectoryPicker = () => top.getDirectoryHandle('Curso de prueba'); });
+  await app.click('#change'); await app.waitForFunction(() => document.getElementById('place-name').textContent === 'Curso de prueba');
+  await app.click('#go'); await state(app, 'done');
+  assert.match(await app.locator('#results .row').first().innerText(), /^Curso de prueba\n/);
+  await assert.rejects(text(app, 'Curso de prueba/Curso de prueba/index.html'));
+  await app.reload(); await state(app, 'idle'); assert.notEqual(await app.innerText('#place-name'), 'Curso de prueba', 'kept as the folder for every course');
+  await app.close();
+});
+
+test('with several tabs of Moodle, goes on with the one used last', async () => {
+  const tabs = [];
+  for (const id of [8, 7]) { const tab = await browser.newPage(); await tab.goto(`${site.root}/course/view.php?id=${id}`); await tab.bringToFront(); tabs.push(tab); }
+  await tabs[1].evaluate(() => { const get = window.fetch; window.fetch = (...a) => new Promise(r => setTimeout(r, 300)).then(() => get(...a)); }); // the last to answer
+  const app = await openApp({ query: { error: 'not-moodle' } }); await state(app, 'idle');
+  assert.match(app.url(), /course=7/);
+  await app.close(); for (const tab of tabs) await tab.close();
 });

@@ -62,6 +62,8 @@ export async function startMoodle() {
       return send('application/pdf', 'v' + site.version);
     }
     if (path.startsWith('/mod/lti/launch.php')) return send('text/html', 'data sent');
+    if (path.startsWith('/pluginfile.php/22/')) return send('application/pdf', 'otra');
+    if (path.endsWith('/web.html')) return send('text/html', `<title>web ${site.web}</title>`);
     if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
     if (path.startsWith('/lib/ajax/service.php') && path.includes('timeline')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
       { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
@@ -92,10 +94,12 @@ export async function startMoodle() {
         <div id="module-10"><a href="${site.root}/mod/page/view.php?id=10">Salta</a></div>
         <div id="module-11"><a href="${site.root}/mod/url/view.php?id=11">Enlace hostil</a></div>
         <a href="${site.root}/course/overview.php?id=7">Actividades</a>
+        ${site.twin ? `<div id="module-22"><a href="${site.root}/mod/resource/view.php?id=22">Otra guía</a></div>` : ''}
         ${site.version > 1 ? `<div id="module-12"><a href="${site.root}/mod/page/view.php?id=12">Repaso</a></div>` : ''}
         <div id="module-6"><a href="${site.root}/mod/quiz/view.php?id=6">Test</a></div></div></li></ul>`);
       case '/mod/page/view.php?id=1': return page('Apuntes', `<div id="page-content" class="blocks-pre"><div class="columnleft"><div class="block block_navigation">Menú</div></div></div><img src="${site.root}/pluginfile.php/1/mod_page/content/1/foto.png">
-        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/pluginfile.php/1/mod_forum/attachment/3/notas.pdf">Notas</a><div class="singlebutton"><form><button>Responder</button></form></div><div data-region="message-drawer">Mensajes</div><a class="btn" href="">Destacar</a><p class="no-overflow"><input type="checkbox"> Tarea del profesor</p><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
+        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/pluginfile.php/1/mod_forum/attachment/3/notas.pdf">Notas</a>${site.web ? `<a href="${site.root}/pluginfile.php/1/mod_page/content/1/web.html">Web</a>` : ''}<div class="singlebutton"><form><button>Responder</button></form></div><div data-region="message-drawer">Mensajes</div><a class="btn" href="">Destacar</a><p class="no-overflow"><input type="checkbox"> Tarea del profesor</p><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
+      case '/mod/resource/view.php?id=22': return go('/pluginfile.php/22/mod_resource/content/1/Gu%C3%ADa.pdf');
       case '/mod/resource/view.php?id=2': return go('/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf');
       case '/mod/url/view.php?id=4&forceview=1': return page('Enlace', '<div class="urlworkaround"><a href="https://example.org/lectura">abrir</a></div>');
       case '/course/overview.php?id=7': return page('Actividades', `<div id="course-overview-page">${['forum', 'quiz'].map(m => `
