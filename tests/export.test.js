@@ -199,7 +199,7 @@ test('finds by itself the Moodle the user is logged in to, without leaving the p
 
 test('says so when there is no Moodle at the address, or nothing at all', async () => {
   const app = await openApp({ query: { error: 'not-moodle' } });
-  for (const [address, says] of [[site.origin + '/ayuda.html', /no Moodle/], ['http://127.0.0.1:9', /does not answer/]]) {
+  for (const [address, says] of [[site.origin + '/ayuda.html', /No Moodle/], ['http://127.0.0.1:9', /not responding/]]) {
     const opened = browser.waitForEvent('page'); await type(app, address); const tab = await opened;
     await app.waitForSelector('#wrong:not([hidden])', { timeout: 15000 });
     assert.match(await app.innerText('#wrong'), says); assert.equal(await app.getAttribute('body', 'data-step'), 'start');
@@ -296,7 +296,7 @@ test('the folder is remembered, and asked for again once it is gone', async () =
   assert.equal(await asked(), 1, 'asked for a folder it knows');
   await clear(app); await app.reload(); await state(app, 'idle');
   await app.click('#go'); await state(app, 'folder');
-  assert.match(await app.innerText('#hint'), /“Mis cursos” is no longer there/); assert.ok(await app.locator('#place-name').isHidden());
+  assert.match(await app.innerText('#hint'), /“Mis cursos” could not be found/); assert.ok(await app.locator('#place-name').isHidden());
   assert.equal(await app.innerText('#go'), 'Choose folder'); assert.equal(await asked(), 1, 'one click asks for one thing');
   await app.click('#go'); await state(app, 'idle'); assert.equal(await app.innerText('#go'), 'Save course');
   await app.waitForTimeout(300); assert.equal(await app.getAttribute('body', 'data-state'), 'idle', 'started without being told to');
@@ -330,7 +330,7 @@ test('exports the course, and the copy works offline', async () => {
   await app.click('#go'); await state(app, 'run'); assert.equal(await top(), before, 'the picture moves when it starts');
   await state(app, 'done'); assert.equal(await top(), before, 'the picture moves at the end');
   const out = path.join(tmp, 'copy'), report = await outcome(app);
-  assert.match(report, /falta\.pdfIt is no longer there/);
+  assert.match(report, /falta\.pdfNo longer available/);
   assert.equal(await opens(app), 'My courses / Curso de prueba'); assert.match(report, /^4 items are missing\n\d+ pages\n2 files/);
   assert.equal(await app.innerText('#go'), 'Open'); assert.equal(await app.evaluate(() => document.activeElement.id), 'head');
   const [missing, left] = await app.locator('#results > details').all();
@@ -719,7 +719,7 @@ test('makes a folder of its own among other things, and refuses the copy of anot
 test('is not led to an activity that must stay closed, and says why', async () => {
   const app = await openApp({ query: { root: site.root, course: '20', name: 'x' } }); await clear(app); site.hits.length = 0;
   await begin(app); await state(app, 'fail');
-  assert.match(await app.innerText('#now'), /leads outside the course/);
+  assert.match(await app.innerText('#now'), /outside the course/);
   assert.ok(!site.hits.some(h => h.startsWith('/mod/')), `opened ${site.hits}`);
   await app.waitForFunction(async () => !(await chrome.declarativeNetRequest.getSessionRules()).length, null, { timeout: 5000 }); // also those of an export cut short
   await app.close();
@@ -729,9 +729,9 @@ test('says so when the browser is not allowed to read the course or to save in t
   const app = await openApp(); await clear(app);
   await begin(app); await state(app, 'done'); await app.reload(); await state(app, 'idle'); // the folder is known
   await app.evaluate(() => { FileSystemHandle.prototype.requestPermission = async () => 'denied'; });
-  await app.click('#go'); await app.waitForFunction(() => /nothing can be saved/.test(document.getElementById('hint').textContent));
+  await app.click('#go'); await app.waitForFunction(() => /required to save/.test(document.getElementById('hint').textContent));
   await app.evaluate(() => { chrome.permissions.contains = async () => false; chrome.permissions.request = async () => false; });
-  await app.click('#go'); await app.waitForFunction(() => /cannot be read/.test(document.getElementById('hint').textContent));
+  await app.click('#go'); await app.waitForFunction(() => /required to read/.test(document.getElementById('hint').textContent));
   assert.equal(await app.getAttribute('body', 'data-state'), 'idle');
   // The first question was open for so long that the browser does not allow the second
   await app.evaluate(() => { chrome.permissions.request = async () => true; FileSystemHandle.prototype.requestPermission = async () => { throw new DOMException('User activation is required to request permissions.', 'SecurityError'); }; });
@@ -961,7 +961,7 @@ test('a search refused by the antivirus costs only the search, and the next expo
   await begin(app); await state(app, 'done');
   const [name, ...more] = await refused(app), report = await outcome(app);
   assert.deepEqual(more, [], 'tried again, which only raises another alert');
-  assert.equal(await app.getAttribute('#results > .limit', 'title'), `assets/${name}`); assert.ok(/Blocked by the antivirus/.test(report) && /The copy has no search/.test(report), report);
+  assert.equal(await app.getAttribute('#results > .limit', 'title'), `assets/${name}`); assert.ok(/Blocked by your antivirus/.test(report) && /Search is not available in this copy/.test(report), report);
   assert.match(report, /^4 items are missing\n/, 'counts a file of the copy as one of the course'); assert.equal(await app.locator('#results > .limit').count(), 1);
   const out = path.join(tmp, 'refused'), files = await save(app, out), dir = path.join(out, 'Curso de prueba');
   assert.ok(files.includes('index.html') && files.includes('pages/page-1.html') && files.includes('assets/offline.js'));
@@ -970,7 +970,7 @@ test('a search refused by the antivirus costs only the search, and the next expo
     const page = await (await viewer.newContext({ offline: true })).newPage();
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     await page.locator('#mo-lens').click(); await page.getByText('The text for the search was not saved').waitFor();
-    await page.keyboard.type('guia'); assert.doesNotMatch(await page.innerText('#mo-search'), /Nothing found/);
+    await page.keyboard.type('guia'); assert.doesNotMatch(await page.innerText('#mo-search'), /No results/);
   } finally { await viewer.close(); }
 
   // A copy of an earlier version, whose text was in a script
@@ -1000,7 +1000,7 @@ test('files refused by the antivirus or the browser are listed, and one it takes
   const report = await app.locator('#results .part', { has: app.locator('.bad') }).locator('li').evaluateAll(all => all.map(l => l.textContent));
   assert.ok(report.some(l => l.startsWith('notas.pdfBlocked by')), report); assert.equal(await app.locator('#results .part > button').innerText(), 'Try again');
   const limits = await app.locator('#results > .limit').evaluateAll(all => all.map(l => `${l.textContent} ${l.title}`)); assert.equal(limits.length, 2);
-  for (const [what, file] of [[/^The menus, the folded/, 'assets/offline.js'], [/^The copy cannot switch/, 'assets/theme.js']]) assert.ok(limits.some(l => what.test(l) && l.includes('Blocked by') && l.endsWith(' ' + file)), `${file}: ${limits}`);
+  for (const [what, file] of [[/^Menus, collapsible sections/, 'assets/offline.js'], [/^Switching between light and dark/, 'assets/theme.js']]) assert.ok(limits.some(l => what.test(l) && l.includes('Blocked by') && l.endsWith(' ' + file)), `${file}: ${limits}`);
   const files = await save(app, path.join(tmp, 'blocked')), guide = files.find(f => f.endsWith('Guía.pdf'));
   assert.ok(guide && files.includes('pages/page-1.html') && !files.some(f => /notas\.pdf|offline\.js|theme\.js/.test(f)), 'something was left of what was refused');
   await app.reload();
@@ -1020,7 +1020,7 @@ test('a refused list of what is saved does not cost the export, nor makes one ba
   await begin(app); await state(app, 'done');
   assert.deepEqual(await refused(app), ['export-data.json']);
   const report = await outcome(app);
-  assert.match(report, /a new copy will be made.*Blocked by/); assert.match(report, /page\/view\.php\?id=1$/m);
+  assert.match(report, /will create a new copy.*Blocked by/); assert.match(report, /page\/view\.php\?id=1$/m);
   assert.ok((await save(app, path.join(tmp, 'stateless'))).includes('pages/quiz-6.html'));
   await app.close();
 });
@@ -1224,7 +1224,7 @@ test('a copy that cannot be opened says why, and asks again when the browser for
     if (!window.chrome?.tabs) return; let may = sessionStorage.may || 'prompt';
     FileSystemHandle.prototype.queryPermission = async () => may; FileSystemHandle.prototype.requestPermission = async () => { may = sessionStorage.may = navigator.userActivation.isActive ? 'granted' : 'denied'; return may; };
   });
-  await tab.getByText('asks again').waitFor(); await tab.getByRole('button', { name: 'Open' }).click();
+  await tab.getByText('will ask you to allow access').waitFor(); await tab.getByRole('button', { name: 'Open' }).click();
   const page = await shown(tab, 'index.html');
   assert.equal(await page.frameLocator('iframe').getByText('Dentro').getAttribute('href'), null, 'a link that leads to nothing');
   const [got] = await Promise.all([tab.waitForEvent('download'), page.getByText('Tarea').click()]); // what the browser cannot show
@@ -1233,7 +1233,7 @@ test('a copy that cannot be opened says why, and asks again when the browser for
   await page.click('#fuera'); await tab.waitForURL('https://example.com/x'); assert.equal(from, undefined, 'says where the link was');
   await tab.goBack(); const back = await shown(tab, 'index.html');
   const other = await openTab(app, () => back.click('#fuera', { modifiers: ['Control'] })); assert.equal(await other.evaluate(() => window.opener), null); await other.close();
-  await clear(app); await tab.reload(); await tab.getByText('no longer where it was saved').waitFor();
+  await clear(app); await tab.reload(); await tab.getByText('no longer in its original location').waitFor();
   assert.ok(!await tab.getByRole('button').isVisible());
   await app.evaluate(async () => (await import('./open.js')).openCopy(await (await navigator.storage.getDirectory()).getDirectoryHandle('Solo', { create: true }), 'Solo'));
   await put(app, { 'Solo/index.html': '<title>Solo</title>' }); // the folder of the course itself was the one chosen

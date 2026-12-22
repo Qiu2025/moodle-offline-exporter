@@ -31,7 +31,7 @@ For several courses, click the icon on your Moodle dashboard, or choose **More c
 The tab's title shows the progress, so you can do something else meanwhile. A notification tells you when it ends or needs you to log in. If something gets in the way:
 
 - **Your session has expired**: click **Log in**. Once you are in, the export page comes back and continues.
-- **No connection**, or **Moodle does not answer**: it continues by itself.
+- **No connection**, or **Moodle is not responding**: it continues by itself.
 - **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the export says what is missing; **Continue** goes on from there. A complete copy from before is left as it was.
 - **The antivirus or the browser blocks a file**: the export goes on without it and names it at the end. If it is a file of the copy itself, it says what the copy cannot do without it, such as the search.
 
@@ -45,7 +45,7 @@ Click **Options** under the button. The defaults suit most courses. Your choices
 | --- | --- | --- |
 | Files from other sites | On | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which the browser asks for and which is given back when the export ends. If you refuse, the option turns off and the course is saved without those files. |
 | Lessons and SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
-| Largest file | No limit | Skips files larger than the number of MB you enter. |
+| Maximum file size | No limit | Skips files larger than the number of MB you enter. |
 
 ## What you get
 
