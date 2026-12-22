@@ -354,11 +354,11 @@ const explain = (heading, button) => { $('about-title').textContent = heading; $
 $('info').onclick = () => explain(t('about'), t('understood'));
 $('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } summary(); };
 // Remembered, except lessons and SCORM: those are agreed to each time
-$('ext').checked = !!localStorage.ext; $('max').value = localStorage.max || '';
+$('ext').checked = localStorage.ext !== ''; $('max').value = localStorage.max || '';
 $('ext').addEventListener('change', () => { localStorage.ext = $('ext').checked ? 1 : ''; });
 $('max').onchange = () => { localStorage.max = $('max').value; };
 // What is not as usual is shown beside the folded options
-function summary() { $('chosen').textContent = [$('ext').checked && t('images'), $('inter').checked && t('lessons'), +$('max').value > 0 && t('upTo', $('max').value)].filter(Boolean).join(' · '); }
+function summary() { $('chosen').textContent = [!$('ext').checked && t('noImages'), $('inter').checked && t('lessons'), +$('max').value > 0 && t('upTo', $('max').value)].filter(Boolean).join(' · '); }
 $('ext').addEventListener('change', summary); $('max').addEventListener('input', summary); summary();
 $('view').onclick = () => view();
 $('options').onsubmit = e => e.preventDefault();
@@ -411,6 +411,14 @@ function origins() {
   return $('ext').checked ? [...EVERYWHERE, own] : [own]; // its own by name too, as that one stays when the rest is given back
 }
 
+async function access() {
+  const allowed = async () => await chrome.permissions.contains({ origins: origins() }) || chrome.permissions.request({ origins: origins() });
+  if (await allowed()) return true;
+  if (!$('ext').checked) return false;
+  $('ext').checked = false; localStorage.ext = ''; summary(); // every site is too much for this user: the course alone, now and the next time
+  return allowed();
+}
+
 // How far it is: nth courses are finished, and part (0 to 100) of the next one
 let jobs = [];
 function progress(nth, part) { best = Math.max(best, (100 * nth + part) / jobs.length); meter(); tabTitle(); }
@@ -440,7 +448,7 @@ async function run() {
   let dir;
   try {
     await ready;
-    if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) { $('hint').textContent = t('needAccess'); return; }
+    if (!await access()) { $('hint').textContent = t('needAccess'); return; }
     localStorage.root = root; // of a site the user trusted
     dir = await openPlace();
     if (!dir) return;

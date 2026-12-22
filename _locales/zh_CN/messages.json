@@ -20,6 +20,9 @@
   "images": {
     "message": "其他网站的文件"
   },
+  "noImages": {
+    "message": "不含其他网站的文件"
+  },
   "imagesHint": {
     "message": "Google Drive、Dropbox 等网站的公开文件。"
   },

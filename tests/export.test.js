@@ -52,6 +52,7 @@ async function openApp({ informed = true, query = { root: site.root, course: '7'
   const app = await browser.newPage();
   await app.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
   await app.addInitScript(yes => { if (yes) localStorage.about = 1; else localStorage.removeItem('about'); }, informed);
+  await app.addInitScript(() => { localStorage.ext ??= ''; }); // access to every site cannot be granted here, so without it unless a test says so
   const { list, ...rest } = query;
   if (list) await app.addInitScript(kept => { sessionStorage.list ??= kept; }, JSON.stringify({ root: rest.root, courses: list }));
   await app.goto(`chrome-extension://${id}/app.html?${new URLSearchParams(rest)}`);
@@ -751,14 +752,27 @@ test('what is missing can be tried again from the end, and a course that has it 
 });
 
 test('gives back access to every site however the export ends', async () => {
-  const app = await openApp(); await clear(app);
+  const app = await openApp(); await clear(app); await folder(app);
   await app.evaluate(() => { window.removed = 0; let all = false;
     chrome.permissions.contains = async () => all; chrome.permissions.request = async o => { window.asked = o.origins; return all = true; }; chrome.permissions.remove = async () => { all = false; window.removed++; return true; };
     window.showDirectoryPicker = async () => { throw new DOMException('', 'AbortError'); }; });
-  await folder(app); await app.click('#options summary'); await app.locator('label:has(#ext)').click(); await begin(app);
+  await app.click('#options summary'); await app.locator('label:has(#ext)').click(); await begin(app);
   await app.waitForFunction(() => window.removed === 1);
   assert.ok((await app.evaluate(() => window.asked)).includes('http://127.0.0.1/*'), 'access to Moodle would be lost with the rest');
   await app.evaluate(() => localStorage.removeItem('ext')); await app.close();
+});
+
+test('saves the files from other sites unless told not to, and without them if the browser is not allowed', async () => {
+  const app = await openApp(); await clear(app); await folder(app);
+  await app.addInitScript(() => { if (sessionStorage.fresh) { delete sessionStorage.fresh; localStorage.removeItem('ext'); } });
+  await app.evaluate(() => { sessionStorage.fresh = 1; }); await app.reload(); await state(app, 'idle');
+  assert.ok(await app.isChecked('#ext'), 'off by default'); assert.equal(await app.innerText('#chosen'), '');
+  await app.evaluate(() => { window.asked = []; chrome.permissions.request = async o => { window.asked.push(o.origins); return false; }; });
+  await begin(app); await state(app, 'done');
+  assert.deepEqual(await app.evaluate(() => window.asked), [['http://*/*', 'https://*/*', 'http://127.0.0.1/*']], 'asked again for what it already has');
+  await app.reload(); await state(app, 'idle');
+  assert.ok(!await app.isChecked('#ext'), 'asks each time for what was refused'); assert.equal(await app.innerText('#chosen'), 'without files from other sites');
+  await app.close();
 });
 
 test('a click on the icon opens the course, with the names of the others out of the address', async () => {
