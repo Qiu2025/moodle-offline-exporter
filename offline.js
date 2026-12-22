@@ -108,8 +108,19 @@
     a = el.closest('a[href="#"],button');
     if (a && !a.closest('video,audio')) { e.preventDefault(); if (a.closest('.ygtvitem')) return; toast(window.moText.disabled); }
   });
-  // Search: assets/search.js holds the text of every page, and is read when the box is first opened
-  var root = document.currentScript.src.replace(/assets\/offline\.js.*$/, ''), box, input, list;
+  // Search: assets/search.js holds the text of every page, and is read when the box is first opened.
+  // On the list of courses, window.moCourses holds [folder, title] of each, and all of them are searched
+  var root = document.currentScript.src.replace(/assets\/offline\.js.*$/, ''), courses = window.moCourses, box, input, list;
+  function load(from, then) {
+    var s = document.createElement('script'); s.src = from + 'assets/search.js'; s.onload = s.onerror = then; document.head.appendChild(s);
+  }
+  function loadAll(i, found) {
+    if (i === courses.length) { window.moSearch = found; delete box.dataset.busy; find(); return; }
+    window.moSearch = [];
+    load(encodeURIComponent(courses[i][0]) + '/', function () {
+      loadAll(i + 1, found.concat(window.moSearch.map(function (e) { return [e[0], courses[i][0] + '/' + e[1], courses[i][1] + (e[2] ? ' / ' + e[2] : ''), e[3], courses[i][1]]; })));
+    });
+  }
   function svg(d) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var LENS = svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>');
   var PAGE = svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/>');
@@ -133,7 +144,7 @@
   function find() {
     var words = plain(input.value).split(/\s+/).filter(Boolean), hits = [];
     list.textContent = '';
-    if (!words.length || !window.moSearch) return;
+    if (!words.length || !window.moSearch || box.dataset.busy) return;
     window.moSearch.forEach(function (e) {
       e.low = e.low || [plain(e[0] + ' ' + e[2]), plain(e[3])];
       var score = 0;
@@ -145,7 +156,7 @@
       hits.push([score, e]);
     });
     hits.sort(function (a, b) { return b[0] - a[0]; }).slice(0, 50).forEach(function (h) {
-      var e = h[1], a = document.createElement('a'), isFile = e[1].indexOf('files/') === 0;
+      var e = h[1], a = document.createElement('a'), isFile = e[1].split('/')[courses ? 1 : 0] === 'files';
       a.href = root + e[1].split('/').map(encodeURIComponent).join('/');
       a.innerHTML = (isFile ? FILE : PAGE) + '<span><b></b><small></small></span>';
       marked(a.querySelector('b'), e[0], words);
@@ -158,8 +169,10 @@
       });
       if (at >= 0) text = e[3].split('\f')[number];
       var small = a.querySelector('small'), from = Math.max(0, at - 40);
+      function tag(text) { var i = document.createElement('i'); i.textContent = text; small.appendChild(i); }
+      if (e[4] && at >= 0) tag(e[4]);
       if (at >= 0 && e[3].indexOf('\f') >= 0) {
-        var tag = document.createElement('i'); tag.textContent = window.moText.page.replace('#', number + 1); small.appendChild(tag);
+        tag(window.moText.page.replace('#', number + 1));
         if (/\.pdf$/i.test(e[1])) a.href += '#page=' + (number + 1);
       }
       marked(small, at < 0 ? e[2] : (from ? '…' : '') + text.slice(from, at + 120), words);
@@ -186,14 +199,16 @@
       box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
       box.addEventListener('keydown', function (e) { // arrows move through the results
         var step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, all = $$('a', list);
+        if (e.key === 'Escape') { e.preventDefault(); box.close(); return; } // a search box would only empty itself
         if (e.key === 'Enter' && e.target === input && all[0]) { e.preventDefault(); all[0].click(); }
         if (!step || !all.length) return;
         e.preventDefault();
         (all[all.indexOf(document.activeElement) + step] || (step < 0 ? input : all[all.length - 1])).focus();
       });
       document.body.appendChild(box);
-      var s = document.createElement('script'); s.src = root + 'assets/search.js'; s.onload = find; document.head.appendChild(s);
+      if (courses) { box.dataset.busy = 1; loadAll(0, []); } else load(root, find);
     }
+    if (courses) document.documentElement.classList.toggle('mo-dark', window.getComputedStyle(document.body, null).backgroundColor.match(/\d+/)[0] < 128);
     if (!box.open) box.showModal();
     input.select();
   }
@@ -201,14 +216,15 @@
     var nav = document.getElementById('usernavigation'), lens = document.createElement('button'), swap = document.createElement('button'), bar = document.createElement('div');
     var page = document.createElement('style');
     page.textContent = '#mo-bar{display:flex;gap:4px;align-self:center;margin-left:auto}#mo-bar button{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#mo-bar button:hover{background:rgba(127,127,127,.2)}#mo-bar button:focus-visible{outline:2px solid currentColor}' +
-      '#mo-bar.alone{position:fixed;top:12px;right:12px;z-index:9999;border-radius:20px;background:#fff;color:#1d2125;box-shadow:0 2px 8px rgba(0,0,0,.25)}#mo-note{clear:both;margin:48px 0 0;font-size:13px;opacity:.7}@media print{#mo-bar{display:none}}';
+      '#mo-bar.alone{position:fixed;top:12px;right:12px;z-index:9999;border-radius:20px;background:#fff;color:#1d2125;box-shadow:0 2px 8px rgba(0,0,0,.25)}#mo-bar.list{position:fixed;top:11px;right:52px}#mo-note{clear:both;margin:48px 0 0;font-size:13px;opacity:.7}@media print{#mo-bar{display:none}}';
     document.head.appendChild(page);
     bar.id = 'mo-bar'; if (!nav) bar.className = 'alone';
     swap.type = 'button'; swap.id = 'mo-theme'; swap.title = window.moText.theme; swap.setAttribute('aria-label', window.moText.theme);
     swap.innerHTML = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>');
     swap.addEventListener('click', function (e) { e.stopPropagation(); window.moTheme(); });
     lens.type = 'button'; lens.id = 'mo-lens'; lens.title = window.moText.search; lens.setAttribute('aria-label', window.moText.search); lens.innerHTML = LENS;
-    bar.appendChild(lens); bar.appendChild(swap); (nav || document.body).appendChild(bar);
+    bar.appendChild(lens); if (courses) bar.className = 'list'; else bar.appendChild(swap); // the list has its own
+    (nav || document.body).appendChild(bar);
     var brand = nav && document.querySelector('.navbar .navbar-brand'); // the bar may be dark or light
     if (brand) bar.style.color = window.getComputedStyle(brand).color;
     lens.addEventListener('click', function (e) { e.stopPropagation(); openSearch(); });

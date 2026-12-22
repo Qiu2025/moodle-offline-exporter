@@ -355,7 +355,12 @@ test('exports several courses, goes on after one that is closed, and lists them'
     const page = await (await viewer.newContext({ offline: true })).newPage();
     await page.goto(pathToFileURL(path.join(out, 'Moodle.html')).href);
     assert.equal(await page.locator('a').count(), 2);
-    await page.getByText('Otro & curso').click();
+    await page.locator('#mo-lens').click(); await page.keyboard.type('gradiente');
+    await page.waitForSelector('#mo-search a');
+    assert.match(await page.locator('#mo-search a').first().getAttribute('href'), /\/Curso%20de%20prueba\/files\/.*#page=2$/);
+    assert.match(await page.locator('#mo-search a').first().innerText(), /Guía\.pdf/);
+    await page.keyboard.press('Escape');
+    await page.locator('li a', { hasText: 'Otro & curso' }).click();
     assert.equal(await page.locator('h1').innerText(), 'Otro & curso');
   } finally { await viewer.close(); }
 });
