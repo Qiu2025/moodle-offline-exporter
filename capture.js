@@ -1,4 +1,24 @@
-// These two functions are injected into the Moodle page, so they must be self-contained.
+// These functions are injected into the Moodle page, so they must be self-contained.
+
+// MAIN world, as soon as the page begins: a browser runs the timers of a tab in the background once a second,
+// and Moodle's scripts load through long chains of them. A worker's timers are not held back
+export function quicken() {
+  // The tabs are in a folded group, which the browser freezes after a while, but not while they hold a lock
+  navigator.locks?.request('moodle-offline-exporter', { mode: 'shared' }, () => new Promise(() => {})).catch(() => {});
+  const { setTimeout: set, clearTimeout: clear } = window;
+  let clock;
+  try { clock = new Worker(URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(e.data[0]), e.data[1])']))); } catch { return; }
+  const due = new Map();
+  clock.onmessage = e => { const run = due.get(e.data); if (run) { clear(e.data); run(); } };
+  window.setTimeout = (f, ms, ...args) => {
+    if (typeof f !== 'function' || ms > 1000) return set(f, ms, ...args);
+    const run = () => { due.delete(id); f.apply(window, args); };
+    const id = set(run, ms); // still there in case the page does not allow workers
+    due.set(id, run); clock.postMessage([id, ms || 0]);
+    return id;
+  };
+  window.clearTimeout = window.clearInterval = id => { due.delete(id); clear(id); };
+}
 
 // MAIN world: wait until Moodle's own scripts (course index, players, formulas) have finished.
 // Returns the session key, so that it can be kept out of the copy
@@ -6,15 +26,16 @@ export async function waitReady() {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const end = Date.now() + 15000;
   let calm = 0, size = -1;
-  while (Date.now() < end && calm < 2) {
-    const p = window.M && window.M.util && window.M.util.pending_js;
+  while (Date.now() < end && calm < 3) {
+    // A request to save a preference is blocked by the exporter, and Moodle would list it as pending for good
+    const p = ((window.M && window.M.util && window.M.util.pending_js) || []).filter(x => !/preferences?\b/i.test(x));
     // The course index loads asynchronously and is not always listed in pending_js
     const index = document.querySelector('#courseindex-content, #courseindex');
     const indexReady = !index || index.querySelector('.courseindex-section');
     const n = document.getElementsByTagName('*').length;
-    calm = document.readyState === 'complete' && (!p || p.length === 0) && indexReady && n === size ? calm + 1 : 0;
+    calm = document.readyState === 'complete' && !p.length && indexReady && n === size ? calm + 1 : 0;
     size = n;
-    await sleep(150);
+    await sleep(75);
   }
   // Moodle 5.1+: the Activities page loads each panel only when it is opened, so tell it that they were
   const unloaded = () => [...document.querySelectorAll('[data-region="loading-icon-container"][data-modname]:not([data-loaded])')];

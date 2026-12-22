@@ -1,5 +1,5 @@
 import { Rules, whyNot, hasSecret, outsideFile, headerName, parsePluginfile, safeName, relPath } from './rules.js';
-import { waitReady, snapshot } from './capture.js';
+import { quicken, waitReady, snapshot } from './capture.js';
 import { documentText } from './texts.js';
 import { t } from './i18n.js';
 
@@ -297,7 +297,7 @@ export class Exporter {
     await new Promise((resolve, reject) => {
       let started = false;
       const done = f => { chrome.tabs.onUpdated.removeListener(on); chrome.tabs.onRemoved.removeListener(gone); clearTimeout(timer); f(); };
-      const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') started = true; if (ch.status === 'complete' && started) done(resolve); };
+      const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') { started = true; chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', injectImmediately: true, func: quicken }).catch(() => {}); } if (ch.status === 'complete' && started) done(resolve); };
       const gone = id => { if (id === tabId) { this.stopped = true; done(() => reject(new StopError(t('tabClosed')))); } };
       const timer = setTimeout(async () => { // capture anyway when an external resource hangs, but not if the tab still shows the page before
         const tab = await chrome.tabs.get(tabId).catch(() => null);
@@ -306,11 +306,14 @@ export class Exporter {
       chrome.tabs.onUpdated.addListener(on); chrome.tabs.onRemoved.addListener(gone);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
-    const [ready] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady }));
-    const [r] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot }));
-    if (!r?.result) throw new Error(t('captureFailed'));
-    if (ready?.result?.length > 5) r.result.html = r.result.html.replaceAll(ready.result, '');
-    return r.result;
+    const thaw = setTimeout(() => chrome.tabGroups.update(this.group, { collapsed: false }).catch(() => {}), 20000); // in case it was frozen all the same
+    try {
+      const [ready] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady }));
+      const [r] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot }));
+      if (!r?.result) throw new Error(t('captureFailed'));
+      if (ready?.result?.length > 5) r.result.html = r.result.html.replaceAll(ready.result, '');
+      return r.result;
+    } finally { clearTimeout(thaw); }
   }
 
   // Learn the section order and each activity's name and section from the course page and course index
@@ -631,10 +634,15 @@ export class Exporter {
     await this.ensureSession();
     try {
       const me = await chrome.tabs.getCurrent();
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         const t = await chrome.tabs.create({ url: 'about:blank', active: false, windowId: me?.windowId });
         this.tabs.push(t.id); await chrome.tabs.update(t.id, { autoDiscardable: false, muted: true });
       }
+      // Out of the way: folded into a group of their own
+      try {
+        this.group = await chrome.tabs.group({ tabIds: this.tabs, createProperties: { windowId: me?.windowId } });
+        await chrome.tabGroups.update(this.group, { title: 'Moodle', color: 'orange', collapsed: this.rules.root.startsWith('https:') || /^http:\/\/(localhost|127\.)/.test(this.rules.root) }); // locks need a secure page
+      } catch { /* the user is dragging a tab */ }
       // Just opening a page can make Moodle save which panels are open, or an H5P activity report on the user. Not from these tabs
       await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.tabs, addRules: this.tabs.map(id => ({
         id, action: { type: 'block' },
