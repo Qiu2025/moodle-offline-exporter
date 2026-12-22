@@ -600,6 +600,18 @@ export class Exporter {
     for (let i = 0; r?.alias && i < 5; i++) r = this.recs.get(r.alias);
     return r?.path ? { path: r.path } : r?.external ? this.resolve(r.external) || { external: r.external } : null;
   }
+  // What stands for a frame that cannot open without connection: a link to it
+  instead(doc, url, title) {
+    const own = this.rules.classify(url).kind !== 'external';
+    if (own && (hasSecret(url) || !/\/pluginfile\.php\/|\/mod\/\w+\/view\.php/.test(url))) return [];
+    const u = new URL(url), video = /(^|\.)youtube(-nocookie)?\.com$/.test(u.hostname) && u.pathname.match(/^\/embed\/([\w-]{11})$/);
+    const a = doc.createElement('a'), host = doc.createElement('small');
+    if (own) { a.setAttribute('href', '#'); a.setAttribute('data-mo-online', url); }
+    else { a.setAttribute('href', video ? `https://www.youtube.com/watch?v=${video[1]}` : url); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noreferrer'); }
+    a.className = 'mo-embed'; host.textContent = u.hostname.replace(/^www\./, '');
+    a.append(...[!/^(youtube )?video player$/i.test(title) && title, host].filter(Boolean));
+    return [a];
+  }
   async rewrite(html, base, from, whole = true) { // whole: a page, not something embedded in one
     const doc = new DOMParser().parseFromString(html, 'text/html');
     base = doc.documentElement.dataset.moBase || base;
@@ -610,7 +622,11 @@ export class Exporter {
     $('script,noscript,template,base,link[rel~="preload"],link[rel~="prefetch"],link[rel~="modulepreload"],link[rel~="preconnect"],link[rel~="dns-prefetch"],link[rel~="manifest"],meta[http-equiv],input[name="sesskey"],input[name="logintoken"],.toast-wrapper').forEach(e => e.remove());
     // Swap the video.js player for the browser's own
     for (const box of $('div.video-js')) {
-      const v = box.querySelector('video,audio'); if (!v) continue;
+      const v = box.querySelector('video,audio');
+      if (!v) { // a video of YouTube
+        let u = box.querySelector('iframe')?.src; try { u = JSON.parse(box.dataset.setupLazy || box.dataset.setup).sources[0].src; } catch { /* the address in its frame */ }
+        const f = doc.createElement('iframe'); f.setAttribute('src', u || ''); f.title = box.title; box.replaceWith(f); continue;
+      }
       const n = doc.createElement(box.classList.contains('vjs-audio') ? 'audio' : 'video');
       if (v.getAttribute('src') && !v.getAttribute('src').startsWith('blob:')) n.setAttribute('src', v.getAttribute('src'));
       if (v.getAttribute('poster')) n.setAttribute('poster', v.getAttribute('poster'));
@@ -656,7 +672,9 @@ export class Exporter {
       const attr = el.localName === 'object' ? 'data' : 'src';
       const u = abs(el.getAttribute(attr), base); if (!u || !/^http/.test(u)) continue;
       const t = this.resolve(u);
-      if (!t && hasSecret(u)) el.removeAttribute(attr); else el.setAttribute(attr, t?.path ? relPath(from, t.path) : t?.external || u);
+      if (t?.path) el.setAttribute(attr, relPath(from, t.path));
+      else if (/^(video|audio|source|track)$/.test(el.localName)) { if (hasSecret(u)) el.removeAttribute(attr); else el.setAttribute(attr, t?.external || u); }
+      else el.replaceWith(...this.instead(doc, t?.external || u, el.title));
     }
     for (const el of $('param[name="src"],param[name="movie"]')) el.remove();
     for (const f of $('iframe[srcdoc]')) jobs.push(this.rewrite(f.getAttribute('srcdoc'), base, from, false).then(h => f.setAttribute('srcdoc', h)));
@@ -683,7 +701,7 @@ export class Exporter {
   text(html) {
     const main = new DOMParser().parseFromString(html, 'text/html').querySelector('#region-main, [role="main"], main');
     if (!main) return '';
-    main.querySelectorAll('script,style,noscript,template,nav,object,iframe,.mediaplugin,.accesshide,.sr-only,.visually-hidden,.activity-navigation,.modal').forEach(e => e.remove());
+    main.querySelectorAll('script,style,noscript,template,nav,object,iframe,#mo-note,.accesshide,.sr-only,.visually-hidden,.activity-navigation,.modal').forEach(e => e.remove());
     main.querySelectorAll('p,div,li,td,th,h1,h2,h3,h4,h5,h6,br,option,button').forEach(e => e.after(' '));
     return main.textContent.replace(/\s+/g, ' ').trim().slice(0, 50000);
   }
@@ -826,12 +844,13 @@ export class Exporter {
   async writePages(pages) {
     const slot = limiter(6), jobs = pages.filter(r => r.html).map(rec => slot(async () => {
       this.check();
-      try { await this.write(rec.path, await this.rewrite(rec.html, rec.url, rec.path)); }
+      let html = rec.html; // the search finds what is in the copy, not the buttons and menus left out of it
+      try { html = await this.rewrite(rec.html, rec.url, rec.path); await this.write(rec.path, html); }
       catch (e) { // one page that cannot be written does not cost the others
         if (e instanceof StopError || e instanceof DiskError) throw e;
         this.check(); this.report.failed.push([rec.title, rec.key, e.message]);
       }
-      rec.text = this.text(rec.html); rec.html = null;
+      rec.text = this.text(html); rec.html = null;
       this.ui.log(t('writing', this.pageTitle(rec))); this.ui.writing(pages.filter(r => !r.html).length / pages.length);
     }));
     this.ui.writing(0);

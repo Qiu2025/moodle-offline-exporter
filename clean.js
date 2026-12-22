@@ -8,7 +8,7 @@ const GONE = [
   '.popover-region', '[data-region="right-hand-drawer"]', '[data-region="message-drawer"]', '#page-footer', 'body > footer', '#page-wrapper > footer', '.btn-footer-popover', '[data-region="footer-container-popover"]',
   '.singlebutton', '.singleselect', '.urlselect', '.jumpmenu', '.simplesearchform', '.path-mod-forum [id^="collapseAddForm"]', 'body:not([id^="page-mod-feedback"]) form.mform:has([type="submit"]):not(:has(.que))', '.tox-tinymce', '.inpage-reply',
   '[data-action="toggle-manual-completion"]', '[data-for="sectionBulkSelect"]', '[data-for="cmBulkSelect"]', '.bulkselect', '[data-action="toggleSelectionCm"]', '[data-action="toggleSelectionSection"]',
-  '[data-region="sticky-footer"]', '.stickyfooter', '#courseindexdrawercontrols', '.section_add_menu', '.section-actions', '.action-menu', '.activity-actions', '.comment-area', '.comment-ctrl:not(:has(.comment-message))', '.postratingform', '.glossaryexplain', '.entrybox',
+  '[data-region="sticky-footer"]', '.stickyfooter', '#courseindexdrawercontrols', '.section_add_menu', '.section-actions', '.action-menu', '.activity-actions', '.comment-area', '.comment-ctrl:not(:has(.comment-message))', '#cmt-tmpl', '.showcommentsnonjs', '.postratingform', '.glossaryexplain', '.entrybox',
   '[data-toggle="popover"]', '[data-bs-toggle="popover"]', '.helptooltip', '#tour-step-tool', '.resettour', '.editing_move', '.questionflag', '.initialbar', '.fp-navbar', '[data-type="favorite-toggle"]', '[data-type="subscription-toggle"]', '[data-container="discussion-tools"]',
 ].join();
 // Blocks about the site or the moment, not about the course
