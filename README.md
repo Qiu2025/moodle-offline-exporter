@@ -31,9 +31,9 @@ The tab's title shows the progress, so you can do something else meanwhile. A no
 
 - **Lock**: the session expired. Click it, log in, and return to the export page to continue.
 - **Signal**: no connection, or the server is overloaded. It continues by itself.
-- **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the report lists the rest. A complete copy from before is left as it was.
+- **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the export says what is missing. A complete copy from before is left as it was.
 
-Exporting again to the same place downloads only the files that are missing or have changed, and the report lists what is new since the last time.
+Exporting again to the same place downloads only the files that are missing or have changed, and says what is new since the last time.
 
 ### Options
 
@@ -53,7 +53,6 @@ Course name/
   files/             PDFs, documents and videos, by section and activity
   pages/             forums, quiz reviews, assignments, grades and other pages
   assets/            styles and icons
-  report.html        what failed, was skipped, or is on another site
   export-data.json   used by the next export to skip files already saved
 ```
 
@@ -61,7 +60,7 @@ Every saved page has a search box: click the magnifying glass or press `/`. It l
 
 ## What does not work offline
 
-- Content on other sites, such as YouTube or Teams. The links stay on the pages and the report lists them. **Include external files** saves those that are public files.
+- Content on other sites, such as YouTube or Teams. The links stay on the pages, and are listed at the end of the export. **Include external files** saves those that are public files.
 - H5P activities, which are saved as a picture of their first screen.
 - Anything that needs the server, such as posting or submitting. Those buttons and the menus of the site are left out of the copy.
 
@@ -82,7 +81,7 @@ Exporting means opening the course page by page with your account, so Moodle rec
 
 You cannot undo these yourself. If the course is still running and this matters to you, wait until it ends.
 
-External tools and activity types the extension does not know are never opened. A tool could receive your name and email, and there is no telling what an unknown activity does. Besides Moodle's own activities, it knows these plugins, which only record the visit: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire and Scheduler. The report lists them with their links.
+External tools and activity types the extension does not know are never opened. A tool could receive your name and email, and there is no telling what an unknown activity does. Besides Moodle's own activities, it knows these plugins, which only record the visit: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire and Scheduler. They are listed with their links at the end of the export.
 
 ## Privacy
 

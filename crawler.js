@@ -313,7 +313,7 @@ export class Exporter {
     this.discover(doc, snap.url, rec);
     for (const m of snap.missing) this.report.failed.push([`${rec.title} (${m})`, rec.key, t('incomplete')]);
     this.count.pages++;
-    this.ui.log(rec.title); this.ui.item('page', rec.title);
+    this.ui.log(this.pageTitle(rec), 'i-page'); this.ui.item('page', this.pageTitle(rec));
   }
   pageName(key) {
     const u = new URL(key);
@@ -495,7 +495,7 @@ export class Exporter {
     rec.path = path; this.count.files++; this.readText(rec);
     if (this.since && !rec.pack && !(html && old)) this.report.fresh.push([path.slice(6), path, this.before.has(path) ? t('updated') : '']);
     if (Date.now() - this.noted > NOTE) { this.noted = Date.now(); this.saveState().catch(() => {}); } // in case the browser is closed
-    this.ui.log(path.slice(6)); this.ui.item('file', path.slice(6));
+    this.ui.log(path.split('/').pop(), 'i-file'); this.ui.item('file', path.slice(6));
   }
 
   // ---------- Styles, icons, images ----------
@@ -637,8 +637,7 @@ export class Exporter {
     if (whole) {
       const theme = doc.createElement('script'); theme.src = relPath(from, 'assets/theme.js'); csp.after(theme);
       const note = doc.createElement('p'); note.id = 'mo-note';
-      const link = doc.createElement('a'); link.href = relPath(from, 'report.html'); link.textContent = t('reportTitle');
-      note.append(t('copyNote', new Date().toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: 'long' })), ' · ', link);
+      note.textContent = t('copyNote', new Date().toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: 'long' }));
       (doc.querySelector('#region-main') || doc.body).append(note);
     }
     const s = doc.createElement('script'); s.src = relPath(from, 'assets/offline.js'); doc.body.append(s);
@@ -755,9 +754,9 @@ export class Exporter {
       }
       if (this.seen) for (const r of pages) if (!this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
       await this.write('assets/search.js', `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
-      await this.write('report.html', this.reportHtml());
+      if (Object.keys(this.prev).length) await this.out.removeEntry('report.html').catch(() => {}); // written by versions before 1.13
       this.complete = !this.partial;
-      return { partial: this.partial, folder: this.folder, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
+      return { partial: this.partial, folder: this.folder, since: this.since, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {
       if (this.out) await this.saveState().catch(() => {});
       this.stopped = true;
@@ -775,7 +774,7 @@ export class Exporter {
         this.check(); this.report.failed.push([rec.title, rec.key, e.message]);
       }
       rec.text = this.text(rec.html); rec.html = null;
-      this.ui.log(t('writing', rec.title)); this.ui.writing(pages.filter(r => !r.html).length / pages.length);
+      this.ui.log(t('writing', this.pageTitle(rec))); this.ui.writing(pages.filter(r => !r.html).length / pages.length);
     }));
     this.ui.writing(0);
     try {
@@ -783,32 +782,12 @@ export class Exporter {
       for (const s of this.sheets) await (this.hurry ? s.done.catch(() => (s.done = s.run())) : s.done); // one can bring in others
     } catch (e) { this.stopped = true; this.halt.abort(e); await Promise.allSettled([...jobs, ...this.sheets.map(s => s.done)]); throw e; }
   }
-  reportHtml(inCopy = true) {
-    const lang = chrome.i18n.getUILanguage(), site = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-    const row = ([name, u, why]) => {
-      const label = esc(name || u);
-      if (inCopy && /^(files|pages)\//.test(u)) return `<li><a href="${relPath('', u)}">${label}</a>${why ? `<small>${esc(why)}</small>` : ''}</li>`;
-      return `<li>${/^https?:/.test(u) ? `<a href="${esc(u)}" title="${esc(u)}">${label}</a>` : label}${why ? `<small>${esc(why)}</small>` : ''}</li>`;
-    };
-    const part = (cls, heading, note, rows) => rows.length ? `<section class="${cls}"><h2>${heading}<b>${rows.length}</b></h2>${note ? `<p>${note}</p>` : ''}<ul>${rows.map(row).join('')}</ul></section>` : '';
-    const sites = new Map();
-    for (const [u, [name, why]] of this.report.external) sites.set(site(u), [...(sites.get(site(u)) || []), [name, u, why]]);
-    const groups = [...sites].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-    return `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${t('reportTitle')}</title><style>${pageStyle()}
-header p,h2+p{margin:6px 0 0;color:var(--dim)}section,details{margin-top:40px}h2,summary{margin:0;font-size:18px;font-weight:600}h2 b,summary b,h3 b{margin-left:8px;color:var(--dim);font-weight:400}.bad h2{color:var(--bad)}.ok{margin-top:40px;color:var(--ok)}summary{cursor:pointer}h3{margin:28px 0 4px;font-size:14px;color:var(--dim);font-weight:600}ul{margin-top:8px}li{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}small{display:block;color:var(--dim)}</style>
-${themeSwitch()}<header><h1>${esc(this.title)}</h1><p>${inCopy ? `<a class="open" href="index.html">${t('reportOpen')}</a> · ` : ''}${esc(t('reportSummary', new Date().toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }), this.count.pages, this.count.files))}</p></header>
-${this.report.failed.length + this.report.skipped.length ? '' : `<p class="ok">${t('reportSaved')}</p>`}
-${part('', esc(t('reportNew', this.since && new Date(this.since).toLocaleDateString(lang, { dateStyle: 'medium' }))), '', this.report.fresh)}
-${part('bad', t('reportFailed'), t('reportFailedNote'), this.report.failed)}
-${part('', t('reportSkipped'), '', this.report.skipped)}
-${groups.length ? `<details><summary>${t('reportExternal')}<b>${this.report.external.size}</b></summary><p>${t('reportExternalNote')}</p>${groups.map(([host, rows]) => `<h3>${esc(host)}<b>${rows.length}</b></h3><ul>${rows.map(row).join('')}</ul>`).join('')}</details>` : ''}</html>`;
-  }
 }
 
 // The script of the saved pages, with its messages. search: the name of its search box
 const viewerScript = async search => `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search, nothing: t('copyNothing'), page: t('copyPage', '#'), theme: t('theme') })};\n` + await (await fetch(chrome.runtime.getURL('offline.js'))).text();
 
-// The look of the report and of the list of courses. A checkbox swaps light and dark, so that the report needs no script
+// The look of the list of courses. A checkbox swaps light and dark, so that it needs no script
 function pageStyle() {
   const saved = localStorage.theme, other = { light: 'dark', dark: 'light' };
   const scheme = saved ? `:root{color-scheme:${saved}}:root:has(#theme:checked){color-scheme:${other[saved]}}`

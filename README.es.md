@@ -31,9 +31,9 @@ El título de la pestaña muestra el progreso, así que puedes hacer otra cosa m
 
 - **Candado**: la sesión ha caducado. Púlsalo, inicia sesión y vuelve a la página de exportación para continuar.
 - **Señal**: no hay conexión o el servidor está saturado. Continúa por sí sola.
-- **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y el informe enumera el resto. Una copia completa anterior se queda como estaba.
+- **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y al final se indica qué falta. Una copia completa anterior se queda como estaba.
 
-Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten o hayan cambiado, y el informe enumera las novedades desde la última vez.
+Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten o hayan cambiado, y al final se indican las novedades desde la última vez.
 
 ### Opciones
 
@@ -53,7 +53,6 @@ Nombre del curso/
   files/             PDF, documentos y vídeos, por sección y actividad
   pages/             foros, revisiones de cuestionarios, tareas, notas y otras páginas
   assets/            estilos e iconos
-  report.html        lo que ha fallado, se ha omitido o está en otro sitio
   export-data.json   permite a la siguiente exportación omitir lo ya guardado
 ```
 
@@ -61,7 +60,7 @@ Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busc
 
 ## Qué no funciona sin conexión
 
-- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y el informe los enumera. **Incluir archivos externos** guarda los que sean archivos públicos.
+- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y aparecen al final de la exportación. **Incluir archivos externos** guarda los que sean archivos públicos.
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
 - Todo lo que necesita el servidor, como publicar o entregar. Esos botones y los menús del sitio no aparecen en la copia.
 
@@ -82,7 +81,7 @@ Exportar consiste en abrir el curso página por página con tu cuenta, así que 
 
 Tú no puedes deshacerlo. Si el curso sigue en marcha y esto te importa, espera a que termine.
 
-Las herramientas externas y los tipos de actividad que la extensión no conoce no se abren nunca. Una herramienta podría recibir tu nombre y tu correo, y no hay forma de saber qué hace una actividad desconocida. Además de las actividades propias de Moodle, conoce estos plugins, que solo registran la visita: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire y Scheduler. El informe los incluye con sus enlaces.
+Las herramientas externas y los tipos de actividad que la extensión no conoce no se abren nunca. Una herramienta podría recibir tu nombre y tu correo, y no hay forma de saber qué hace una actividad desconocida. Además de las actividades propias de Moodle, conoce estos plugins, que solo registran la visita: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire y Scheduler. Aparecen con sus enlaces al final de la exportación.
 
 ## Privacidad
 

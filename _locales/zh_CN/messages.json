@@ -48,13 +48,10 @@
     "message": "页面"
   },
   "files": {
-    "message": "文件"
+    "message": "新文件"
   },
   "downloaded": {
     "message": "已下载"
-  },
-  "openReport": {
-    "message": "查看报告"
   },
   "failed": {
     "message": "未保存"
@@ -63,7 +60,7 @@
     "message": "跳过"
   },
   "external": {
-    "message": "外部链接"
+    "message": "只能联网打开"
   },
   "stopped": {
     "message": "已停止"
@@ -97,30 +94,6 @@
   },
   "notAsset": {
     "message": "返回的不是图片或样式"
-  },
-  "reportTitle": {
-    "message": "导出报告"
-  },
-  "reportOpen": {
-    "message": "打开课程"
-  },
-  "reportSummary": {
-    "message": "$1 · $2 个页面 · $3 个文件"
-  },
-  "reportFailed": {
-    "message": "没有保存成功"
-  },
-  "reportFailedNote": {
-    "message": "再导出一次到同一个位置会重试这些。"
-  },
-  "reportSkipped": {
-    "message": "有意跳过"
-  },
-  "reportExternal": {
-    "message": "外部内容"
-  },
-  "reportExternalNote": {
-    "message": "需要联网才能打开。"
   },
   "copyMissing": {
     "message": "这个页面没有保存在离线副本里。"
@@ -191,9 +164,6 @@
   "finishing": {
     "message": "正在整理已保存的内容…"
   },
-  "partial": {
-    "message": "未导完：$1"
-  },
   "notReached": {
     "message": "导出中途停止，还没轮到"
   },
@@ -230,9 +200,6 @@
   "newFolder": {
     "message": "如果 Chrome 不接受那个文件夹，在里面新建一个就行，比如：文档 / Moodle。"
   },
-  "reportSaved": {
-    "message": "课程内容已全部保存。"
-  },
   "openCourseHint": {
     "message": "也可以在你的 Moodle 页面上点扩展图标。"
   },
@@ -266,9 +233,6 @@
   "updated": {
     "message": "已更新"
   },
-  "reportNew": {
-    "message": "$1 之后的新内容"
-  },
   "fresh": {
     "message": "新内容"
   },
@@ -282,7 +246,7 @@
     "message": "搜索所有课程"
   },
   "kept": {
-    "message": "$1 个已有，未重复下载"
+    "message": "$1 个之前已保存"
   },
   "courseFolder": {
     "message": "“$1”是某一门课的副本。请选择它外面那一层文件夹。"
@@ -296,17 +260,11 @@
   "history": {
     "message": "历史记录"
   },
-  "noHistory": {
-    "message": "还没有导出过课程。"
-  },
   "forget": {
     "message": "清除历史记录"
   },
   "close": {
     "message": "关闭"
-  },
-  "pastCounts": {
-    "message": "$1 个页面，$2 个文件，下载 $3 MB"
   },
   "unfinished": {
     "message": "未完成"
@@ -316,5 +274,32 @@
   },
   "lastSaved": {
     "message": "上次保存"
+  },
+  "onePage": {
+    "message": "1 个页面"
+  },
+  "manyPages": {
+    "message": "$1 个页面"
+  },
+  "oneFile": {
+    "message": "1 个文件"
+  },
+  "manyFiles": {
+    "message": "$1 个文件"
+  },
+  "oneKept": {
+    "message": "1 个之前已保存"
+  },
+  "downloadedMB": {
+    "message": "下载了 $1 MB"
+  },
+  "openIt": {
+    "message": "打开这个文件夹里的 $1"
+  },
+  "nothingNew": {
+    "message": "自 $1 以来没有新内容"
+  },
+  "retryNote": {
+    "message": "再次导出到同一位置即可重试，已保存的内容会保留。"
   }
 }

@@ -30,6 +30,7 @@ before(async () => {
   browser = await chromium.launchPersistentContext(path.join(tmp, 'profile'), {
     channel: 'chromium', headless: true, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
+  browser.on('page', p => p.on('crash', () => console.log(`a page crashed: ${p.url()}`)));
   worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
   id = new URL(worker.url()).host;
 });
@@ -44,6 +45,8 @@ async function openApp({ informed = true, query = { root: site.root, course: '7'
 }
 const state = (app, s) => app.waitForSelector(`body[data-state=${s}]`, { timeout: 60000 });
 
+// What the end of the export says: the text of the card, and the addresses it links to
+const outcome = async app => (await app.locator('#results').evaluate(e => [e.textContent, ...[...e.querySelectorAll('a')].map(a => a.href)])).join('\n');
 const clear = app => app.evaluate(async () => { const top = await navigator.storage.getDirectory(); for await (const n of top.keys()) await top.removeEntry(n, { recursive: true }); });
 
 async function save(app, to) { // private file system -> disk
@@ -132,7 +135,7 @@ test('the folder is remembered, and asked for again once it is gone', async () =
   await app.reload(); await app.waitForSelector('#place:not([hidden])');
   assert.equal(await app.innerText('#place-name'), 'Mis cursos');
   await app.click('#go'); await state(app, 'done');
-  assert.equal(await app.innerText('#now'), 'Mis cursos / Curso de prueba / index.html');
+  assert.equal(await app.innerText('#results b >> nth=0'), 'Mis cursos / Curso de prueba');
   assert.equal(await asked(), 1, 'asked for a folder it knows');
   await clear(app); await app.reload(); await app.waitForSelector('#place:not([hidden])');
   await app.click('#go'); await state(app, 'folder');
@@ -163,7 +166,10 @@ test('exports the course, and the copy works offline', async () => {
   const app = await openApp();
   await clear(app);
   await app.click('#go'); await state(app, 'done');
-  const out = path.join(tmp, 'copy');
+  const out = path.join(tmp, 'copy'), report = await outcome(app);
+  assert.match(await app.locator('#results .row').first().innerText(), /Curso de prueba\n+Open index\.html/);
+  assert.ok(!await app.locator('#results li').first().isVisible(), 'the details are not folded');
+  await app.locator('#results summary').first().click(); assert.ok(await app.locator('#results li').first().isVisible());
   const files = await save(app, out);
   await app.close();
   const dir = path.join(out, 'Curso de prueba');
@@ -177,8 +183,8 @@ test('exports the course, and the copy works offline', async () => {
   for (const bad of ['/login/logout', '/mod/quiz/startattempt', '/mod/lti/', '/mod/someplugin/', '/user/view']) assert.ok(!site.hits.some(h => h.startsWith(bad)), `opened ${bad}`);
   for (const f of files.filter(f => /\.(html|css|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /SECRET1|TOKEN1|javascript:window\.hacked=1">abrir/, `secret or script in ${f}`);
 
-  const report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
-  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} missing from the report`);
+  assert.ok(!files.includes('report.html'));
+  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} is not said to be missing`);
 
   assert.ok(!/view\.php\?id=51|libro\.png/.test(report), 'reported a page of the site or an image that can be read');
   assert.ok(!site.hits.includes('/mod/page/view.php?id=50'), 'opened a page from the menu of the site');
@@ -252,8 +258,9 @@ test('exports the course, and the copy works offline', async () => {
 });
 
 test('pauses when the session expires, resumes, and reuses saved files', async () => {
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done'); await app.reload();
   site.loggedIn = false; site.hits.length = 0;
-  const app = await openApp();
   await app.evaluate(() => {
     window.told = []; document.hasFocus = () => false;
     window.Notification = class { static permission = 'granted'; constructor(title, o) { told.push(`${title}: ${o.body}`); } };
@@ -263,8 +270,8 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
   await app.evaluate(() => window.dispatchEvent(new Event('focus')));
   await state(app, 'done');
   const told = await app.evaluate(() => told);
-  assert.equal(told.length, 2); assert.match(told[0], /Log in/); assert.match(told[1], /index\.html$/);
-  assert.equal(await app.innerText('#n-files'), '2');
+  assert.equal(told.length, 2); assert.match(told[0], /Log in/); assert.match(told[1], /Done: \d+ pages · 2 files$/);
+  assert.equal(await app.innerText('#n-files'), '0', 'counts as new what was already there'); assert.match(await app.innerText('#n-kept'), /^2 /);
   assert.equal(await app.innerText('#n-bytes'), '0.0');
   await app.close();
 });
@@ -288,7 +295,7 @@ test('leaves a folder alone that is not its own', async () => {
     await w.write('mine'); await w.close();
   });
   await app.click('#go'); await state(app, 'done');
-  assert.match(await app.innerText('#now'), /^Curso de prueba \(2\)/);
+  assert.match(await app.innerText('#results b >> nth=0'), /Curso de prueba \(2\)$/);
   assert.equal(await app.evaluate(async () => (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('index.html')).getFile()).text()), 'mine');
   await app.close();
 });
@@ -307,14 +314,14 @@ test('recovers by itself from errors, silent connections and an overloaded serve
   assert.match(await app.title(), /^⚠ /);
   await app.click('#go'); await state(app, 'done');
   assert.match(await app.title(), /^✓ /);
-  for (const box of await app.$$eval('#progress svg:not([hidden] *)', all => all.map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
+  for (const box of await app.$$eval('#progress svg', all => all.filter(i => i.checkVisibility()).map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
   const files = await save(app, path.join(tmp, 'recovered'));
   const dir = path.join(tmp, 'recovered', 'Curso de prueba');
   assert.ok(files.includes('pages/page-1.html'));
   assert.match(fs.readFileSync(path.join(dir, 'pages/quiz-6.html'), 'utf8'), /<h1>Test<\/h1>/);
   assert.deepEqual(fs.readFileSync(path.join(dir, 'files/01 - Tema 1/Guía.pdf')), PDF);
-  const report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
-  assert.ok(!/page\/view\.php\?id=1"|foto\.png|resource/.test(report), 'reported something that was saved in the end');
+  const report = await outcome(app);
+  assert.ok(!/page\/view\.php\?id=1$|foto\.png|resource/m.test(report), 'reported something that was saved in the end');
   assert.ok(Object.values(site.trouble).every(l => !l.length), 'a problem never came up');
   await app.close();
 });
@@ -353,7 +360,7 @@ test('stopping leaves a copy that works, and never replaces a complete one', asy
   await app.click('#go'); await state(app, 'fail');
   const files = await save(app, path.join(tmp, 'partial'));
   assert.ok(files.includes('index.html') && files.includes('assets/offline.js'), `got ${files}`);
-  assert.match(fs.readFileSync(path.join(tmp, 'partial', 'Curso de prueba', 'report.html'), 'utf8'), /quiz\/view\.php\?id=6/);
+  assert.match(await outcome(app), /quiz\/view\.php\?id=6/); assert.match(await outcome(app), /^Incomplete/);
   await app.close();
 
   site.trouble = {};
@@ -383,9 +390,8 @@ test('exports several courses, goes on after one that is closed, and lists them'
   await app.click('#all');
   assert.equal(await app.locator('#courses input:checked').count(), 3);
   await app.click('#go'); await state(app, 'done');
-  const rows = await app.locator('#results li').allInnerTexts();
-  assert.equal(rows.length, 3); assert.match(rows[2], /^Curso cerrado: /);
-  assert.equal(await app.innerText('#now'), 'Moodle.html');
+  const rows = await app.locator('#results > *').allInnerTexts();
+  assert.equal(rows.length, 4); assert.match(rows[0], /Open Moodle\.html/); assert.match(rows[1], /^Curso de prueba\n/); assert.match(rows[3], /^Curso cerrado\n+You no longer/);
   assert.match(app.url(), /pick=9/);
 
   const out = path.join(tmp, 'several'); await save(app, out); await app.close();
@@ -394,6 +400,8 @@ test('exports several courses, goes on after one that is closed, and lists them'
     const page = await (await viewer.newContext({ offline: true })).newPage();
     await page.goto(pathToFileURL(path.join(out, 'Moodle.html')).href);
     assert.equal(await page.locator('a').count(), 2);
+    const back = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor), before = await back();
+    await page.click('#theme'); assert.notEqual(await back(), before, 'light and dark do not swap in the list of courses');
     await page.locator('#mo-lens').click(); await page.keyboard.type('gradiente');
     await page.waitForSelector('#mo-search a');
     assert.match(await page.locator('#mo-search a').first().getAttribute('href'), /\/Curso%20de%20prueba\/files\/.*#page=2$/);
@@ -422,7 +430,7 @@ test('exports a course that opens straight on its only activity', async () => {
   const now = await save(more, path.join(tmp, 'single'));
   assert.ok(now.some(f => /^files\/.+\/Tema- repaso\.pdf$/.test(f)), `got ${now.filter(f => f.startsWith('files'))}`);
   assert.match(index(), /href="files\/[^"]+\/Tema-%20repaso\.pdf"/);
-  const report = fs.readFileSync(path.join(at, 'report.html'), 'utf8');
+  const report = await outcome(more);
   assert.equal(await more.evaluate(() => localStorage.ext), '1');
   await more.evaluate(() => localStorage.removeItem('ext'));
   assert.ok(report.includes('privado.pdf') && !report.includes('apuntes.pdf'), 'the report does not match what was saved');
@@ -438,7 +446,7 @@ test('remembers the files already saved when its page is closed halfway', async 
   site.trouble = {};
   const again = await openApp();
   await again.click('#go'); await state(again, 'done');
-  assert.equal(await again.innerText('#n-files'), '2');
+  assert.match(await again.innerText('#n-kept'), /^2 /);
   assert.equal(await again.innerText('#n-bytes'), '0.0');
   const got = await again.evaluate(async () => JSON.parse(await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('export-data.json')).getFile()).text()).complete);
   assert.equal(got, true);
@@ -448,17 +456,15 @@ test('remembers the files already saved when its page is closed halfway', async 
 test('downloads again only what changed, and reports what is new', async () => {
   const app = await openApp(); await clear(app);
   await app.click('#go'); await state(app, 'done');
-  assert.equal(await app.locator('.report .new').count(), 0, 'a first export has nothing new');
+  assert.equal(await app.locator('#results .new').count(), 0, 'a first export has nothing new');
   await app.reload(); site.hits.length = 0; site.version = 2;
   await app.click('#go'); await state(app, 'done');
   site.version = 1;
-  assert.match(await app.locator('.report .new').innerText(), /^2 /);
-  const out = path.join(tmp, 'again'); await save(app, out); await app.close();
-  const dir = path.join(out, 'Curso de prueba'), report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
-  const notes = report.match(/href="(files\/[^"]*notas\.pdf)"/);
-  assert.ok(notes && /href="pages\/page-12\.html">Repaso|href="pages\/page-12\.html">12/.test(report), 'the report does not say what is new');
-  assert.equal(fs.readFileSync(path.join(dir, decodeURIComponent(notes[1])), 'utf8'), 'v2');
-  assert.ok(!/href="files[^"]*Gu/.test(report), 'a file that did not change is said to be new');
+  assert.match(await app.locator('#results .new').innerText(), /2$/);
+  const news = await app.locator('.part:has(.new) li').allTextContents();
+  assert.ok(news.length === 2 && news.some(n => /notas\.pdf.*Updated/.test(n)) && news.some(n => /^(Repaso|12)/.test(n)), `new: ${news}`);
+  const out = path.join(tmp, 'again'), files = await save(app, out); await app.close();
+  assert.equal(fs.readFileSync(path.join(out, 'Curso de prueba', files.find(f => /notas\.pdf$/.test(f))), 'utf8'), 'v2');
 });
 
 test('does not download again from a server that compresses, nor when the copy itself is chosen', async () => {
@@ -472,7 +478,8 @@ test('does not download again from a server that compresses, nor when the copy i
     await app.reload(); await pick(name); site.hits.length = 0;
     await app.click('#go'); await state(app, 'done');
     assert.match(await app.innerText('#n-kept'), /^2 /, `chose "${name}"`);
-    assert.equal(await app.locator('.report .new').count(), 0);
+    assert.equal(await app.innerText('#n-files'), '0');
+    assert.equal(await app.locator('#results .new').count(), 0); assert.match(await outcome(app), /Nothing new since/);
   }
   site.compressed = false;
   assert.deepEqual(await app.evaluate(async () => { const top = await navigator.storage.getDirectory(), out = []; for await (const n of (await top.getDirectoryHandle('Curso de prueba')).keys()) out.push(n); return out.filter(n => /curso/i.test(n)); }), [], 'a copy inside the copy');
@@ -495,7 +502,7 @@ test('makes a folder of its own among other things, and refuses the copy of anot
   await app.click('#go'); await app.waitForFunction(() => /Chrome/.test(document.getElementById('hint').textContent));
   await app.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Cosas'); });
   await app.click('#go'); await state(app, 'done');
-  assert.equal(await app.innerText('#now'), 'Moodle / Curso de prueba / index.html');
+  assert.equal(await app.innerText('#results b >> nth=0'), 'Moodle / Curso de prueba');
   assert.ok(await app.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Cosas')).getDirectoryHandle('Moodle')).getDirectoryHandle('Curso de prueba').then(() => true)));
   await app.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('export'); q.onsuccess = q.onblocked = r; }));
   await app.close();
@@ -516,8 +523,8 @@ test('keeps a history that starts a course again and can be cleared', async () =
   assert.match(await app.locator('#entries small').first().innerText(), /2 files/);
   await app.locator('#entries button').first().click(); await app.waitForURL(/course=7/); await state(app, 'idle');
   assert.equal(await app.innerText('#title'), 'Curso de prueba');
-  await app.click('#past'); await app.click('#forget'); await app.click('#past');
-  assert.ok(await app.locator('#no-history').isVisible() && !await app.locator('#entries li').count());
+  await app.click('#past'); await app.click('#forget');
+  assert.ok(await app.locator('#past').isHidden(), 'offers an empty history');
   await app.close();
 });
 
@@ -535,7 +542,7 @@ test('a file that does not fit where it belongs is saved under a shorter path', 
   assert.ok(fs.readFileSync(path.join(out, 'Curso de prueba/pages/page-1.html'), 'utf8').includes(notes.split('/').map(encodeURIComponent).join('/')), 'the link does not follow');
 });
 
-test('light and dark can be swapped, and the report follows without scripts', async () => {
+test('light and dark can be swapped', async () => {
   const app = await openApp();
   await app.emulateMedia({ colorScheme: 'dark' });
   const back = p => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -544,12 +551,6 @@ test('light and dark can be swapped, and the report follows without scripts', as
   const light = await back(app);
   assert.notEqual(light, dark);
   await app.reload(); assert.equal(await back(app), light, 'the choice was forgotten');
-  const html = await app.evaluate(async () => (await import('./crawler.js')).Exporter.prototype.reportHtml.call({ title: '<b>', count: { pages: 1, files: 1 }, report: { fresh: [], failed: [], skipped: [], external: new Map([['https://example.com/a', ['A', '']]]) } }));
-  assert.ok(!/<script|<b><\/h1>/.test(html));
   await app.evaluate(() => localStorage.removeItem('theme'));
   await app.close();
-  const page = await browser.newPage(); await page.setContent(html);
-  assert.equal(await back(page), light);
-  await page.click('#theme'); assert.equal(await back(page), dark);
-  await page.close();
 });

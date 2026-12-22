@@ -48,13 +48,10 @@
     "message": "Pages"
   },
   "files": {
-    "message": "Files"
+    "message": "New files"
   },
   "downloaded": {
     "message": "Downloaded"
-  },
-  "openReport": {
-    "message": "Open the report"
   },
   "failed": {
     "message": "Not saved"
@@ -63,7 +60,7 @@
     "message": "Skipped"
   },
   "external": {
-    "message": "External links"
+    "message": "Online only"
   },
   "stopped": {
     "message": "Stopped"
@@ -97,30 +94,6 @@
   },
   "notAsset": {
     "message": "The server did not return an image or style"
-  },
-  "reportTitle": {
-    "message": "Export report"
-  },
-  "reportOpen": {
-    "message": "Open the course"
-  },
-  "reportSummary": {
-    "message": "$1 · Pages: $2 · Files: $3"
-  },
-  "reportFailed": {
-    "message": "Not saved"
-  },
-  "reportFailedNote": {
-    "message": "Export again to the same place to retry."
-  },
-  "reportSkipped": {
-    "message": "Skipped on purpose"
-  },
-  "reportExternal": {
-    "message": "On other sites"
-  },
-  "reportExternalNote": {
-    "message": "These open only online."
   },
   "copyMissing": {
     "message": "This page is not in the offline copy."
@@ -191,9 +164,6 @@
   "finishing": {
     "message": "Finishing what is already saved…"
   },
-  "partial": {
-    "message": "Incomplete: $1"
-  },
   "notReached": {
     "message": "Not reached: the export was stopped"
   },
@@ -230,9 +200,6 @@
   "newFolder": {
     "message": "If Chrome refused the folder, make one inside it. For example: Documents / Moodle."
   },
-  "reportSaved": {
-    "message": "Everything in the course was saved."
-  },
   "openCourseHint": {
     "message": "Or click the extension’s icon on your Moodle."
   },
@@ -266,9 +233,6 @@
   "updated": {
     "message": "Updated"
   },
-  "reportNew": {
-    "message": "New since $1"
-  },
   "fresh": {
     "message": "New"
   },
@@ -296,17 +260,11 @@
   "history": {
     "message": "History"
   },
-  "noHistory": {
-    "message": "Nothing exported yet."
-  },
   "forget": {
     "message": "Clear history"
   },
   "close": {
     "message": "Close"
-  },
-  "pastCounts": {
-    "message": "$1 pages, $2 files, $3 MB downloaded"
   },
   "unfinished": {
     "message": "Incomplete"
@@ -316,5 +274,32 @@
   },
   "lastSaved": {
     "message": "Last saved"
+  },
+  "onePage": {
+    "message": "1 page"
+  },
+  "manyPages": {
+    "message": "$1 pages"
+  },
+  "oneFile": {
+    "message": "1 file"
+  },
+  "manyFiles": {
+    "message": "$1 files"
+  },
+  "oneKept": {
+    "message": "1 already saved"
+  },
+  "downloadedMB": {
+    "message": "$1 MB downloaded"
+  },
+  "openIt": {
+    "message": "Open $1 in this folder"
+  },
+  "nothingNew": {
+    "message": "Nothing new since $1"
+  },
+  "retryNote": {
+    "message": "Export again to the same place to try once more. What is already saved is kept."
   }
 }
