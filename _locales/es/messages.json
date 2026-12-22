@@ -48,13 +48,10 @@
     "message": "Páginas"
   },
   "files": {
-    "message": "Archivos"
+    "message": "Archivos nuevos"
   },
   "downloaded": {
     "message": "Descargado"
-  },
-  "openReport": {
-    "message": "Abrir el informe"
   },
   "failed": {
     "message": "Sin guardar"
@@ -63,7 +60,7 @@
     "message": "Omitidos"
   },
   "external": {
-    "message": "Enlaces externos"
+    "message": "Solo en línea"
   },
   "stopped": {
     "message": "Detenido"
@@ -97,30 +94,6 @@
   },
   "notAsset": {
     "message": "El servidor no ha devuelto una imagen ni un estilo"
-  },
-  "reportTitle": {
-    "message": "Informe de exportación"
-  },
-  "reportOpen": {
-    "message": "Abrir el curso"
-  },
-  "reportSummary": {
-    "message": "$1 · Páginas: $2 · Archivos: $3"
-  },
-  "reportFailed": {
-    "message": "No se ha guardado"
-  },
-  "reportFailedNote": {
-    "message": "Exporta de nuevo en el mismo lugar para reintentarlo."
-  },
-  "reportSkipped": {
-    "message": "Omitido a propósito"
-  },
-  "reportExternal": {
-    "message": "En otros sitios"
-  },
-  "reportExternalNote": {
-    "message": "Solo se abren con conexión."
   },
   "copyMissing": {
     "message": "Esta página no está en la copia sin conexión."
@@ -191,9 +164,6 @@
   "finishing": {
     "message": "Terminando lo que ya está guardado…"
   },
-  "partial": {
-    "message": "Incompleta: $1"
-  },
   "notReached": {
     "message": "No se llegó: se detuvo la exportación"
   },
@@ -230,9 +200,6 @@
   "newFolder": {
     "message": "Si Chrome no aceptó la carpeta, crea otra dentro. Por ejemplo: Documentos / Moodle."
   },
-  "reportSaved": {
-    "message": "Se ha guardado todo el curso."
-  },
   "openCourseHint": {
     "message": "O pulsa el icono de la extensión en tu Moodle."
   },
@@ -266,9 +233,6 @@
   "updated": {
     "message": "Actualizado"
   },
-  "reportNew": {
-    "message": "Novedades desde el $1"
-  },
   "fresh": {
     "message": "Novedades"
   },
@@ -296,17 +260,11 @@
   "history": {
     "message": "Historial"
   },
-  "noHistory": {
-    "message": "Aún no has exportado nada."
-  },
   "forget": {
     "message": "Borrar historial"
   },
   "close": {
     "message": "Cerrar"
-  },
-  "pastCounts": {
-    "message": "$1 páginas, $2 archivos, $3 MB descargados"
   },
   "unfinished": {
     "message": "Incompleta"
@@ -316,5 +274,32 @@
   },
   "lastSaved": {
     "message": "Guardado por última vez"
+  },
+  "onePage": {
+    "message": "1 página"
+  },
+  "manyPages": {
+    "message": "$1 páginas"
+  },
+  "oneFile": {
+    "message": "1 archivo"
+  },
+  "manyFiles": {
+    "message": "$1 archivos"
+  },
+  "oneKept": {
+    "message": "1 ya guardado"
+  },
+  "downloadedMB": {
+    "message": "$1 MB descargados"
+  },
+  "openIt": {
+    "message": "Abre $1 en esta carpeta"
+  },
+  "nothingNew": {
+    "message": "Sin novedades desde el $1"
+  },
+  "retryNote": {
+    "message": "Exporta de nuevo en el mismo sitio para reintentarlo. Lo ya guardado se conserva."
   }
 }

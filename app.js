@@ -104,15 +104,14 @@ function remember(results, courses) {
   }
   // Those that were in the folder from before there was a history
   for (const c of courses) if (!all.some(e => e.root === c.root && e.id === c.id)) all.push(c);
-  localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100));
+  localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100)); $('past').hidden = false;
 }
 function showPast() {
   const all = past(), busy = /^(run|login|offline)$/.test(document.body.dataset.state);
-  $('no-history').hidden = all.length; $('forget').hidden = !all.length;
   $('entries').replaceChildren(...all.map(e => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), what = document.createElement('small');
     n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang);
-    what.textContent = [e.folder, e.files !== undefined && t('pastCounts', e.pages, e.files, e.mb), e.fresh && `${t('fresh')}: ${e.fresh}`].filter(Boolean).join(' · ');
+    what.textContent = [e.folder, e.files !== undefined && `${pagesOf(e.pages)} · ${filesOf(e.files)} · ${t('downloadedMB', e.mb)}`, e.fresh && `${t('fresh')}: ${e.fresh}`].filter(Boolean).join(' · ');
     if (e.partial || e.failed) { const s = document.createElement('span'); s.className = 'bad'; s.textContent = ` · ${e.partial ? t('unfinished') : `${t('failed')}: ${e.failed}`}`; what.append(s); }
     b.append(n, when, what); b.disabled = busy; b.title = busy ? '' : t('exportAgain');
     b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name, list: JSON.stringify(e.root === root ? list : []) }));
@@ -120,8 +119,8 @@ function showPast() {
   }));
   $('history').showModal();
 }
-$('past').onclick = showPast;
-$('forget').onclick = () => { localStorage.removeItem('history'); $('history').close(); };
+$('past').onclick = showPast; $('past').hidden = !past().length;
+$('forget').onclick = () => { localStorage.removeItem('history'); $('past').hidden = true; $('history').close(); };
 
 // The list to choose several courses from
 function showCourses() {
@@ -144,30 +143,71 @@ function showCourses() {
 }
 $('more').onclick = showCourses;
 
+// Shows a line under the counts, with an icon if it is something that was just saved
+let shown = 0;
+function say(text, icon = '') {
+  if (icon && Date.now() - shown < 300) return; // too fast to read
+  shown = Date.now();
+  const [svg, line] = $('now').children;
+  svg.toggleAttribute('hidden', !icon); svg.firstChild.setAttribute('href', '#' + icon); line.textContent = text;
+}
+const pagesOf = n => n === 1 ? t('onePage') : t('manyPages', n), filesOf = n => n === 1 ? t('oneFile') : t('manyFiles', n), keptOf = n => n === 1 ? t('oneKept') : t('kept', n);
+
+function make(tag, cls, ...inside) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(x => x)); return e; }
+function glyph(id) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); u.setAttribute('href', '#' + id); s.setAttribute('aria-hidden', 'true'); s.append(u); return s; }
+const line = (icon, text, note, cls) => [glyph(icon), make('span', cls, make('b', '', text), note && make('small', '', note))];
+
+// What an export saved and, folded, everything that is new or not in the copy
+function outcome(r) {
+  const { report, count } = r.ex, host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const label = (name, url) => { // a file that was never opened has only its address
+    if (name && !/^https?:/.test(name)) return name;
+    try { const u = new URL(url || name); return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || u.hostname); } catch { return name || url; }
+  };
+  const part = (icon, text, cls, rows, note) => {
+    if (!rows.length) return null;
+    const list = make('ul', '', ...rows.map(([name, url, why]) => {
+      const a = make(/^https?:/.test(url) ? 'a' : 'span', '', label(name, url));
+      if (a.localName === 'a') { a.href = a.title = url; a.target = '_blank'; a.rel = 'noreferrer'; }
+      return make('li', '', a, why && make('small', '', why));
+    }));
+    return make('details', 'part', make('summary', cls, glyph(icon), make('b', '', text), make('i', '', String(rows.length)), glyph('i-more')), note && make('p', '', note), list);
+  };
+  const what = r.since && !r.fresh ? t('nothingNew', day(r.since)) : [t('downloadedMB', (count.bytes / 1048576).toFixed(1)), count.reused && keptOf(count.reused)].filter(Boolean).join(' · ');
+  return {
+    what: `${pagesOf(count.pages)} · ${filesOf(count.files)}`, note: what,
+    parts: [
+      part('i-alert', t('failed'), 'bad', report.failed, t('retryNote')),
+      part('i-new', t('fresh'), 'new', report.fresh),
+      part('i-skip', t('skipped'), '', report.skipped),
+      part('i-link', t('external'), '', [...report.external].map(([u, [name, why]]) => [name, u, why || host(u)])),
+    ].filter(Boolean),
+  };
+}
+
 function finish(results, library) {
   const bad = results.filter(r => r.error || r.partial), one = results.length === 1 && results[0];
   if (one ? bad.length : bad.length === results.length || bad.some(r => r.partial)) state('fail'); else { ring(100); state('done'); }
   // Trying again starts with the courses that are missing
   if (bad.length) { q.set('pick', bad.map(r => r.id).join()); history.replaceState(null, '', '?' + q); }
-  const at = (...parts) => parts.filter(Boolean).join(' / ');
-  const where = r => r.error || (r.partial ? t('partial', at(one && place?.name, r.folder, 'index.html')) : at(one && place?.name, r.folder, 'index.html'));
-  if (one) $('now').textContent = where(one); else { title(t('courses', results.length)); $('now').textContent = library ? at(place?.name, library) : ''; }
-  for (const r of results) {
-    const row = document.createElement('li');
-    if (!one) { const s = document.createElement('span'); s.className = r.error || r.partial ? 'bad' : ''; s.textContent = r.error ? `${r.label}: ${r.error}` : where(r); row.append(s); }
-    if (r.ex && r.fresh + r.failed + r.skipped + r.external) {
-      const b = document.createElement('button'); b.className = 'report'; b.title = t('openReport');
-      for (const [n, icon, label, cls] of [[r.fresh, 'i-new', t('fresh'), 'new'], [r.failed, 'i-alert', t('failed'), 'bad'], [r.skipped, 'i-skip', t('skipped'), ''], [r.external, 'i-link', t('external'), '']]) {
-        if (!n) continue;
-        const s = document.createElement('span'); s.className = cls;
-        s.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>${n} ${label}`; b.append(s);
+  if (!one) title(t('courses', results.length));
+  const where = (parts, file) => make('div', 'row', ...line('i-folder', parts.filter(Boolean).join(' / '), t('openIt', file)));
+  say(one && one.error || '');
+  if (one ? one.ex : results.some(r => r.ex)) {
+    $('results').hidden = false;
+    if (one) {
+      const o = outcome(one);
+      $('results').append(...[one.partial && make('div', 'row', ...line('i-alert', t('unfinished'), t('retryNote'), 'bad')), where([place?.name, one.folder], 'index.html'), make('div', 'row', ...line('i-page', o.what, o.note)), ...o.parts].filter(Boolean));
+    } else {
+      if (library) $('results').append(where([place?.name || t('libraryTitle')], library));
+      for (const r of results) {
+        if (!r.ex) { $('results').append(make('div', 'row', ...line('i-alert', r.label, r.error, 'bad'))); continue; }
+        const o = outcome(r), head = line(r.partial || r.failed ? 'i-alert' : 'i-done', r.folder, [r.partial && t('unfinished'), o.what, o.note].filter(Boolean).join(' · '), r.partial || r.failed ? 'bad' : 'good');
+        $('results').append(o.parts.length ? make('details', 'course', make('summary', '', ...head, glyph('i-more')), ...o.parts) : make('div', 'row', ...head));
       }
-      b.onclick = () => open(URL.createObjectURL(new Blob([r.ex.reportHtml(false)], { type: 'text/html' })));
-      row.append(b);
     }
-    if (row.childElementCount) $('results').append(row);
   }
-  tell($('now').textContent || t('done'));
+  tell(one ? one.error || `${one.partial ? t('unfinished') : t('done')}: ${outcome(one).what}` : t('done'));
 }
 
 // Opens a dialog; true if the user agreed, false if they declined or pressed Escape
@@ -250,21 +290,21 @@ async function start() {
     // The permission prompt was open too long, so the browser wants another click
     if (e.name === 'SecurityError') state('folder');
     else if (e.name === 'AbortError') refused();
-    else { state('fail'); $('now').textContent = e.message; }
+    else { state('fail'); say(e.message); }
     return;
   }
   state('run');
   const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
   const ui = {
     title: text => title(jobs.length > 1 ? `${results.length + 1}/${jobs.length} · ${text}` : text),
-    log(m) { $('now').textContent = m; },
+    log: say,
     item(kind, label) {
       if ($('tiles').childElementCount >= 800) return;
       const i = document.createElement('i'); i.className = kind; i.title = label; $('tiles').append(i);
     },
     stats(s) {
-      $('n-pages').textContent = total.pages + s.pages; $('n-files').textContent = total.files + s.files; $('n-bytes').textContent = ((total.bytes + s.bytes) / 1048576).toFixed(1);
-      $('n-kept').textContent = t('kept', total.reused + s.reused); $('kept').hidden = !(total.reused + s.reused);
+      $('n-pages').textContent = total.pages + s.pages; $('n-files').textContent = total.files + s.files - total.reused - s.reused; $('n-bytes').textContent = ((total.bytes + s.bytes) / 1048576).toFixed(1);
+      $('n-kept').textContent = keptOf(total.reused + s.reused); $('kept').hidden = !(total.reused + s.reused);
       const n = s.pages + s.files; // the total is discovered along the way, so the ring only moves forward
       const part = n > 1 ? 90 * n / (n + s.left) * Math.min(1, n / 10) : 2;
       best = Math.max(best, (100 * results.length + part) / jobs.length); ring(best); tabTitle();

@@ -13,13 +13,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #go { position: relative; width: 160px; height: 160px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--hot); cursor: pointer; }
 #go::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: currentColor; opacity: .1; transition: opacity .2s, inset .2s; }
 #go:hover::before { opacity: .18; inset: 10px; }
-#go:focus-visible, .report:focus-visible { outline: 2px solid var(--hot); outline-offset: 6px; }
+#go:focus-visible { outline: 2px solid var(--hot); outline-offset: 6px; }
 .ring { position: absolute; inset: 0; transform: rotate(-90deg); stroke-width: 4; overflow: visible; }
 .ring circle:first-child { stroke: var(--line); }
 #bar { stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; transition: stroke-dashoffset .5s; }
 .glyph { position: absolute; inset: 52px; width: 56px; height: 56px; }
 [data-state=run] #bar, [data-state=login] #bar, [data-state=offline] #bar, [data-state=done] #bar { opacity: 1; }
-[data-state=login] #go, [data-state=offline] #go, [data-state=folder] #go { animation: pulse 1.6s ease-in-out infinite; }
+[data-state=login] #go, [data-state=offline] #go { animation: pulse 1.6s ease-in-out infinite; }
 [data-state=done] #go { color: var(--ok); cursor: default; }
 [data-state=fail] #go { color: var(--bad); }
 @keyframes pulse { 50% { opacity: .45; } }
@@ -61,10 +61,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #scene { flex: none; width: min(320px, 100%); margin-bottom: 28px; color: var(--dim); }
 #scene .card { color: var(--hot); }
 #scene .card rect { fill: color-mix(in srgb, currentColor 10%, transparent); }
-#scene .flow { color: var(--hot); stroke-width: 3; stroke-dasharray: .1 10.5; animation: flow .9s linear infinite; }
+#scene .flow { color: var(--hot); stroke-width: 3; stroke-dasharray: .1 10.5; }
 #scene .box { fill: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--ok); }
 #scene .tick { color: var(--ok); stroke-width: 3; }
-@keyframes flow { to { stroke-dashoffset: -10.6; } }
 #connect { width: 320px; max-width: 100%; }
 #address { width: 100%; height: 48px; padding: 0 20px; border: 1px solid var(--line); border-radius: 24px; background: none; color: var(--fg); font: inherit; font-size: 16px; text-align: center; }
 #address::placeholder { color: var(--dim); }
@@ -85,7 +84,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #counts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin: 0; padding: 0; list-style: none; color: var(--dim); }
 #counts li { display: flex; align-items: center; gap: 6px; }
 #counts b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
-#counts svg, .report svg { width: 20px; height: 20px; flex: none; }
+#counts svg { width: 20px; height: 20px; flex: none; }
 #counts .file svg { color: var(--hot); }
 #kept svg { color: var(--ok); }
 /* One tile lights up for each saved item */
@@ -94,20 +93,44 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #tiles i.file { background: var(--hot); }
 #tiles i.kept { background: color-mix(in srgb, var(--ok) 55%, transparent); }
 @keyframes pop { from { transform: scale(0); } }
-/* At the end, the outcome comes before the tiles */
-:is([data-state=done], [data-state=fail]) #tiles { order: 1; }
-#now { width: 100%; min-height: 1.5em; margin: 24px 0 0; color: var(--dim); font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-state=done] #now, [data-state=fail] #now { white-space: normal; overflow-wrap: anywhere; font-size: 15px; color: var(--fg); }
-#results { width: 100%; margin: 16px 0 0; padding: 0; list-style: none; }
-#results li { display: flex; justify-content: center; align-items: center; gap: 16px; min-height: 40px; }
-#results li > span { flex: 1; overflow-wrap: anywhere; }
-#results li:has(> span) { border-top: 1px solid var(--line); padding: 6px 0; }
-#results .bad { color: var(--bad); }
-.report { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; padding: 8px 14px; border: 0; border-radius: 20px; background: none; color: var(--dim); font: inherit; cursor: pointer; }
-.report:hover { background: var(--line); color: var(--fg); }
-.report span { display: flex; align-items: center; gap: 5px; }
-.report .bad { color: var(--bad); }
-.report .new { color: var(--hot); }
+#now { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 24px; margin: 20px 0 0; color: var(--dim); }
+#now svg { width: 18px; height: 18px; flex: none; }
+#now span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-state=fail] #now span { white-space: normal; overflow-wrap: anywhere; text-align: center; color: var(--fg); }
+
+/* At the end, one card: where the copy is, what it holds and, folded, what is not in it */
+:is([data-state=done], [data-state=fail]) :is(#counts, #tiles, #now:not(:has(span:not(:empty)))) { display: none; }
+[data-state=done] main, [data-state=fail] main { padding-top: 10vh; }
+[data-state=done] h1, [data-state=fail] h1 { margin-bottom: 28px; }
+:is([data-state=done], [data-state=fail]) #go { width: 88px; height: 88px; }
+:is([data-state=done], [data-state=fail]) #go::before { inset: 8px; }
+:is([data-state=done], [data-state=fail]) .glyph { inset: 26px; width: 36px; height: 36px; }
+:is([data-state=done], [data-state=fail]) .ring { stroke-width: 6; }
+:is([data-state=done], [data-state=fail]) #progress { margin-top: 28px; }
+#results { width: 100%; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+#results > * + *, .course .part { border-top: 1px solid var(--line); }
+.row, summary { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+#results svg { width: 22px; height: 22px; flex: none; color: var(--dim); }
+#results b { font-weight: 500; overflow-wrap: anywhere; }
+#results span > b { display: block; }
+#results small { display: block; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+.row > span, summary > span { flex: 1; min-width: 0; }
+summary { list-style: none; cursor: pointer; }
+summary:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
+summary:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; border-radius: 16px; }
+.part > summary { padding-block: 11px; }
+summary i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
+summary svg:last-child { width: 18px !important; margin-left: auto; transition: transform .15s; }
+details[open] > summary svg:last-child { transform: rotate(180deg); }
+#results .bad b, #results summary.bad svg:first-child, #results svg:has(+ .bad) { color: var(--bad); }
+#results summary.new svg:first-child { color: var(--hot); }
+#results svg:has(+ .good) { color: var(--ok); }
+.part p { margin: 0; padding: 0 18px 8px 54px; color: var(--dim); font-size: 13px; }
+.part ul { margin: 0; padding: 0 18px 10px 54px; list-style: none; }
+.part li { padding: 7px 0; overflow-wrap: anywhere; line-height: 1.4; }
+.part a { color: inherit; text-decoration: none; }
+.part a:hover, .part a:focus-visible { color: var(--hot); text-decoration: underline; }
+.course > .part { margin-left: 36px; }
 #corner { position: fixed; right: 20px; bottom: 20px; display: flex; gap: 4px; }
 #corner button { width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; background: none; color: var(--dim); cursor: pointer; }
 #corner svg { display: block; width: 20px; height: 20px; }
@@ -122,10 +145,9 @@ dialog { max-width: 420px; padding: 28px; border: 1px solid var(--line); border-
 #entries button:hover:enabled { background: color-mix(in srgb, var(--hot) 8%, transparent); }
 #entries button:disabled { cursor: default; }
 #entries b { font-weight: 500; overflow-wrap: anywhere; }
-#entries time, #entries small, #no-history { color: var(--dim); font-size: 13px; }
+#entries time, #entries small { color: var(--dim); font-size: 13px; }
 #entries small { grid-column: 1 / -1; }
 #entries .bad { color: var(--bad); }
-#no-history { margin: 0; }
 #list time { margin-left: auto; flex: none; color: var(--dim); font-size: 13px; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { margin: 0 0 20px; font-size: 20px; font-weight: 600; }

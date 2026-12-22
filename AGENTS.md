@@ -27,7 +27,7 @@ carried out.
 - Fix the root cause in the shared code, not in every caller.
 - Finish it or leave it out: no option that does nothing, no text explaining
   away odd behaviour.
-- Fail loudly. Whatever was not saved must appear in the export report.
+- Fail loudly. Whatever was not saved must appear at the end of the export.
 - Ask rather than guess about anything outside the repository.
 - Preserve unrelated changes in a dirty worktree.
 - Update `README.md` and `README.es.md` together when behaviour or structure

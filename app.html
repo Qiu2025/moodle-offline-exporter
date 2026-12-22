@@ -24,6 +24,7 @@
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6.200 13a8.500 8.500 0 0 1 11.600 0M9.300 16.300a4 4 0 0 1 5.400 0M12 19.500v.1"/></symbol>
   <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 4v5M12 15v5M4 12h5M15 12h5M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
 </svg>
 <main>
@@ -62,12 +63,12 @@
       <li data-title="downloaded"><b id="n-bytes">0</b> MB</li>
       <li id="kept" hidden><svg aria-hidden="true"><use href="#i-done"/></svg><span id="n-kept"></span></li>
     </ul>
+    <p id="now"><svg aria-hidden="true" hidden><use/></svg><span></span></p>
     <div id="tiles" aria-hidden="true"></div>
-    <p id="now"></p>
-    <ul id="results"></ul>
+    <div id="results" hidden></div>
   </section>
   <div id="corner">
-    <button id="past" data-title="history" data-label="history"><svg aria-hidden="true"><use href="#i-clock"/></svg></button>
+    <button id="past" hidden data-title="history" data-label="history"><svg aria-hidden="true"><use href="#i-clock"/></svg></button>
     <button id="theme" data-title="theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
     <button id="info" data-title="about"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
   </div>
@@ -85,7 +86,6 @@
 </dialog>
 <dialog id="history" aria-labelledby="history-title">
   <h2 id="history-title" data-text="history"></h2>
-  <p id="no-history" data-text="noHistory"></p>
   <ul id="entries"></ul>
   <form method="dialog"><button type="button" id="forget" data-text="forget"></button><button class="main" value="" autofocus data-text="close"></button></form>
 </dialog>
