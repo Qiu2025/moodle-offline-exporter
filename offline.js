@@ -119,8 +119,9 @@
   });
   // Search: a page named in this script's tag holds the text of every page, and is read when the box is first opened.
   // On the list of courses, window.moCourses holds [folder, title, that file] of each, and all of them are searched
-  var index = document.currentScript.getAttribute('data-search'), root = document.currentScript.src.replace(/assets\/offline\.js.*$/, ''), courses = window.moCourses, lost = '', box, input, list;
+  var index = document.currentScript.getAttribute('data-search'), root = (index || '').replace(/assets\/.*$/, ''), courses = window.moCourses, lost = '', box, input, list;
   function load(file, then) { // then: is given the texts, or null if they are not there
+    if (window.moShell) { window.moShell(file, then); return; } // shown by the extension, which reads the folder
     if (/\.js$/.test(file)) { // on the list of courses, a copy from before the text was kept in a page
       window.moSearch = null;
       var s = document.createElement('script'); s.src = file; s.onload = s.onerror = function () { then(window.moSearch); }; document.head.appendChild(s); return;
@@ -195,7 +196,7 @@
       else if (e[4] && at >= 0) tag(e[4]);
       if (at >= 0 && e[3].indexOf('\f') >= 0) {
         tag(window.moText.page.replace('#', number + 1));
-        if (/\.pdf$/i.test(e[1])) a.href += '#page=' + (number + 1);
+        if (/\.pdf$/i.test(e[1])) a.setAttribute('href', a.getAttribute('href') + '#page=' + (number + 1));
       }
       marked(small, at < 0 ? e[2] : (from ? '…' : '') + text.slice(from, at + 120), words);
       list.appendChild(a);
@@ -235,7 +236,7 @@
     if (!box.open) box.showModal();
     input.select();
   }
-  if (window === window.top) {
+  if (window === window.top || window.moShell) {
     var nav = document.getElementById('usernavigation'), lens = document.createElement('button'), swap = document.createElement('button'), bar = document.createElement('div');
     var page = document.createElement('style');
     page.textContent = '#mo-bar{display:flex;gap:4px;align-self:center;margin-left:auto}#mo-bar button{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#mo-bar button:hover{background:rgba(127,127,127,.2)}#mo-bar button:focus-visible{outline:2px solid currentColor}' +

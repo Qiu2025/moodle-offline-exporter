@@ -2,7 +2,7 @@
    Runs before the page is drawn, so that it does not flash. */
 (function () {
   'use strict';
-  if (window !== window.top) return;
+  if (window !== window.top && !window.moShell) return; // moShell: shown by the extension, in a frame
   var root = document.documentElement, chosen = null, style = document.createElement('style');
   try { chosen = localStorage.getItem('mo-theme'); } catch (e) { /* the browser keeps nothing for files */ }
   style.textContent = '@media screen{html.mo-dark{background:#fff;filter:invert(.91) hue-rotate(180deg)}' +

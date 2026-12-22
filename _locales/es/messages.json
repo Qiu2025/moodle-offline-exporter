@@ -343,5 +343,14 @@
   },
   "needAccess": {
     "message": "Sin ese permiso no se pueden leer tus cursos."
+  },
+  "openCopy": {
+    "message": "Abrir la copia"
+  },
+  "copyAsk": {
+    "message": "El navegador vuelve a preguntar si se puede leer esta carpeta."
+  },
+  "copyGone": {
+    "message": "La copia ya no está donde se guardó. Si la has movido, abre index.html en su carpeta."
   }
 }

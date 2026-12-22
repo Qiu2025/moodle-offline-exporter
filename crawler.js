@@ -8,7 +8,8 @@ const STATE = 'export-data.json';
 const INDEX = /^assets\/search-[\w-]+\.(js|html)$/, INDEXES = /^search(-[\da-f-]{36})?\.(js|html)$/;
 // Only the exporter's own script may run in the copy, whatever a course page contains
 const POLICY = "script-src file: 'self'";
-const LIBRARY = 'Moodle.html', MARK = '<meta name="generator" content="Moodle Offline Exporter">';
+export const LIBRARY = 'Moodle.html';
+const MARK = '<meta name="generator" content="Moodle Offline Exporter">';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const EXT = {
   'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/svg+xml': '.svg', 'image/webp': '.webp',
@@ -52,7 +53,7 @@ function limiter(n) {
 }
 
 // What an export left written in its folder, or null
-async function readState(dir) {
+export async function readState(dir) {
   try { return JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { return null; }
 }
 
@@ -67,6 +68,15 @@ export async function homeFor(dir, course) {
     if (name === LIBRARY || (h.kind === 'directory' && await readState(h))) return dir;
   }
   return empty || /moodle/i.test(dir.name) ? dir : dir.getDirectoryHandle('Moodle', { create: true });
+}
+
+// Every address in a stylesheet, replaced by what swap gives for it; null leaves it as it is
+export async function swapUrls(text, swap) {
+  const re = /@import\s+(?:url\(\s*)?(['"]?)([^'")\s;]+)\1\s*\)?|url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]*))\s*\)/g;
+  const jobs = [];
+  text.replace(re, (m, _q, imp, a, b, c) => { jobs.push(swap(imp || a || b || c || '')); return m; });
+  const out = await Promise.all(jobs); let i = 0;
+  return text.replace(re, (m, _q, imp) => { const v = out[i++]; if (v === null) return m; return imp ? `@import url("${v}")` : `url("${v}")`; });
 }
 
 export class Exporter {
@@ -585,11 +595,7 @@ export class Exporter {
   }
   // Fonts go inside the CSS: Firefox does not let a file:// page read a font from a parent folder
   async css(text, base, from) {
-    const re = /@import\s+(?:url\(\s*)?(['"]?)([^'")\s;]+)\1\s*\)?|url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]*))\s*\)/g;
-    const jobs = [];
-    text.replace(re, (m, _q, imp, a, b, c) => { jobs.push(this.cssRef(imp || a || b || c, base, from)); return m; });
-    const out = await Promise.all(jobs); let i = 0;
-    return text.replace(re, (m, _q, imp) => { const v = out[i++]; if (v === null) return m; return imp ? `@import url("${v}")` : `url("${v}")`; });
+    return swapUrls(text, ref => this.cssRef(ref, base, from));
   }
   async cssRef(ref, base, from) {
     if (!ref || /^(data:|#|about:|blob:)/.test(ref)) return null;
@@ -891,7 +897,8 @@ ${rows.join('\n')}
 }
 
 // The script of the saved pages, with its messages. search: the name of its search box
-const viewerScript = async search => `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search, nothing: t('copyNothing'), lost: t('copyNoSearch'), page: t('copyPage', '#'), theme: t('theme') })};\n` + await (await fetch(chrome.runtime.getURL('offline.js'))).text();
+export const viewerText = search => ({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search, nothing: t('copyNothing'), lost: t('copyNoSearch'), page: t('copyPage', '#'), theme: t('theme') });
+const viewerScript = async search => `window.moText = ${JSON.stringify(viewerText(search))};\n` + await (await fetch(chrome.runtime.getURL('offline.js'))).text();
 
 // The look of the list of courses. A checkbox swaps light and dark, so that it needs no script
 function pageStyle() {
