@@ -39,11 +39,11 @@ Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falte
 
 ### Opciones
 
-Están plegadas bajo el botón. Todas están desactivadas por defecto, lo adecuado para la mayoría de los cursos, y las que uses se ven junto a **Opciones**. Se recuerda lo que elijas, salvo **Lecciones y SCORM**, que vuelve a estar desactivada cada vez.
+Están plegadas bajo el botón. Tal como vienen sirven para la mayoría de los cursos, y lo que cambies se ve junto a **Opciones**. Se recuerda lo que elijas, salvo **Lecciones y SCORM**, que vuelve a estar desactivada cada vez.
 
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
-| Archivos de otros sitios | Desactivada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
+| Archivos de otros sitios | Activada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que el navegador te pide y que se retira al terminar la exportación. Si lo rechazas, la opción se desactiva y el curso se guarda sin esos archivos. |
 | Lecciones y SCORM | Desactivada, se omiten | Los abre también, tras una segunda confirmación. Más abajo se explican las consecuencias. |
 | Archivos de hasta | Sin límite | Omite los archivos que superen los MB que indiques. |
 
@@ -90,7 +90,7 @@ Las herramientas externas y los tipos de actividad que la extensión no conoce n
 
 - La extensión usa la sesión que ya tienes abierta en el navegador. No lee tu contraseña, y no tiene servidor propio ni rastreo.
 - En este ordenador solo recuerda tus opciones, la última carpeta, la dirección de tu Moodle y un historial de tus exportaciones: curso, fecha, carpeta y cantidades. **Borrar historial** lo elimina, y las copias se conservan.
-- Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios.
+- Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios. También los archivos públicos que enlaza el curso, salvo que desactives **Archivos de otros sitios**; tus cuentas en ellos no se usan.
 - Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle, pero **Abrir la copia** los muestra sin scripts, así que algunos se ven incompletos ahí. Ábrelos desde la carpeta si te fías de ellos.
 - **Abrir la copia** muestra las páginas encerradas en un marco que no puede usar la extensión ni la red. Nada sale de tu ordenador salvo que pulses un enlace a otro sitio.
 - La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la compartas.

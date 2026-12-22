@@ -20,6 +20,9 @@
   "images": {
     "message": "Files from other sites"
   },
+  "noImages": {
+    "message": "without files from other sites"
+  },
   "imagesHint": {
     "message": "Google Drive, Dropbox… if they are public."
   },

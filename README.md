@@ -39,11 +39,11 @@ Exporting again to the same place downloads only the files that are missing or h
 
 ### Options
 
-They are folded under the button. All are off by default, which suits most courses, and those in use are shown beside **Options**. Your choices are remembered, except **Lessons and SCORM**, which is off again every time.
+They are folded under the button. The defaults suit most courses, and what you change is shown beside **Options**. Your choices are remembered, except **Lessons and SCORM**, which is off again every time.
 
 | Option | Default | When on |
 | --- | --- | --- |
-| Files from other sites | Off | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which is given back when the export ends. |
+| Files from other sites | On | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which the browser asks for and which is given back when the export ends. If you refuse, the option turns off and the course is saved without those files. |
 | Lessons and SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
 | Files up to | No limit | Skips files larger than the number of MB you enter. |
 
@@ -90,7 +90,7 @@ External tools and activity types the extension does not know are never opened. 
 
 - The extension uses the session already open in your browser. It does not read your password, and has no server of its own or tracking.
 - On this computer it remembers only your options, the last folder, the address of your Moodle and a history of your exports: course, date, folder and counts. **Clear history** deletes it, and the copies stay.
-- Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites.
+- Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites. So are the public files the course links to, unless you turn off **Files from other sites**; your accounts there are not used.
 - Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle, but **Open the copy** shows them without scripts, so some look incomplete there. Open those from the folder if you trust them.
 - **Open the copy** shows the pages shut in a frame that can use neither the extension nor the network. Nothing leaves your computer unless you click a link to another site.
 - The copy contains your teachers' material, your grades and classmates' names in forums. Do not share it.
