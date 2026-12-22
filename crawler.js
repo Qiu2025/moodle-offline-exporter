@@ -78,7 +78,7 @@ export class Exporter {
     if (!path) return this.out;
     if (!this.dirs.has(path)) {
       const i = path.lastIndexOf('/');
-      this.dirs.set(path, this.getDir(i < 0 ? '' : path.slice(0, i)).then(d => d.getDirectoryHandle(path.slice(i + 1), { create: true })));
+      this.dirs.set(path, this.getDir(i < 0 ? '' : path.slice(0, i)).then(d => d.getDirectoryHandle(path.slice(i + 1), { create: true })).catch(e => { this.dirs.delete(path); throw e; }));
     }
     return this.dirs.get(path);
   }
@@ -445,7 +445,7 @@ export class Exporter {
     const html = isHtml(r.headers.get('content-type')) || /\.x?html?$/i.test(name);
     const old = this.prev[rec.key];
     if (rec.main && old && await this.usable(old)) { r.body?.cancel(); return this.reuse(rec, old); }
-    const path = rec.dest ??= this.place(rec, html);
+    let path = rec.dest ??= this.place(rec, html);
     if (html || /\.css$/i.test(name)) {           // an uploaded website: keep its folders and follow its references to the files beside it
       const buf = await this.bytes(r); const text = new TextDecoder().decode(buf);
       await this.write(path, buf);
@@ -459,7 +459,11 @@ export class Exporter {
     } else {
       let n = 0;
       await this.save(() => this.disk(async () => {
-        const w = await (await this.handle(path)).createWritable();
+        const open = async () => (await this.handle(path)).createWritable();
+        const w = await open().catch(() => { // Windows does not take paths of more than 260 characters: try a shorter one
+          const [top, section, ...rest] = path.split('/');
+          path = rec.dest = this.unique([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/')); return open();
+        });
         await this.watch(r, c => { n += c.byteLength; this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
         await w.close();

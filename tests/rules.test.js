@@ -53,6 +53,7 @@ test('gives one address to the same page', () => {
 test('makes file names that Windows and macOS accept', () => {
   assert.equal(safeName('Tema 1: ¿qué?/a.pdf'), 'Tema 1- ¿qué--a.pdf');
   assert.equal(safeName('CON'), '_CON');
+  for (const [bad, good] of [['nul.tar.gz', '_nul.tar.gz'], ['Desktop.ini', '_Desktop.ini'], ['web.url', 'web.url.txt'], ['contenido.pdf', 'contenido.pdf']]) assert.equal(safeName(bad), good);
   assert.equal(safeName('fin. '), 'fin');
   const long = safeName('x'.repeat(300) + '.pdf', 64);
   assert.equal(long.length, 64);

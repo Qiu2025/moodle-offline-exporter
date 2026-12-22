@@ -422,6 +422,20 @@ test('downloads again only what changed, and reports what is new', async () => {
   assert.ok(!/href="files[^"]*Gu/.test(report), 'a file that did not change is said to be new');
 });
 
+test('a file that does not fit where it belongs is saved under a shorter path', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(() => {
+    const real = FileSystemFileHandle.prototype.createWritable, find = FileSystemDirectoryHandle.prototype.getFileHandle;
+    FileSystemDirectoryHandle.prototype.getFileHandle = async function (...a) { const h = await find.apply(this, a); h.where = this.name; return h; };
+    FileSystemFileHandle.prototype.createWritable = function () { if (this.name === 'notas.pdf' && this.where === 'Apuntes') throw new DOMException('x', 'NotFoundError'); return real.call(this); };
+  });
+  await app.click('#go'); await state(app, 'done');
+  const out = path.join(tmp, 'short'), files = await save(app, out); await app.close();
+  const notes = files.find(f => /notas\.pdf$/.test(f));
+  assert.ok(notes && !notes.includes('Apuntes'), `got ${files.filter(f => f.startsWith('files'))}`);
+  assert.ok(fs.readFileSync(path.join(out, 'Curso de prueba/pages/page-1.html'), 'utf8').includes(notes.split('/').map(encodeURIComponent).join('/')), 'the link does not follow');
+});
+
 test('light and dark can be swapped, and the report follows without scripts', async () => {
   const app = await openApp();
   await app.emulateMedia({ colorScheme: 'dark' });

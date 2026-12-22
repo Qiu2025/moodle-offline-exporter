@@ -133,10 +133,11 @@ export function parsePluginfile(key) {
 export function safeName(name, max = 80) {
   let s = String(name).normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, '')
     .replace(/[<>:"/\\|?*]/g, '-').replace(/~/g, '-').replace(/\s+/g, ' ').trim();
+  if (/\.(url|lnk|scf)$/i.test(s)) s += '.txt'; // the browser refuses to write shortcuts and the system's own files
   const ext = (s.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0];
   let base = ext ? s.slice(0, -ext.length) : s;
   base = [...base].slice(0, Math.max(8, max - ext.length)).join('').replace(/^\.+/, '').replace(/[. ]+$/, '');
-  if (!base || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base)) base = '_' + base;
+  if (!base || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base) || /^(desktop\.ini|thumbs\.db)$/i.test(base + ext)) base = '_' + base;
   return base + ext;
 }
 
