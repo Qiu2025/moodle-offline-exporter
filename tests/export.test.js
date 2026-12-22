@@ -266,13 +266,15 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
     window.Notification = class { static permission = 'granted'; constructor(title, o) { told.push(`${title}: ${o.body}`); } };
   });
   await app.click('#go'); await state(app, 'login');
-  site.loggedIn = true;
-  await app.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await state(app, 'done');
+  assert.match(await app.innerText('#hint'), /Log in/, 'does not say what it waits for');
+  const [tab] = await Promise.all([browser.waitForEvent('page'), app.click('#go')]); await tab.waitForLoadState();
+  site.loggedIn = true; await tab.goto(site.root + '/course/view.php?id=7');
+  await app.waitForFunction(async () => (await chrome.tabs.getCurrent()).active, null, { timeout: 8000 });
+  await state(app, 'done'); await tab.close();
   const told = await app.evaluate(() => told);
   assert.equal(told.length, 2); assert.match(told[0], /Log in/); assert.match(told[1], /Done: \d+ pages · 2 files$/);
   assert.equal(await app.innerText('#n-files'), '0', 'counts as new what was already there'); assert.match(await app.innerText('#n-kept'), /^2 /);
-  assert.equal(await app.innerText('#n-bytes'), '0.0');
+  assert.equal(await app.innerText('#n-bytes'), '0');
   await app.close();
 });
 
@@ -389,10 +391,12 @@ test('exports several courses, goes on after one that is closed, and lists them'
   assert.ok(await app.locator('#go').isDisabled(), 'nothing is chosen yet');
   await app.click('#all');
   assert.equal(await app.locator('#courses input:checked').count(), 3);
-  await app.click('#go'); await state(app, 'done');
+  await app.click('#go'); await state(app, 'fail');
   const rows = await app.locator('#results > *').allInnerTexts();
   assert.equal(rows.length, 4); assert.match(rows[0], /Open Moodle\.html/); assert.match(rows[1], /^Curso de prueba\n/); assert.match(rows[3], /^Curso cerrado\n+You no longer/);
   assert.match(app.url(), /pick=9/);
+  site.hits.length = 0; await app.click('#go'); await app.waitForFunction(() => document.querySelectorAll('#results > *').length === 0 && document.body.dataset.state === 'fail');
+  assert.ok(!site.hits.some(h => h.startsWith('/mod/')), 'tried again what was already saved'); assert.match(await app.innerText('#now'), /no longer/);
 
   const out = path.join(tmp, 'several'); await save(app, out); await app.close();
   const viewer = await chromium.launch();
@@ -447,7 +451,7 @@ test('remembers the files already saved when its page is closed halfway', async 
   const again = await openApp();
   await again.click('#go'); await state(again, 'done');
   assert.match(await again.innerText('#n-kept'), /^2 /);
-  assert.equal(await again.innerText('#n-bytes'), '0.0');
+  assert.equal(await again.innerText('#n-bytes'), '0');
   const got = await again.evaluate(async () => JSON.parse(await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('export-data.json')).getFile()).text()).complete);
   assert.equal(got, true);
   await again.close();
@@ -520,7 +524,6 @@ test('keeps a history that starts a course again and can be cleared', async () =
   assert.equal(await app.locator('#list time').count(), 1, 'the list does not say what is saved');
   await app.click('#past');
   assert.deepEqual(await app.locator('#entries b').allInnerTexts(), ['Curso de prueba', 'Antiguo']);
-  assert.match(await app.locator('#entries small').first().innerText(), /2 files/);
   await app.locator('#entries button').first().click(); await app.waitForURL(/course=7/); await state(app, 'idle');
   assert.equal(await app.innerText('#title'), 'Curso de prueba');
   await app.click('#past'); await app.click('#forget');

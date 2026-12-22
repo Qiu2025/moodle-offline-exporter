@@ -313,7 +313,7 @@ export class Exporter {
     this.discover(doc, snap.url, rec);
     for (const m of snap.missing) this.report.failed.push([`${rec.title} (${m})`, rec.key, t('incomplete')]);
     this.count.pages++;
-    this.ui.log(this.pageTitle(rec), 'i-page'); this.ui.item('page', this.pageTitle(rec));
+    this.ui.log(this.pageTitle(rec), 'i-page');
   }
   pageName(key) {
     const u = new URL(key);
@@ -441,7 +441,7 @@ export class Exporter {
   }
   reuse(rec, old, etag) {
     this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = etag ? { ...old, etag } : old;
-    this.count.files++; this.count.reused++; this.readText(rec); this.ui.item('file kept', old.path.slice(6));
+    this.count.files++; this.count.reused++; this.readText(rec);
   }
   place(rec, html) {
     const p = rec.source ? { dirs: [], name: rec.title } : parsePluginfile(rec.key);
@@ -495,7 +495,7 @@ export class Exporter {
     rec.path = path; this.count.files++; this.readText(rec);
     if (this.since && !rec.pack && !(html && old)) this.report.fresh.push([path.slice(6), path, this.before.has(path) ? t('updated') : '']);
     if (Date.now() - this.noted > NOTE) { this.noted = Date.now(); this.saveState().catch(() => {}); } // in case the browser is closed
-    this.ui.log(path.split('/').pop(), 'i-file'); this.ui.item('file', path.slice(6));
+    this.ui.log(path.split('/').pop(), 'i-file');
   }
 
   // ---------- Styles, icons, images ----------
