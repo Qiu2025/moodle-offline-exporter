@@ -98,6 +98,7 @@ test('the folder is remembered, and asked for again once it is gone', async () =
   await app.reload(); await app.waitForSelector('#place:not([hidden])');
   assert.equal(await app.innerText('#place-name'), 'Mis cursos');
   await app.click('#go'); await state(app, 'done');
+  assert.equal(await app.innerText('#now'), 'Mis cursos / Curso de prueba / index.html');
   assert.equal(await asked(), 1, 'asked for a folder it knows');
   await clear(app); await app.reload(); await app.waitForSelector('#place:not([hidden])');
   await app.click('#go'); await state(app, 'folder');

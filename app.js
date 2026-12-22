@@ -97,8 +97,9 @@ function finish(results, library) {
   if (one ? bad.length : bad.length === results.length || bad.some(r => r.partial)) state('fail'); else { ring(100); state('done'); }
   // Trying again starts with the courses that are missing
   if (bad.length) { q.set('pick', bad.map(r => r.id).join()); history.replaceState(null, '', '?' + q); }
-  const where = r => r.error || (r.partial ? t('partial', `${r.folder} / index.html`) : `${r.folder} / index.html`);
-  if (one) $('now').textContent = where(one); else { title(t('courses', results.length)); $('now').textContent = library || ''; }
+  const at = (...parts) => parts.filter(Boolean).join(' / ');
+  const where = r => r.error || (r.partial ? t('partial', at(one && place?.name, r.folder, 'index.html')) : at(one && place?.name, r.folder, 'index.html'));
+  if (one) $('now').textContent = where(one); else { title(t('courses', results.length)); $('now').textContent = library ? at(place?.name, library) : ''; }
   for (const r of results) {
     const row = document.createElement('li');
     if (!one) { const s = document.createElement('span'); s.className = r.error || r.partial ? 'bad' : ''; s.textContent = r.error ? `${r.label}: ${r.error}` : where(r); row.append(s); }
