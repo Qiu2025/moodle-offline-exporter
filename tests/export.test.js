@@ -61,7 +61,7 @@ async function openApp({ informed = true, query = { root: site.root, course: '7'
 const state = (app, s) => app.waitForSelector(`body[data-state=${s}]`, { timeout: 60000 });
 const ready = app => app.waitForSelector('body:is([data-state=idle], [data-state=folder])', { timeout: 60000 });
 // The button asks for a folder until there is one, and then it saves
-const folder = async app => { if (await app.getAttribute('body', 'data-state') === 'folder') { await app.click('#go'); await state(app, 'idle'); } };
+const folder = async app => { await app.waitForSelector('body[data-state]'); if (await app.getAttribute('body', 'data-state') === 'folder') { await app.click('#go'); await state(app, 'idle'); } };
 const begin = async app => { await folder(app); await app.click('#go'); };
 
 // What the end of the export says: the headline, what is under the course and the folder, the list, and the addresses it links to
@@ -861,6 +861,18 @@ test('an export that was stopped does not hide what was new', async () => {
   site.trouble = {}; await app.reload(); await begin(app); await state(app, 'done'); site.version = 1;
   assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /notas\.pdf\s*Updated/);
   const { files, reused } = await latest(app); assert.equal(files - reused, 0, 'downloaded again what the stopped export had saved');
+  await app.close();
+});
+
+test('what was saved long ago is not new after an export that was stopped', async () => {
+  const app = await openApp(); await clear(app);
+  await begin(app); await state(app, 'done');
+  await app.reload(); site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
+  await begin(app); await state(app, 'run');
+  await saved(app, 3); await app.waitForTimeout(700);
+  await app.click('#go'); await state(app, 'fail');
+  site.trouble = {}; await app.reload(); await begin(app); await state(app, 'done');
+  assert.equal(await app.locator('.part:has(.new)').count(), 0, 'counts as new what was there before');
   await app.close();
 });
 

@@ -1,4 +1,4 @@
-import { Rules, whyNot, hasSecret, decode, outsideFile, headerName, parsePluginfile, safeName, relPath } from './rules.js';
+import { Rules, whyNot, hasSecret, decode, outsideFile, watchable, headerName, parsePluginfile, safeName, relPath } from './rules.js';
 import { quicken, waitReady, snapshot } from './capture.js';
 import { clean } from './clean.js';
 import { documentText } from './texts.js';
@@ -22,6 +22,7 @@ const isHtml = t => /^(text\/html|application\/xhtml)/i.test(t || '');
 const abs = (v, base) => { try { return new URL(v, base).href; } catch { return null; } };
 const refusal = status => status === 404 || status === 410 ? t('notThere') : status === 401 || status === 403 ? t('noAccess') : t('serverError', status);
 const noHash = u => u.split('#')[0];
+const ownTitle = el => /^((youtube )?video player)?$/i.test(el.title.trim()) ? '' : el.title.trim(); // of an embedded video
 
 class SkipError extends Error {}
 export class StopError extends Error {}
@@ -432,12 +433,12 @@ export class Exporter {
       if (el.closest('.commands,.usermenu')) continue;
       const u = abs(el.getAttribute('href'), base);
       if (!u || (el.closest('footer,#page-footer,.navbar') && this.rules.classify(u).mod)) continue; // the same on every page of the site
-      if (!this.add(u, ctxOf(el)) && el.closest('#region-main,[role="main"],main')) this.addOutside(u, { ...ctxOf(el), where: rec.title });
+      if (!this.add(u, ctxOf(el)) && el.closest('#region-main,[role="main"],main')) this.addOutside(u, { ...ctxOf(el), where: this.pageTitle(rec) });
     }
     for (const el of doc.querySelectorAll('video[src],audio[src],source[src],track[src],iframe[src],embed[src],object[data]')) {
       const u = abs(el.getAttribute('src') || el.getAttribute('data'), base);
       if (!u) continue;
-      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track' && this.rules.classify(u).kind === 'external' && !this.addOutside(u, { ...ctxOf(el), where: rec.title })) this.noteExternal(u, rec.title);
+      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track' && this.rules.classify(u).kind === 'external' && !this.addOutside(u, { ...ctxOf(el), where: this.pageTitle(rec) })) this.noteExternal(u, ownTitle(el) || this.pageTitle(rec));
       const why = /^i?frame$/.test(el.localName) && this.rules.classify(u).kind === 'internal' && this.rules.whyBlocked(u, this.interactive);
       if (why && !this.recs.has(u)) { this.recs.set(u, { key: u, status: 'skipped' }); this.report.skipped.push([this.pageTitle(rec), u, t(why)]); }
     }
@@ -447,7 +448,7 @@ export class Exporter {
     }
   }
   popup(el) { const m = (el.getAttribute('onclick') || '').match(/window\.open\(\s*['"]([^'"]+)['"]/); return m && m[1].replace(/\\\//g, '/'); }
-  noteExternal(url, where, why = '') { if (url && !this.report.external.has(url)) this.report.external.set(url, [where || '', why]); }
+  noteExternal(url, where, why = '') { url = watchable(url); if (url && !this.report.external.has(url)) this.report.external.set(url, [where || '', why]); }
   // A file on another site, saved if the user chose so or has it from before. True if it will be tried
   addOutside(url, { label, where, ...ctx }) {
     if (this.rules.classify(url).kind !== 'external') return false;
@@ -494,7 +495,12 @@ export class Exporter {
   reuse(rec, old, etag) {
     this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = etag ? { ...old, etag } : old;
     this.count.files++; this.count.reused++; this.readText(rec);
-    if (this.pending[rec.key]) this.isNew(rec); // brought by an export that was stopped, which did not get to say so
+    if (this.broughtLately(rec.key)) this.isNew(rec);
+  }
+  // By an export that was stopped, which did not get to say so. It also noted down the files that were there already
+  broughtLately(key) {
+    const now = this.pending[key], was = this.last?.files?.[key];
+    return !!now && !(was && was.path === now.path && was.size === now.size && (!was.etag || !now.etag || bareTag(was.etag) === bareTag(now.etag)));
   }
   isNew(rec) { if (this.since && !rec.pack) this.report.fresh.push([rec.path.slice(6), rec.path, this.before.has(rec.path) ? t('updated') : '']); }
   // Whether a file already has this very content
@@ -555,7 +561,7 @@ export class Exporter {
       this.files[rec.key] = { path, size: n, etag: r.headers.get('etag') || undefined };
     }
     rec.path = path; this.count.files++; if (same) this.count.reused++; this.readText(rec);
-    if (!same || this.pending[rec.key]) this.isNew(rec);
+    if (!same || this.broughtLately(rec.key)) this.isNew(rec);
     if (Date.now() - this.noted > NOTE) { this.noted = Date.now(); this.saveState().catch(() => {}); } // in case the browser is closed
     this.ui.log(path.split('/').pop(), 'i-file');
   }
@@ -628,12 +634,12 @@ export class Exporter {
   instead(doc, url, title) {
     const own = this.rules.classify(url).kind !== 'external';
     if (own && (hasSecret(url) || !/\/pluginfile\.php\/|\/mod\/\w+\/view\.php/.test(url))) return [];
-    const u = new URL(url), video = /(^|\.)youtube(-nocookie)?\.com$/.test(u.hostname) && u.pathname.match(/^\/embed\/([\w-]{11})$/);
+    const u = new URL(url);
     const a = doc.createElement('a'), host = doc.createElement('small');
     if (own) { a.setAttribute('href', '#'); a.setAttribute('data-mo-online', url); }
-    else { a.setAttribute('href', video ? `https://www.youtube.com/watch?v=${video[1]}` : url); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noreferrer'); }
+    else { a.setAttribute('href', watchable(url)); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noreferrer'); }
     a.className = 'mo-embed'; host.textContent = u.hostname.replace(/^www\./, '');
-    a.append(...[!/^(youtube )?video player$/i.test(title) && title, host].filter(Boolean));
+    a.append(...[title, host].filter(Boolean));
     return [a];
   }
   async rewrite(html, base, from, whole = true) { // whole: a page, not something embedded in one
@@ -698,7 +704,7 @@ export class Exporter {
       const t = this.resolve(u);
       if (t?.path) el.setAttribute(attr, relPath(from, t.path));
       else if (/^(video|audio|source|track)$/.test(el.localName)) { if (hasSecret(u)) el.removeAttribute(attr); else el.setAttribute(attr, t?.external || u); }
-      else el.replaceWith(...this.instead(doc, t?.external || u, el.title));
+      else el.replaceWith(...this.instead(doc, t?.external || u, ownTitle(el)));
     }
     for (const el of $('param[name="src"],param[name="movie"]')) el.remove();
     for (const f of $('iframe[srcdoc]')) jobs.push(this.rewrite(f.getAttribute('srcdoc'), base, from, false).then(h => f.setAttribute('srcdoc', h)));
