@@ -23,7 +23,7 @@ To update, replace the contents of that folder with the new release and click th
 
 For several courses, click the icon on your Moodle dashboard, or choose **Choose more courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all. A course that fails does not stop the rest; to try it again, reload the page.
 
-The tab's title shows the progress, so you can do something else meanwhile. If something gets in the way:
+The tab's title shows the progress, so you can do something else meanwhile. A notification tells you when it ends or needs you to log in. If something gets in the way:
 
 - **Lock**: the session expired. Click it, log in, and return to the export page to continue.
 - **Signal**: no connection, or the server is overloaded. It continues by itself.
