@@ -59,6 +59,8 @@ visual elements, not through a pile of text.
 - One count on each line, with no separators between facts.
 - A list has two columns that never move: what it is on the left, one fact about
   it on the right, and the same kind of fact in the whole list.
+- Of several courses, the headline, the badge and the marks in the list count the
+  same thing: the courses that lack something.
 - The headline says how it ended. What is new or missing in detail is in the list.
 - Everything fits the window, is readable in light and dark, and works with the
   keyboard.

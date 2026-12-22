@@ -243,16 +243,16 @@
     "message": "被杀毒软件或浏览器拦截"
   },
   "lostSearch": {
-    "message": "副本可以使用，但无法搜索"
+    "message": "副本无法搜索"
   },
   "lostMenus": {
-    "message": "副本中的菜单、折叠章节和搜索无法使用"
+    "message": "菜单、折叠章节和搜索无法使用"
   },
   "lostTheme": {
     "message": "副本无法切换浅色和深色"
   },
   "lostState": {
-    "message": "下次将无法识别此副本，会另建一份"
+    "message": "下次会另存一份新的副本"
   },
   "copyNoSearch": {
     "message": "未能保存用于搜索的文本"
@@ -375,10 +375,10 @@
     "message": "副本不完整"
   },
   "oneUnfinished": {
-    "message": "1 门课程未完成"
+    "message": "1 门课不完整"
   },
   "manyUnfinished": {
-    "message": "$1 门课程未完成"
+    "message": "$1 门课不完整"
   },
   "notSaved": {
     "message": "无法保存"

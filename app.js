@@ -280,14 +280,15 @@ function parts(r) {
   };
   const part = (icon, text, cls, rows, open, last) => {
     if (!rows.length) return null;
-    const seen = {}, list = make('ul', '', ...rows.map(([name, url, note, more]) => {
+    const seen = {}, list = make('ul', '', ...rows.map(([name, url, note, more, old]) => {
       const text = label(name, url), nth = seen[text + note] = (seen[text + note] || 0) + 1; // several videos of a page have its name
       const a = make(/^https?:/.test(url) ? 'a' : 'span', '', nth > 1 ? `${text} (${nth})` : text);
       if (a.localName === 'a') { a.href = url; a.title = lines(more, url); a.target = '_blank'; a.rel = 'noreferrer'; }
-      return make('li', 'pair', a, note && make('small', '', note));
-    }), last);
-    const all = make('details', 'part', make('summary', cls, glyph(icon), make('b', '', text), make('i', '', String(rows.length)), glyph('i-more')), list);
-    all.open = open && rows.length <= 5; return all;
+      const mark = old && make('span', 'mark', glyph('i-retry'), make('span', 'sr', t('updated'))); if (mark) mark.title = t('updated');
+      return make('li', 'pair', a, note && make('small', '', note), mark);
+    }));
+    const all = make('details', 'part', make('summary', cls, ...line(icon, text, String(rows.length)), glyph('i-more')), list, last);
+    all.open = open; return all;
   };
   // Trying again does not bring what is gone or not for this user
   let again = null;
@@ -296,9 +297,10 @@ function parts(r) {
     again.onclick = () => { chosen.clear(); chosen.add(r.id); start(); };
   }
   return [
-    part('i-alert', t('failed'), 'bad', report.failed, true, again && make('li', '', again)),
+    part('i-alert', t('failed'), 'bad', report.failed, true, again),
     ...report.lost.map(([file, why, effect]) => limit(effect, why, file)),
-    ...[['i-new', t('fresh'), false], ['i-retry', t('updated'), true]].map(([icon, text, old]) => part(icon, text, 'new', report.fresh.filter(f => f[2] === old).map(([name, path, , section]) => [name, path, section]), !report.failed.length)),
+    part('i-new', t('fresh'), 'new', [...report.fresh].sort((a, b) => a[2] - b[2]).map(([name, path, old, section]) => [name, path, section, '', old]), !report.failed.length),
+    r.since && !r.fresh && r.failed && make('div', 'row', ...line('i-new', t('nothingNew', day(r.since)))), // else the headline says it
     part('i-link', t('external'), '', [...report.skipped, ...[...report.external].map(([u, [name, why]]) => [name, u, why])].map(([name, u, why]) => [name, u, host(u), why])),
   ].filter(Boolean);
 }
@@ -312,19 +314,21 @@ function finish(results, kept) {
     chosen.clear(); bad.forEach(r => chosen.add(r.id));
     q.set('pick', [...chosen].join()); history.replaceState(null, '', '?' + q);
   } else { best = 100; meter(); }
+  // Of several courses, the headline counts those that lack something: as many as are marked in the list
+  const lacking = results.filter(r => r.error || r.partial || r.failed).length, count = one ? missing : lacking;
   // stopped: nothing was changed. bad: there is no complete copy. some: there is one, without as many as the headline says
   const [end, head] = one && one.error ? one.error === t('stopped') ? ['stopped', t('stopped')] : ['bad', t('notSaved')]
     : one && one.partial ? ['bad', t('notFinished')]
-    : bad.length ? [bad.length < results.length ? 'some' : 'bad', unfinishedOf(bad.length)]
+    : !one && lacking ? [bad.length < results.length ? 'some' : 'bad', unfinishedOf(lacking)]
     : missing ? ['some', missingOf(missing)]
-    : one ? ['ok', t('courseSaved')]
+    : one ? ['ok', one.since && !one.fresh ? t('nothingNew', day(one.since)) : t('courseSaved')]
     : ['ok', t('coursesSaved', results.length)];
   if (!one) title(coursesOf(results.length));
   view = (one ? one.ex : kept?.page) ? () => openCopy(place, one ? one.folder : '').catch(e => { $('hint').textContent = e.message; }) : null;
   state(bad.length ? 'fail' : 'done'); document.body.dataset.end = end; headline(head);
   if (bad.some(r => r.partial || r.error === t('stopped') || r.error === t('notReached'))) $('go-text').textContent = t('goOn');
-  $('count').lastElementChild.textContent = (bad.length || missing) > 99 ? '99+' : bad.length || missing;
-  say(one && (end === 'bad' && one.error || /ok|some/.test(end) && one.since && !one.fresh && t('nothingNew', day(one.since))) || ''); $('now').hidden = !$('now').textContent;
+  $('count').lastElementChild.textContent = count > 99 ? '99+' : count;
+  say(one && end === 'bad' && one.error || ''); $('now').hidden = !$('now').textContent;
 
   $('from-note').textContent = sum(() => 1) ? lines(pagesOf(sum(r => r.ex.count.pages)), filesOf(sum(r => r.ex.count.files))) : '';
   $('to-note').textContent = !one && !kept?.page && sum(() => 1) ? t('openEach') : ''; // only without a list of courses to open
@@ -333,7 +337,7 @@ function finish(results, kept) {
   if (kept?.lost) $('results').append(limit(t('lostList'), kept.lost, 'Moodle.html'));
   if (one) $('results').append(...one.ex ? parts(one) : []);
   else for (const r of results) {
-    if (!r.ex) { $('results').append(make('div', 'row', ...line('i-alert', r.label, r.error, 'bad'))); continue; }
+    if (!r.ex) { $('results').append(make('div', 'row', ...line('i-alert', r.label, r.error, 'wrong'))); continue; }
     const more = parts(r), wrong = r.partial ? t('notFinished') : r.failed ? missingOf(r.failed) : '';
     const row = line(wrong ? 'i-alert' : 'i-done', r.folder, wrong || filesOf(r.ex.count.files), wrong ? 'wrong' : 'good');
     $('results').append(more.length ? make('details', 'course', make('summary', '', ...row, glyph('i-more')), ...more) : make('div', 'row', ...row));

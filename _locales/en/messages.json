@@ -243,16 +243,16 @@
     "message": "Blocked by the antivirus or the browser"
   },
   "lostSearch": {
-    "message": "The copy works, but its search does not"
+    "message": "The copy has no search"
   },
   "lostMenus": {
-    "message": "In the copy, the menus, the folded sections and the search do not respond"
+    "message": "The menus, the folded sections and the search do not work"
   },
   "lostTheme": {
     "message": "The copy cannot switch between light and dark"
   },
   "lostState": {
-    "message": "The next time this copy will not be recognised, and a new one will be made"
+    "message": "The next time, a new copy will be made"
   },
   "copyNoSearch": {
     "message": "The text for the search was not saved"
@@ -375,10 +375,10 @@
     "message": "Incomplete copy"
   },
   "oneUnfinished": {
-    "message": "1 course is not finished"
+    "message": "1 course is incomplete"
   },
   "manyUnfinished": {
-    "message": "$1 courses are not finished"
+    "message": "$1 courses are incomplete"
   },
   "notSaved": {
     "message": "It could not be saved"
