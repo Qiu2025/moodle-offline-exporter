@@ -3,6 +3,7 @@
 :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body:not([data-state]) { visibility: hidden; } /* until it is known what to show */
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
 main { min-height: 100vh; max-width: 640px; margin: auto; padding: 16vh 24px 48px; display: flex; flex-direction: column; align-items: center; }
 h1 { margin: 0 0 48px; font-size: 26px; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
@@ -21,31 +22,47 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 [data-state=login] #go, [data-state=offline] #go, [data-state=folder] #go { animation: pulse 1.6s ease-in-out infinite; }
 [data-state=done] #go { color: var(--ok); cursor: default; }
 [data-state=fail] #go { color: var(--bad); }
-[data-state=none] #go { color: var(--dim); cursor: default; }
 @keyframes pulse { 50% { opacity: .45; } }
 
-#courses { width: 100%; max-height: 42vh; margin: -16px 0 40px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; }
-#courses label { display: flex; align-items: center; gap: 14px; padding: 11px 18px; cursor: pointer; overflow-wrap: anywhere; }
-#courses label + label { border-top: 1px solid var(--line); }
-#courses label:first-child { color: var(--dim); }
-#courses label:hover { background: color-mix(in srgb, var(--hot) 7%, transparent); }
-#courses input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--hot); }
-#go:disabled:not([data-state=done] #go) { color: var(--dim); cursor: default; }
+/* Before the export everything fits in the window: only the list of courses scrolls */
+[data-state=none] main, [data-state=idle] main, [data-state=folder] main { height: 100vh; min-height: 520px; padding: 32px 24px; justify-content: center; }
+[data-state=none] h1, [data-state=idle] h1, [data-state=folder] h1 { margin-bottom: 28px; }
+.text { padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--hot); font: inherit; cursor: pointer; }
+.text:hover { text-decoration: underline; }
+#more { margin: -20px 0 24px; }
+#courses, #options { width: 100%; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+#courses { display: flex; flex-direction: column; min-height: 150px; margin-bottom: 16px; }
+#courses header { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--line); color: var(--dim); }
+#list { overflow: auto; scrollbar-width: thin; }
+#list label { display: flex; align-items: center; gap: 14px; padding: 10px 18px; cursor: pointer; overflow-wrap: anywhere; }
+#list label + label { border-top: 1px solid var(--line); }
+#list label:hover, #options label:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
+#list input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--hot); }
 
-#options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 48px; }
-#options label, #more { font: inherit; background: none; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 20px; color: var(--dim); cursor: pointer; user-select: none; }
-#options svg, #counts svg, .report svg { width: 20px; height: 20px; flex: none; }
-#options label:hover, #more:hover { border-color: var(--dim); }
-#options label:has(:checked) { color: var(--hot); border-color: var(--hot); }
-#options label:has(:focus-visible), #more:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-#options [type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
-#more { order: 1; }
-#max { width: 44px; border: 0; background: none; font: inherit; color: var(--fg); text-align: center; outline: 0; appearance: textfield; }
+#options { flex: none; }
+#options label { display: flex; align-items: center; gap: 8px; padding: 10px 18px; color: var(--dim); cursor: pointer; }
+#options label + label { border-top: 1px solid var(--line); }
+#options label > span { flex: 1; margin-right: 16px; }
+#options b { display: block; color: var(--fg); font-weight: 500; }
+#options small { display: block; font-size: 13px; line-height: 1.4; }
+#options [type=checkbox] { position: relative; flex: none; width: 40px; height: 24px; margin: 0; appearance: none; border-radius: 12px; background: var(--page); cursor: pointer; transition: background .15s; }
+#options [type=checkbox]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+#options [type=checkbox]:checked { background: var(--hot); }
+#options [type=checkbox]:checked::before { transform: translateX(16px); }
+#max { width: 72px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: none; font: inherit; color: var(--fg); text-align: center; appearance: textfield; }
 #max::-webkit-inner-spin-button { display: none; }
 #max::placeholder { color: var(--dim); }
+#options input:focus-visible, .text:focus-visible, #list input:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 
-#hint { display: flex; align-items: center; gap: 10px; max-width: 440px; margin: 28px 0 0; color: var(--dim); font-size: 13px; }
-#hint svg { width: 20px; height: 20px; flex: none; color: var(--hot); }
+/* The main button says what it does until the export starts */
+#go-text { display: none; }
+[data-state=none] #go, [data-state=idle] #go, [data-state=folder] #go { flex: none; display: flex; justify-content: center; align-items: center; gap: 10px; width: auto; min-width: 280px; height: 48px; margin-top: 24px; padding: 0 24px; border-radius: 24px; background: light-dark(#b85500, #ff9838); color: light-dark(#fff, #23211f); font: inherit; font-size: 16px; font-weight: 600; }
+:is([data-state=none], [data-state=idle], [data-state=folder]) #go::before, :is([data-state=none], [data-state=idle], [data-state=folder]) .ring { display: none; }
+:is([data-state=none], [data-state=idle], [data-state=folder]) .glyph { position: static; width: 22px; height: 22px; }
+:is([data-state=none], [data-state=idle], [data-state=folder]) #go-text { display: inline; }
+:is([data-state=none], [data-state=idle], [data-state=folder]) #go:hover:enabled { filter: brightness(1.08); }
+[data-state] #go:disabled:not([data-state=done] #go) { background: var(--line); color: var(--dim); cursor: default; }
+#hint { max-width: 440px; margin: 12px 0 0; color: var(--dim); font-size: 13px; text-align: center; text-wrap: balance; }
 
 #progress { width: 100%; margin-top: 40px; display: flex; flex-direction: column; align-items: center; }
 #counts { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; color: var(--dim); }

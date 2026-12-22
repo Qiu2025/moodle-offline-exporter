@@ -1,5 +1,6 @@
 import { Exporter, StopError, DiskError, writeLibrary } from './crawler.js';
 import { t, translatePage } from './i18n.js';
+import { detect } from './detect.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -9,7 +10,7 @@ try { list = JSON.parse(q.get('list') || '[]'); } catch { /* a damaged address: 
 if (course && !list.some(c => c[0] === course)) list.unshift([course, q.get('name') || `Moodle ${course}`]);
 const chosen = new Set((q.get('pick') || course || '').split(',').filter(id => list.some(c => c[0] === id)));
 const LOOK = { // state -> [icon, name of the button]
-  none: ['i-page', ''], idle: ['i-save', t('save')], run: ['i-save', t('stop')],
+  none: ['i-page', t('openMoodle')], idle: ['i-save', t('save')], run: ['i-save', t('stop')],
   folder: ['i-folder', t('chooseFolder')],
   login: ['i-login', t('login')], offline: ['i-wifi', t('offline')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
 };
@@ -19,12 +20,13 @@ function state(s) {
   document.body.dataset.state = s;
   const [icon, label] = LOOK[s];
   $('glyph').setAttribute('href', '#' + icon);
-  $('go').setAttribute('aria-label', label); $('go').title = label; $('status').textContent = label;
-  $('go').disabled = s === 'none' || s === 'done';
-  if (s !== 'idle' && s !== 'folder') $('courses').hidden = true;
-  $('options').hidden = s !== 'idle' && s !== 'folder';
-  $('hint').hidden = $('options').hidden || !!localStorage.folder; // only until a folder has been chosen once
-  $('progress').hidden = s === 'idle' || s === 'folder' || s === 'none';
+  const start = s === 'idle' || s === 'folder';
+  $('go').setAttribute('aria-label', label); $('go').title = start || s === 'none' ? '' : label; $('go-text').textContent = $('status').textContent = label;
+  $('go').disabled = s === 'done'; $('go').hidden = s === 'none' && !localStorage.root;
+  if (!start) $('courses').hidden = $('more').hidden = true;
+  $('options').hidden = !start;
+  $('hint').textContent = s === 'none' ? (localStorage.root ? t('openMoodleHint') : t('openCourseHint')) : start && !localStorage.folder ? t('newFolder') : ''; // the folder, only until one has been chosen
+  $('progress').hidden = start || s === 'none';
   tabTitle();
 }
 const ring = p => { $('bar').style.strokeDashoffset = 100 - p; };
@@ -38,28 +40,48 @@ function tabTitle() {
 translatePage();
 
 // Light or dark: as the system says, until the user chooses
-if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme;
 $('theme').onclick = () => {
   const dark = (localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
   document.documentElement.dataset.theme = localStorage.theme = dark ? 'light' : 'dark';
 };
 
 if (root && list.length) { state('idle'); if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; } }
-else { title(t('openCourse')); state('none'); }
+else { title(t('openCourse')); state('none'); findMoodle(); }
+
+// Opened outside Moodle: go on by itself as soon as a tab shows one that was exported from before
+async function findMoodle() {
+  let looking = false;
+  const look = async () => {
+    if (looking) return;
+    looking = true;
+    try {
+      const known = (await chrome.permissions.getAll()).origins.filter(o => !/^(\*|https?):\/\/\*\//.test(o));
+      const tabs = known.length ? await chrome.tabs.query({ url: known, status: 'complete' }) : [];
+      for (const tab of tabs.sort((a, b) => b.lastAccessed - a.lastAccessed)) {
+        const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: detect }).catch(() => []);
+        if (r?.result?.root) { location.replace('app.html?' + new URLSearchParams(r.result)); return; }
+      }
+    } finally { looking = false; }
+  };
+  chrome.tabs.onUpdated.addListener((id, change) => { if (change.status === 'complete') look(); });
+  addEventListener('focus', look);
+  look();
+}
 
 // The list to choose several courses from
 function showCourses() {
-  const row = (label, on, change) => {
+  const boxes = list.map(([id, label]) => {
     const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
-    i.type = 'checkbox'; i.checked = on; i.onchange = () => { change(i.checked); refresh(); }; s.textContent = label; l.append(i, s); return l;
-  };
+    i.type = 'checkbox'; i.checked = chosen.has(id); i.onchange = () => { if (i.checked) chosen.add(id); else chosen.delete(id); refresh(); };
+    s.textContent = label; l.append(i, s); $('list').append(l); return i;
+  });
   const refresh = () => {
-    [...$('courses').querySelectorAll('input')].forEach((i, n) => { i.checked = n ? chosen.has(list[n - 1][0]) : chosen.size === list.length; });
-    title(t('courses', chosen.size)); $('go').disabled = !chosen.size;
+    $('picked').textContent = t('picked', chosen.size, list.length);
+    $('all').textContent = chosen.size === list.length ? t('selectNone') : t('selectAll');
+    $('go').disabled = !chosen.size;
   };
-  $('courses').replaceChildren(row(t('allCourses'), false, on => { chosen.clear(); if (on) list.forEach(c => chosen.add(c[0])); }),
-    ...list.map(([id, label]) => row(label, false, on => { if (on) chosen.add(id); else chosen.delete(id); })));
-  $('courses').hidden = false; $('more').hidden = true; refresh();
+  $('all').onclick = () => { const on = chosen.size < list.length; list.forEach(([id], n) => { boxes[n].checked = on; if (on) chosen.add(id); else chosen.delete(id); }); refresh(); };
+  title(t('chooseCourses')); $('courses').hidden = false; $('more').hidden = true; refresh();
 }
 $('more').onclick = showCourses;
 
@@ -102,6 +124,7 @@ $('go').onclick = () => {
   else if (s === 'offline') wake();
   else if (s === 'login') chrome.tabs.create({ url: ex.rules.courseUrl });
   else if (s === 'fail') location.reload();
+  else if (s === 'none') chrome.tabs.create({ url: localStorage.root + '/my/' });
 };
 // While running, hovering turns the icon into Stop
 $('go').onmouseenter = $('go').onfocus = () => { if (document.body.dataset.state === 'run') $('glyph').setAttribute('href', '#i-stop'); };
@@ -128,7 +151,7 @@ async function start() {
     else if (e.name !== 'AbortError') { state('fail'); $('now').textContent = e.message; }
     return;
   }
-  localStorage.folder = 1;
+  localStorage.folder = 1; localStorage.root = root;
   state('run');
   const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0 };
   const ui = {

@@ -9,7 +9,7 @@
     "message": "Exportar este curso de Moodle"
   },
   "save": {
-    "message": "Elegir una carpeta y exportar"
+    "message": "Elegir carpeta y exportar"
   },
   "stop": {
     "message": "Detener"
@@ -24,25 +24,25 @@
     "message": "Reintentar"
   },
   "openCourse": {
-    "message": "Abre primero un curso de Moodle"
+    "message": "Abre tu Moodle"
   },
   "images": {
-    "message": "Archivos externos"
+    "message": "Archivos de otros sitios"
   },
   "imagesHint": {
-    "message": "Guardar también imágenes y archivos públicos de otros sitios, como Google Drive (requiere acceso a todos los sitios)"
+    "message": "Archivos públicos de Google Drive, Dropbox y similares, e imágenes. Pide acceso a todos los sitios, solo mientras exporta."
   },
   "lessons": {
-    "message": "Lecciones · SCORM"
+    "message": "Lecciones y SCORM"
   },
   "lessonsHint": {
-    "message": "Abrirlas puede iniciar un temporizador o registrar un intento"
+    "message": "Abrirlas puede iniciar un temporizador o gastar un intento."
   },
   "maxHint": {
-    "message": "Omitir los archivos más grandes"
+    "message": "Los más grandes se omiten. Vacío: sin límite."
   },
   "maxLabel": {
-    "message": "Tamaño máximo de archivo (MB)"
+    "message": "Tamaño máximo por archivo"
   },
   "pages": {
     "message": "Páginas"
@@ -207,10 +207,7 @@
     "message": "Cursos: $1"
   },
   "moreCourses": {
-    "message": "Más cursos"
-  },
-  "allCourses": {
-    "message": "Todos"
+    "message": "Elegir más cursos"
   },
   "courseClosed": {
     "message": "Ya no tienes acceso a este curso"
@@ -231,9 +228,30 @@
     "message": "Claro u oscuro"
   },
   "newFolder": {
-    "message": "Guarda en una carpeta nueva. El navegador no permite usar directamente Documentos, Escritorio ni Descargas."
+    "message": "Crea una carpeta nueva: Chrome no admite Documentos, Escritorio ni Descargas tal cual."
   },
   "reportSaved": {
     "message": "Se ha guardado todo el curso."
+  },
+  "openCourseHint": {
+    "message": "Entra en un curso o en tu área personal y pulsa allí el icono de la extensión."
+  },
+  "openMoodle": {
+    "message": "Abrir Moodle"
+  },
+  "openMoodleHint": {
+    "message": "Esta página sigue sola en cuanto Moodle esté abierto."
+  },
+  "chooseCourses": {
+    "message": "¿Qué cursos quieres guardar?"
+  },
+  "picked": {
+    "message": "$1 de $2"
+  },
+  "selectAll": {
+    "message": "Seleccionar todos"
+  },
+  "selectNone": {
+    "message": "Quitar todos"
   }
 }

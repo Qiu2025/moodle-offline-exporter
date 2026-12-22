@@ -24,25 +24,25 @@
     "message": "重试"
   },
   "openCourse": {
-    "message": "先打开一门 Moodle 课程"
+    "message": "打开你的 Moodle"
   },
   "images": {
-    "message": "外部文件"
+    "message": "其他网站上的文件"
   },
   "imagesHint": {
-    "message": "同时保存其他网站上的图片和公开文件，例如 Google Drive（需要允许访问所有网站）"
+    "message": "Google Drive、Dropbox 等网站上公开的文件，以及图片。导出期间需要允许访问所有网站。"
   },
   "lessons": {
-    "message": "Lección · SCORM"
+    "message": "课程活动（Lesson）和 SCORM"
   },
   "lessonsHint": {
-    "message": "打开后可能开始计时，或留下尝试记录"
+    "message": "打开它们可能会开始计时，或用掉一次尝试机会。"
   },
   "maxHint": {
-    "message": "跳过更大的文件"
+    "message": "超过的文件会跳过。留空表示不限。"
   },
   "maxLabel": {
-    "message": "文件大小上限（MB）"
+    "message": "单个文件大小上限"
   },
   "pages": {
     "message": "页面"
@@ -207,10 +207,7 @@
     "message": "已选课程：$1"
   },
   "moreCourses": {
-    "message": "更多课程"
-  },
-  "allCourses": {
-    "message": "全选"
+    "message": "选择更多课程"
   },
   "courseClosed": {
     "message": "你已无法进入这门课"
@@ -231,9 +228,30 @@
     "message": "浅色或深色"
   },
   "newFolder": {
-    "message": "请新建一个文件夹来保存。浏览器不允许直接选「文档」「桌面」或「下载」。"
+    "message": "请新建一个文件夹：Chrome 不接受直接选「文档」「桌面」或「下载」。"
   },
   "reportSaved": {
     "message": "课程内容已全部保存。"
+  },
+  "openCourseHint": {
+    "message": "进入一门课程或个人主页，再点击插件图标。"
+  },
+  "openMoodle": {
+    "message": "打开 Moodle"
+  },
+  "openMoodleHint": {
+    "message": "打开 Moodle 后，本页会自动继续。"
+  },
+  "chooseCourses": {
+    "message": "要保存哪些课程？"
+  },
+  "picked": {
+    "message": "已选 $1 / $2"
+  },
+  "selectAll": {
+    "message": "全选"
+  },
+  "selectNone": {
+    "message": "取消全选"
   }
 }

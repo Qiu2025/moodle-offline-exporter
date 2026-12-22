@@ -9,7 +9,7 @@
     "message": "Export this Moodle course"
   },
   "save": {
-    "message": "Choose a folder and export"
+    "message": "Choose folder and export"
   },
   "stop": {
     "message": "Stop"
@@ -24,25 +24,25 @@
     "message": "Try again"
   },
   "openCourse": {
-    "message": "Open a Moodle course first"
+    "message": "Open your Moodle"
   },
   "images": {
-    "message": "External files"
+    "message": "Files on other sites"
   },
   "imagesHint": {
-    "message": "Also save images and public files from other sites, such as Google Drive (needs access to all sites)"
+    "message": "Public files on Google Drive, Dropbox and the like, and images. Asks for access to all sites, only while exporting."
   },
   "lessons": {
-    "message": "Lessons · SCORM"
+    "message": "Lessons and SCORM"
   },
   "lessonsHint": {
-    "message": "Opening them may start a timer or record an attempt"
+    "message": "Opening them can start a timer or use up an attempt."
   },
   "maxHint": {
-    "message": "Skip larger files"
+    "message": "Larger files are skipped. Empty means no limit."
   },
   "maxLabel": {
-    "message": "Maximum file size (MB)"
+    "message": "Largest file"
   },
   "pages": {
     "message": "Pages"
@@ -207,10 +207,7 @@
     "message": "Courses: $1"
   },
   "moreCourses": {
-    "message": "More courses"
-  },
-  "allCourses": {
-    "message": "All"
+    "message": "Choose more courses"
   },
   "courseClosed": {
     "message": "You no longer have access to this course"
@@ -231,9 +228,30 @@
     "message": "Light or dark"
   },
   "newFolder": {
-    "message": "Save in a new folder. The browser does not allow Documents, Desktop or Downloads themselves."
+    "message": "Create a new folder for it: Chrome does not accept Documents, Desktop or Downloads themselves."
   },
   "reportSaved": {
     "message": "Everything in the course was saved."
+  },
+  "openCourseHint": {
+    "message": "Go to a course or to your dashboard, then click the extension’s icon there."
+  },
+  "openMoodle": {
+    "message": "Open Moodle"
+  },
+  "openMoodleHint": {
+    "message": "This page goes on by itself once Moodle is open."
+  },
+  "chooseCourses": {
+    "message": "Which courses do you want to save?"
+  },
+  "picked": {
+    "message": "$1 of $2"
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "selectNone": {
+    "message": "Clear"
   }
 }

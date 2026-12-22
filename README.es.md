@@ -21,7 +21,7 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 3. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado Moodle: ahí se leen las páginas.
 4. Abre `index.html` en la carpeta del curso.
 
-Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Más cursos** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera todos. Si un curso falla, los demás continúan; para volver a intentarlo, recarga la página.
+Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Elegir más cursos** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera todos. Si un curso falla, los demás continúan; para volver a intentarlo, recarga la página.
 
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Si algo se interpone:
 
@@ -37,9 +37,9 @@ Todas están desactivadas por defecto, lo adecuado para la mayoría de los curso
 
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
-| Archivos externos | Desactivada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
-| Lecciones · SCORM | Desactivada, se omiten | También las abre, tras una segunda confirmación. Más abajo se explican las consecuencias. |
-| Tamaño de archivo | Sin límite | Omite los archivos que superen los MB que indiques. |
+| Archivos de otros sitios | Desactivada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
+| Lecciones y SCORM | Desactivada, se omiten | También las abre, tras una segunda confirmación. Más abajo se explican las consecuencias. |
+| Tamaño máximo por archivo | Sin límite | Omite los archivos que superen los MB que indiques. |
 
 ## Qué obtienes
 
@@ -59,7 +59,7 @@ Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busc
 
 ## Qué no funciona sin conexión
 
-- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y el informe los enumera. **Archivos externos** guarda los que sean archivos públicos.
+- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y el informe los enumera. **Archivos de otros sitios** guarda los que sean archivos públicos.
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
 - Todo lo que necesita el servidor, como publicar o entregar.
 

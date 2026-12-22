@@ -21,7 +21,7 @@ To update, replace the contents of that folder with the new release and click th
 3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called Moodle: the pages are read there.
 4. Open `index.html` in the course folder.
 
-For several courses, click the icon on your Moodle dashboard, or choose **More courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all. A course that fails does not stop the rest; to try it again, reload the page.
+For several courses, click the icon on your Moodle dashboard, or choose **Choose more courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all. A course that fails does not stop the rest; to try it again, reload the page.
 
 The tab's title shows the progress, so you can do something else meanwhile. If something gets in the way:
 
@@ -37,9 +37,9 @@ All are off by default, which suits most courses.
 
 | Option | Default | When on |
 | --- | --- | --- |
-| External files | Off | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which is given back when the export ends. |
-| Lessons · SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
-| File size | No limit | Skips files larger than the number of MB you enter. |
+| Files on other sites | Off | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which is given back when the export ends. |
+| Lessons and SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
+| Largest file | No limit | Skips files larger than the number of MB you enter. |
 
 ## What you get
 
@@ -59,7 +59,7 @@ Every saved page has a search box: click the magnifying glass or press `/`. It l
 
 ## What does not work offline
 
-- Content on other sites, such as YouTube or Teams. The links stay on the pages and the report lists them. **External files** saves those that are public files.
+- Content on other sites, such as YouTube or Teams. The links stay on the pages and the report lists them. **Files on other sites** saves those that are public files.
 - H5P activities, which are saved as a picture of their first screen.
 - Anything that needs the server, such as posting or submitting.
 
