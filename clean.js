@@ -62,6 +62,9 @@ export function clean(doc, home, self) {
   for (const m of $('.dropdown-menu')) if (!m.querySelector('a[href],button') && !m.closest('.que')) { const box = m.closest('.dropdown,.btn-group,.dropdownmoremenu') || m; box.remove(); }
   for (const n of $('.secondary-navigation')) if (n.querySelectorAll('a[href]:not(.dropdown-toggle)').length < 2) n.remove();
   for (const e of $('.tertiary-navigation,.activity-header,.header-actions-container,#region-main-settings-menu,.navitem,.buttons')) if (!shows(e)) e.remove();
+  for (const [col, box, cls] of [['.columnleft', '#page-content', 'blocks-pre'], ['.columnright', '#page-content', 'blocks-post'], ['[data-region="blocks-column"]', '#region-main', 'has-blocks']]) { // themes without drawers
+    for (const e of $(col)) if (!e.querySelector('.block')) { e.remove(); $(box).forEach(b => b.classList.remove(cls)); }
+  }
   for (const d of $('.drawer-right')) {
     if (d.querySelector('.block')) continue;
     d.remove(); $('.drawer-right-toggle').forEach(e => e.remove());
