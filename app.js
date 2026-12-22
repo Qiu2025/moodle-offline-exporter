@@ -306,9 +306,10 @@ let busy = false, began = 0;
 async function start() {
   if (busy) return;
   busy = true;
-  let release; const lock = navigator.locks.request('export', { mode: 'shared' }, () => new Promise(r => { release = r; }));
+  let release, lock;
+  await new Promise(held => { lock = navigator.locks.request('export', { mode: 'shared' }, () => { held(); return new Promise(r => { release = r; }); }); });
   try { await run(); }
-  finally { busy = false; await navigator.locks.query(); release?.(); await lock; giveBack().catch(console.error); }
+  finally { busy = false; release(); await lock; giveBack().catch(console.error); }
 }
 async function run() {
   let dir;

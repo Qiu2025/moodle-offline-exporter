@@ -1,7 +1,7 @@
 // Runs the real extension in a real Chromium against the fake Moodle, then opens the copy offline.
 // Two things differ from normal use, because no test can click them: the site permission is granted
 // up front, and the folder picker returns the browser's private file system.
-import test, { after, before } from 'node:test';
+import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,6 +13,9 @@ import { startMoodle, PDF } from './fake-moodle.js';
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moodle-offline-'));
 let site, browser, id, worker;
+// Now and then a tab crashes before the test library knows its address, and the run fails without saying when. This only tells
+process.prependListener('unhandledRejection', e => console.log(`${new Date().toISOString()} ${e.stack}`));
+beforeEach(t => console.log(`${new Date().toISOString()} ${t.name}`));
 
 before(async () => {
   site = await startMoodle();
@@ -457,6 +460,7 @@ test('remembers the files already saved when its page is closed halfway', async 
   await app.waitForTimeout(500);
   await app.close({ runBeforeUnload: false });
   site.trouble = {};
+  for (let i = 0; (await worker.evaluate(() => chrome.tabGroups.query({}))).length; i++) { assert.ok(i < 20, 'the tabs of the export stay open'); await new Promise(r => setTimeout(r, 250)); }
   const again = await openApp();
   await again.click('#go'); await state(again, 'done');
   assert.match(await again.innerText('#n-kept'), /^2 /);
