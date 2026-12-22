@@ -82,7 +82,7 @@ Exportar consiste en abrir el curso página por página con tu cuenta, así que 
 
 Tú no puedes deshacerlo. Si el curso sigue en marcha y esto te importa, espera a que termine.
 
-Las herramientas externas y los tipos de actividad que la extensión no conoce no se abren nunca. Una herramienta podría recibir tu nombre y tu correo, y no hay forma de saber qué hace una actividad desconocida. El informe los incluye con sus enlaces.
+Las herramientas externas y los tipos de actividad que la extensión no conoce no se abren nunca. Una herramienta podría recibir tu nombre y tu correo, y no hay forma de saber qué hace una actividad desconocida. Además de las actividades propias de Moodle, conoce estos plugins, que solo registran la visita: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire y Scheduler. El informe los incluye con sus enlaces.
 
 ## Privacidad
 

@@ -84,6 +84,7 @@ export async function startMoodle() {
         <div id="module-5"><a href="${site.root}/mod/page/view.php?id=5">De otro curso</a></div>
         <div id="module-7"><a href="${site.root}/mod/lti/view.php?id=7">Herramienta</a></div>
         <div id="module-8"><a href="${site.root}/mod/someplugin/view.php?id=8">Plugin</a></div>
+        <div id="module-13"><a href="${site.root}/mod/choicegroup/view.php?id=13">Equipos</a></div>
         <div id="module-9"><a href="${site.root}/mod/page/view.php?id=9">Hostil</a></div>
         <div id="module-10"><a href="${site.root}/mod/page/view.php?id=10">Salta</a></div>
         <div id="module-11"><a href="${site.root}/mod/url/view.php?id=11">Enlace hostil</a></div>
@@ -101,6 +102,8 @@ export async function startMoodle() {
           const p = e.target.querySelector('[data-modname=forum]');
           if (p) setTimeout(() => { p.innerHTML = 'Foro de dudas'; p.dataset.loaded = true; }, 300);
         })</script>`);
+      case '/mod/choicegroup/view.php?id=13': return page('Equipos', `<form method="post"><input type="hidden" name="sesskey" value="SECRET1"><table class="choicegroups"><tr><th>Grupo <a role="button" class="choicegroup-memberdisplay btn" href="#">Mostrar miembros</a></th></tr>
+        <tr><td><input type="radio" name="answer" checked> Grupo 3</td><td><div class="choicegroups-membersnames hidden" style="">Compañera de equipo</div></td></tr></table><input type="submit" value="Guardar"></form><style>.hidden{display:none}</style>`);
       case '/mod/page/view.php?id=12': return page('Repaso', '');
       case '/mod/page/view.php?id=51': return page('Contacto', '', 1);
       case '/mod/page/view.php?id=5': return page('De otro curso', '', 8);

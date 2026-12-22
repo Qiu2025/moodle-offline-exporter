@@ -82,7 +82,7 @@ Exporting means opening the course page by page with your account, so Moodle rec
 
 You cannot undo these yourself. If the course is still running and this matters to you, wait until it ends.
 
-External tools and activity types the extension does not know are never opened. A tool could receive your name and email, and there is no telling what an unknown activity does. The report lists them with their links.
+External tools and activity types the extension does not know are never opened. A tool could receive your name and email, and there is no telling what an unknown activity does. Besides Moodle's own activities, it knows these plugins, which only record the visit: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire and Scheduler. The report lists them with their links.
 
 ## Privacy
 

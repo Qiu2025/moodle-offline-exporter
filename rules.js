@@ -8,14 +8,16 @@ const VIEW_PARAMS = {
 };
 // Activities known to be safe to open: Moodle only records the visit
 const SAFE = new Set(['assign', 'bigbluebuttonbn', 'book', 'chat', 'choice', 'data', 'feedback', 'folder', 'forum', 'glossary',
-  'h5pactivity', 'imscp', 'label', 'page', 'quiz', 'resource', 'subsection', 'survey', 'url', 'wiki', 'workshop']);
+  'h5pactivity', 'imscp', 'label', 'page', 'quiz', 'resource', 'subsection', 'survey', 'url', 'wiki', 'workshop',
+  // Common plugins whose view.php was read: without a form or a sesskey it only shows the page and records the visit
+  'attendance', 'choicegroup', 'journal', 'lightboxgallery', 'questionnaire', 'scheduler']);
 
 // Why an activity must not be opened, as the name of the message that says so, or null if it may be
 export function whyNot(mod, interactive) {
   if (SAFE.has(mod)) return null;
   if (mod === 'lti') return 'sendsData';                                  // opening it logs the user in to an outside site
   if (mod === 'lesson' || mod === 'scorm') return interactive ? null : 'mayStart'; // may start a timer or an attempt
-  return 'unknownType';                                                   // a plugin: no telling what a visit does
+  return 'unknownType';                                                   // another plugin: no telling what a visit does
 }
 
 const pick = (sp, names) => {
