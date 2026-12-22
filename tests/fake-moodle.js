@@ -32,7 +32,7 @@ export async function startMoodle() {
       <link rel="stylesheet" href="${site.root}/theme/styles.php/boost/1/all"><script>window.M={cfg:{wwwroot:"${site.root}",sesskey:"SECRET1"},util:{pending_js:[]}}</script></head>
       <body class="path-mod course-${course}" id="page-x"><a href="${site.root}/login/logout.php?sesskey=SECRET1">Salir</a>
       <div id="courseindex" data-flexitour="highlight"><div id="courseindex-content"></div></div><span data-flexitour="container">TOUR</span>
-      <main id="region-main"><h1>${title}</h1>${body}</main>
+      <nav class="navbar"><a href="${site.root}/mod/page/view.php?id=50">Ayuda</a></nav><main id="region-main"><h1>${title}</h1>${body}</main>
       <script>setTimeout(()=>{document.getElementById('courseindex-content').innerHTML=\`
         <div class="courseindex-section" data-id="31" data-number="1"><a data-for="section_title">Tema 1</a>
         <div data-for="cm" data-id="1"><a class="courseindex-link" href="${site.root}/mod/page/view.php?id=1">Apuntes</a></div>
@@ -42,6 +42,7 @@ export async function startMoodle() {
     if (wrong === 'hold') return;
     if (wrong === 'cut') { res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': PDF.length }); res.write(PDF.subarray(0, 5)); return; }
     if (wrong) return send('text/html', 'error', wrong);
+    if (path === '/login/img/libro.png') return send('image/png', PNG);
     if (path.startsWith('/login/')) return send('text/html', '<body id="page-login-index" class="course-1">Login</body>');
     if (path.startsWith('/theme/styles.php')) return send('text/css', '.collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
     if (path.startsWith('/theme/image.php')) return send('image/png', PNG);
@@ -76,7 +77,7 @@ export async function startMoodle() {
         <a href="${site.root}/course/overview.php?id=7">Actividades</a>
         <div id="module-6"><a href="${site.root}/mod/quiz/view.php?id=6">Test</a></div></div></li></ul>`);
       case '/mod/page/view.php?id=1': return page('Apuntes', `<img src="${site.root}/pluginfile.php/1/mod_page/content/1/foto.png">
-        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/user/view.php?id=2">Perfil</a>`);
+        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
       case '/mod/resource/view.php?id=2': return go('/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf');
       case '/mod/url/view.php?id=4&forceview=1': return page('Enlace', '<div class="urlworkaround"><a href="https://example.org/lectura">abrir</a></div>');
       case '/course/overview.php?id=7': return page('Actividades', `<div id="course-overview-page">${['forum', 'quiz'].map(m => `
@@ -86,6 +87,7 @@ export async function startMoodle() {
           const p = e.target.querySelector('[data-modname=forum]');
           if (p) setTimeout(() => { p.innerHTML = 'Foro de dudas'; p.dataset.loaded = true; }, 300);
         })</script>`);
+      case '/mod/page/view.php?id=51': return page('Contacto', '', 1);
       case '/mod/page/view.php?id=5': return page('De otro curso', '', 8);
       case '/mod/page/view.php?id=9': return page('Hostil', `<iframe src="javascript:parent.hacked=1"></iframe>
         <div><template shadowrootmode="open"></template><template shadowrootmode="open"><img src="x:" onerror="window.hacked=1"></template></div>

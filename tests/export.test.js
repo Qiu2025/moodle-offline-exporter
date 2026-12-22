@@ -23,7 +23,7 @@ before(async () => {
   manifest.host_permissions = ['http://127.0.0.1/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
   // Shorter patience with a silent connection and with a panel that never loads
-  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
+  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['crawler.js', 'NOTE = 5000', 'NOTE = 0'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
     const code = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(code.includes(from), f);
     fs.writeFileSync(path.join(ext, f), code.replace(from, to));
   }
@@ -121,6 +121,8 @@ test('exports the course, and the copy works offline', async () => {
   const report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
   for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} missing from the report`);
 
+  assert.ok(!/view\.php\?id=51|libro\.png/.test(report), 'reported a page of the site or an image that can be read');
+  assert.ok(!site.hits.includes('/mod/page/view.php?id=50'), 'opened a page from the menu of the site');
   assert.ok(!site.hits.includes('/mod/lesson/view.php?id=3'), 'opened a lesson');
   assert.deepEqual(site.hits.filter(h => /^\/(lib\/ajax|r\.php)\//.test(h)).map(h => h.split('info=')[1]), ['core_courseformat_get_state'], 'a page saved something in Moodle');
   assert.equal(site.hits.filter(h => h === '/mod/quiz/view.php?id=6').length, 1, 'opened a page more than once');
@@ -167,7 +169,7 @@ test('exports the course, and the copy works offline', async () => {
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     await content.getByText('Apuntes').click();
     assert.match(page.url(), /pages\/page-1\.html$/);
-    assert.equal(await page.locator('img').evaluate(i => i.naturalWidth), 1);
+    assert.deepEqual(await page.$$eval('img', a => a.map(i => i.naturalWidth)), [1, 1]);
     assert.deepEqual(broken, []);
   } finally { await viewer.close(); }
 });
@@ -307,4 +309,20 @@ test('exports a course that opens straight on its only activity', async () => {
   assert.ok(files.includes('index.html') && !files.some(f => f.startsWith('pages/forum')), `got ${files}`);
   assert.match(fs.readFileSync(path.join(tmp, 'single', 'Curso de un foro', 'index.html'), 'utf8'), /href="index\.html">Foro/);
   await app.close();
+});
+
+test('remembers the files already saved when its page is closed halfway', async () => {
+  const app = await openApp(); await clear(app);
+  site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
+  await app.click('#go'); await app.waitForFunction(() => +document.getElementById('n-files').textContent > 0 && +document.getElementById('n-pages').textContent > 2);
+  await app.waitForTimeout(500);
+  await app.close({ runBeforeUnload: false });
+  site.trouble = {};
+  const again = await openApp();
+  await again.click('#go'); await state(again, 'done');
+  assert.equal(await again.innerText('#n-files'), '1');
+  assert.equal(await again.innerText('#n-bytes'), '0.0');
+  const got = await again.evaluate(async () => JSON.parse(await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('export-data.json')).getFile()).text()).complete);
+  assert.equal(got, true);
+  await again.close();
 });
