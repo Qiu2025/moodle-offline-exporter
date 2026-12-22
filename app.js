@@ -35,7 +35,7 @@ function state(s) {
   $('more-options').hidden = $('change').hidden = $('last-text').hidden = !start; $('steps').hidden = s !== 'run'; $('flow').ariaHidden = !going;
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = '';
-  $('now').hidden = s !== 'run'; $('head').hidden = start || s === 'none';
+  $('now').hidden = true; $('head').hidden = start || s === 'none';
   if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || percent());
   $('status').textContent = s === 'login' || s === 'offline' ? $('head').textContent : '';
   tabTitle();
@@ -256,7 +256,7 @@ $('more').onclick = () => { showCourses(); $('list').querySelector('input').focu
 let shown = 0;
 function say(text, item) {
   if (item && Date.now() - shown < 300) return; // too fast to read
-  shown = Date.now(); $('now').textContent = text;
+  shown = Date.now(); $('now').textContent = text; $('steps').children[at].querySelector('small').textContent = text; // of the stage it belongs to
 }
 const mb = bytes => (bytes / 1048576).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
 const lines = (...all) => all.filter(Boolean).join('\n'); // one count on each line
@@ -421,13 +421,22 @@ async function access() {
 
 // How far it is: nth courses are finished, and part (0 to 100) of the next one
 let jobs = [];
-function progress(nth, part) { best = Math.max(best, (100 * nth + part) / jobs.length); meter(); tabTitle(); }
+const FIRST = 80; // how much of it the first stage is
+function progress(nth, part) {
+  best = Math.max(best, (100 * nth + part) / jobs.length); meter(); tabTitle();
+  bar(at, 100 * (at ? (part - FIRST) / (100 - FIRST) : part / FIRST));
+}
 function meter() {
   $('flow').style.setProperty('--p', best + '%'); $('flow').ariaValueNow = Math.floor(best);
   if (document.body.dataset.state === 'run') headline(percent());
 }
 // Each course is first downloaded and then made into pages that work offline
-function phase(n) { [...$('steps').children].forEach((li, i) => { li.className = i + 1 < n ? 'past' : ''; li.ariaCurrent = i + 1 === n ? 'step' : null; }); }
+let at = 0;
+function bar(i, p) { const s = $('steps').children[i].style; s.setProperty('--p', Math.max(parseFloat(s.getPropertyValue('--p')) || 0, p) + '%'); }
+function phase(n) {
+  at = n - 1;
+  [...$('steps').children].forEach((li, i) => { li.className = i < at ? 'past' : ''; li.ariaCurrent = i === at ? 'step' : null; li.style.setProperty('--p', i < at ? '100%' : '0%'); li.querySelector('small').textContent = ''; });
+}
 // The pages are those of the course by its name, the files those that are in the folder by now
 function counts(nth, pages, { files, bytes, reused }) {
   $('from-note').textContent = lines(jobs.length > 1 && t('nth', nth + 1, jobs.length), pages && pagesOf(pages));
@@ -469,9 +478,9 @@ async function run() {
     stats(s) {
       counts(results.length, s.pages, { files: total.files + s.files, bytes: total.bytes + s.bytes, reused: total.reused + s.reused });
       const n = s.pages + s.files; // the total is discovered along the way, so the bar only moves forward
-      progress(results.length, n > 1 ? 80 * n / (n + s.left) * Math.min(1, n / 10) : 2);
+      progress(results.length, n > 1 ? FIRST * n / (n + s.left) * Math.min(1, n / 10) : 2);
     },
-    preparing: part => { if (part === 0) { phase(2); say(''); } progress(results.length, 80 + 20 * part); },
+    preparing: part => { if (part === 0) { phase(2); say(''); } progress(results.length, FIRST + (100 - FIRST) * part); },
     // Ends when the user is back or clicks, and by itself now and then
     pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('expired')); } const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); if (away) { away = false; comeBack(); } },
