@@ -253,5 +253,8 @@
   },
   "selectNone": {
     "message": "Clear"
+  },
+  "copyNote": {
+    "message": "Offline copy of $1"
   }
 }

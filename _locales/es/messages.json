@@ -253,5 +253,8 @@
   },
   "selectNone": {
     "message": "Quitar todos"
+  },
+  "copyNote": {
+    "message": "Copia sin conexión del $1"
   }
 }

@@ -1,5 +1,6 @@
 import { Rules, whyNot, hasSecret, outsideFile, headerName, parsePluginfile, safeName, relPath } from './rules.js';
 import { quicken, waitReady, snapshot } from './capture.js';
+import { clean } from './clean.js';
 import { documentText } from './texts.js';
 import { t } from './i18n.js';
 
@@ -512,7 +513,7 @@ export class Exporter {
     for (let i = 0; r?.alias && i < 5; i++) r = this.recs.get(r.alias);
     return r?.path ? { path: r.path } : r?.external ? this.resolve(r.external) || { external: r.external } : null;
   }
-  async rewrite(html, base, from) {
+  async rewrite(html, base, from, whole = true) { // whole: a page, not something embedded in one
     const doc = new DOMParser().parseFromString(html, 'text/html');
     base = doc.documentElement.dataset.moBase || base;
     doc.documentElement.removeAttribute('data-mo-base');
@@ -570,14 +571,23 @@ export class Exporter {
       const t = this.resolve(u); el.setAttribute(attr, t?.path ? relPath(from, t.path) : t?.external || u);
     }
     for (const el of $('param[name="src"],param[name="movie"]')) el.remove();
-    for (const f of $('iframe[srcdoc]')) jobs.push(this.rewrite(f.getAttribute('srcdoc'), base, from).then(h => f.setAttribute('srcdoc', h)));
+    for (const f of $('iframe[srcdoc]')) jobs.push(this.rewrite(f.getAttribute('srcdoc'), base, from, false).then(h => f.setAttribute('srcdoc', h)));
     for (const f of $('form')) { f.removeAttribute('action'); }
+
+    if (whole) clean(doc, relPath(from, 'index.html'), relPath(from, from));
 
     await Promise.all(jobs);
     const meta = doc.createElement('meta'); meta.setAttribute('charset', 'utf-8');
     $('meta[charset]').forEach(e => e.remove()); doc.head.prepend(meta);
     // Only the exporter's own script may run in the copy, whatever a course page contains
     const csp = doc.createElement('meta'); csp.setAttribute('http-equiv', 'Content-Security-Policy'); csp.setAttribute('content', "script-src file: 'self'"); meta.after(csp);
+    if (whole) {
+      const theme = doc.createElement('script'); theme.src = relPath(from, 'assets/theme.js'); csp.after(theme);
+      const note = doc.createElement('p'); note.id = 'mo-note';
+      const link = doc.createElement('a'); link.href = relPath(from, 'report.html'); link.textContent = t('reportTitle');
+      note.append(t('copyNote', new Date().toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: 'long' })), ' · ', link);
+      (doc.querySelector('#region-main') || doc.body).append(note);
+    }
     const s = doc.createElement('script'); s.src = relPath(from, 'assets/offline.js'); doc.body.append(s);
     return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
   }
@@ -667,14 +677,15 @@ export class Exporter {
         for (const r of [...this.queue, ...this.later]) this.report.failed.push([this.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
       }
 
-      await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search: t('copySearch'), nothing: t('copyNothing'), page: t('copyPage', '#') })};\n` +
+      await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search: t('copySearch'), nothing: t('copyNothing'), page: t('copyPage', '#'), theme: t('theme') })};\n` +
         await (await fetch(chrome.runtime.getURL('offline.js'))).text());
+      await this.write('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text());
       while (this.reading.size) { // documents take longer to read than to download
         this.check();
         const [[path, done]] = this.reading; ui.log(t('reading', path.split('/').pop()));
         await done;
       }
-      this.taken.add('assets/offline.js'); this.taken.add('assets/search.js');
+      this.taken.add('assets/offline.js'); this.taken.add('assets/theme.js'); this.taken.add('assets/search.js');
       for (const rec of this.recs.values()) {
         this.check();
         if (!rec.html) continue;

@@ -61,7 +61,9 @@ Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busc
 
 - El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y el informe los enumera. **Archivos de otros sitios** guarda los que sean archivos públicos.
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
-- Todo lo que necesita el servidor, como publicar o entregar.
+- Todo lo que necesita el servidor, como publicar o entregar. Esos botones y los menús del sitio no aparecen en la copia.
+
+Los plazos como «2 días de retraso» se quedan como estaban el día de la exportación, que figura al final de cada página. La copia se puede leer en claro u oscuro con el botón que hay junto a la búsqueda.
 
 ## Qué rastro deja en Moodle
 
