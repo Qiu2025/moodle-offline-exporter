@@ -268,22 +268,22 @@ const missingOf = n => n === 1 ? t('oneMissing') : t('manyMissing', n), unfinish
 function make(tag, cls, ...inside) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(x => x)); return e; }
 function glyph(id) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); u.setAttribute('href', '#' + id); s.setAttribute('aria-hidden', 'true'); s.append(u); return s; }
 // Every list at the end has the same two columns: what it is on the left, and one fact about it on the right. That is the
-// reason for what is missing, the section for what is new or updated, and the site that a link leads to
+// reason for what is missing or not included, and the section for what is new or updated
 const line = (icon, text, note, cls) => [glyph(icon), make('span', 'pair ' + (cls || ''), make('b', '', text), note && make('small', '', note))];
 
 // What is new or not in the copy of a course, for the list at the end
 function parts(r) {
-  const { report } = r.ex, host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const { report } = r.ex;
   const label = (name, url) => { // a file that was never opened has only its address
     if (name && !/^https?:/.test(name)) return name;
     try { const u = new URL(url || name); return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || u.hostname); } catch { return name || url; }
   };
   const part = (icon, text, cls, rows, open, last) => {
     if (!rows.length) return null;
-    const seen = {}, list = make('ul', '', ...rows.map(([name, url, note, more, old]) => {
+    const seen = {}, list = make('ul', '', ...rows.map(([name, url, note, old]) => {
       const text = label(name, url), nth = seen[text + note] = (seen[text + note] || 0) + 1; // several videos of a page have its name
       const a = make(/^https?:/.test(url) ? 'a' : 'span', '', nth > 1 ? `${text} (${nth})` : text);
-      if (a.localName === 'a') { a.href = url; a.title = lines(more, url); a.target = '_blank'; a.rel = 'noreferrer'; }
+      if (a.localName === 'a') { a.href = url; a.title = url; a.target = '_blank'; a.rel = 'noreferrer'; }
       const mark = old && make('span', 'mark', glyph('i-retry'), make('span', 'sr', t('updated'))); if (mark) mark.title = t('updated');
       return make('li', 'pair', a, note && make('small', '', note), mark);
     }));
@@ -299,9 +299,9 @@ function parts(r) {
   return [
     part('i-alert', t('failed'), 'bad', report.failed, true, again),
     ...report.lost.map(([file, why, effect]) => limit(effect, why, file)),
-    part('i-new', t('fresh'), 'new', [...report.fresh].sort((a, b) => a[2] - b[2]).map(([name, path, old, section]) => [name, path, section, '', old]), !report.failed.length),
+    part('i-new', t('fresh'), 'new', [...report.fresh].sort((a, b) => a[2] - b[2]).map(([name, path, old, section]) => [name, path, section, old]), !report.failed.length),
     r.since && !r.fresh && r.failed && make('div', 'row', ...line('i-new', t('nothingNew', day(r.since)))), // else the headline says it
-    part('i-link', t('external'), '', [...report.skipped, ...[...report.external].map(([u, [name, why]]) => [name, u, why])].map(([name, u, why]) => [name, u, host(u), why])),
+    part('i-file', t('leftOut'), '', report.skipped),
   ].filter(Boolean);
 }
 // Something the copy cannot do because a file of its own was blocked. Nothing of the course is missing
@@ -326,6 +326,7 @@ function finish(results, kept) {
   if (!one) title(coursesOf(results.length));
   view = (one ? one.ex : kept?.page) ? () => openCopy(place, one ? one.folder : '').catch(e => { $('hint').textContent = e.message; }) : null;
   state(bad.length ? 'fail' : 'done'); document.body.dataset.end = end; headline(head);
+  $('view').textContent = one ? t('openCopy') : t('openAll'); if (!bad.length) $('go-text').textContent = $('view').textContent;
   if (bad.some(r => r.partial || r.error === t('stopped') || r.error === t('notReached'))) $('go-text').textContent = t('goOn');
   $('count').lastElementChild.textContent = count > 99 ? '99+' : count;
   say(one && end === 'bad' && one.error || ''); $('now').hidden = !$('now').textContent;

@@ -20,7 +20,7 @@ To update, replace the contents of that folder with the new release and click th
 2. Click the extension's icon. The page shows the course and the folder it goes to: the first time, click **Choose folder**; later, click the folder itself to change it. The browser does not accept Documents, Desktop or Downloads themselves, but it does accept a folder inside them; if yours has other things in it, the courses go into a `Moodle` folder there. The folder is remembered.
 3. Click **Save course** and allow access to your Moodle and to the folder. The pages are read again each time, but files already saved there are not downloaded again.
 4. Wait while it downloads the course and prepares the copy, until it says that the course is saved. Until then, keep the export page and the folded group of tabs called “Saving…”: the pages are read there.
-5. Click **Open**, or open `index.html` in the course folder whenever you like. The page also shows what is new since the last time, and what is missing, with its reason.
+5. Click **Open** (**Open my courses** if you saved several), or open `index.html` in the course folder whenever you like. The page also shows what is new since the last time, and what is missing, with its reason.
 
 If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.
 
@@ -97,7 +97,7 @@ External tools and activity types the extension does not know are never opened. 
 
 ## Compatibility
 
-Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Classic. Other versions and themes may need adjustments. The interface is in English, Spanish and Chinese, following the browser.
+Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Classic. Other versions and themes may need adjustments. The interface is in English or Spanish, following the browser.
 
 ## Code
 

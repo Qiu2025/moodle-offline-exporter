@@ -14,10 +14,13 @@ const SAFE = new Set(['assign', 'bigbluebuttonbn', 'book', 'chat', 'choice', 'da
 
 const LISTED = /^(lti|lesson|scorm)$/; // may not be opened, but the page that lists them is safe
 
-// Why an activity must not be opened, as the name of the message that says so, or null if it may be
+// What the copy lacks because it was not opened. Each has a message that says why. The other reasons not to open something
+// are about links: they lead to another site or do something in Moodle, so nothing is missing from the copy
+export const LACKS = new Set(['mayStart', 'unknownType']);
+// Why an activity must not be opened, or null if it may be
 export function whyNot(mod, interactive) {
   if (SAFE.has(mod)) return null;
-  if (mod === 'lti') return 'sendsData';                                  // opening it logs the user in to an outside site
+  if (/^(lti|zoom|googlemeet|teamsmeeting|webexactivity)$/.test(mod)) return 'sendsData';                                  // opening it logs the user in to an outside site
   if (mod === 'lesson' || mod === 'scorm') return interactive ? null : 'mayStart'; // may start a timer or an attempt
   return 'unknownType';                                                   // another plugin: no telling what a visit does
 }

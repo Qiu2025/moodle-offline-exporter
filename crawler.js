@@ -1,4 +1,4 @@
-import { Rules, whyNot, hasSecret, decode, outsideFile, watchable, headerName, parsePluginfile, safeName, relPath } from './rules.js';
+import { Rules, whyNot, LACKS, hasSecret, decode, outsideFile, watchable, headerName, parsePluginfile, safeName, relPath } from './rules.js';
 import { quicken, waitReady, snapshot } from './capture.js';
 import { clean } from './clean.js';
 import { documentText } from './texts.js';
@@ -35,7 +35,8 @@ function wrapped(doc, base) {
   return el && abs(el.getAttribute('href') || el.getAttribute('data') || el.getAttribute('src'), base);
 }
 
-class SkipError extends Error {}
+const lacks = why => LACKS.has(why) ? t(why) : '';
+class SkipError extends Error { constructor(why) { super(why || t('outside')); this.lacks = why; } } // without a reason, it was only a link
 export class StopError extends Error {}
 export class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
 // The browser or the antivirus did not let a file be kept: Chromium rejects close() with an AbortError, once the file
@@ -112,7 +113,7 @@ export class Exporter {
     this.cms = new Map();        // cmid -> { name, section }
     this.sections = new Map();   // section id -> folder name
     this.sectionOrder = 0;
-    this.guards = []; this.report = { external: new Map(), failed: [], skipped: [], fresh: [], lost: [] }; // lost: [file, why, what the copy cannot do without it]
+    this.guards = []; this.report = { failed: [], skipped: [], fresh: [], lost: [] }; // lost: [file, why, what the copy cannot do without it]
     this.net = limiter(6); this.save = limiter(4);
     this.read = limiter(2); this.reading = new Map(); // file being read for the search -> Promise
     this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {}; this.pending = {};
@@ -261,7 +262,7 @@ export class Exporter {
     if (reason) {
       if (!this.recs.has(c.key)) {
         this.recs.set(c.key, { key: c.key, status: 'skipped' });
-        this.report.skipped.push([this.cms.get(c.cmid)?.name || c.key, c.key, t(reason)]);
+        this.leaveOut(this.cms.get(c.cmid)?.name || c.key, c.key, lacks(reason));
       }
       return c.key;
     }
@@ -290,7 +291,7 @@ export class Exporter {
         try { await (kind === 'page' ? this.doPage(rec, tab) : this.doFile(rec)); rec.status = rec.status === 'queued' ? 'done' : rec.status; }
         catch (e) {
           if (e instanceof StopError || e instanceof DiskError) { this.queue.push(rec); throw e; }
-          if (e instanceof SkipError) { rec.status = 'skipped'; this.report.skipped.push([rec.title || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); }
+          if (e instanceof SkipError) { rec.status = 'skipped'; this.leaveOut(rec.title || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.lacks); }
           else if (!rec.again && !e.fatal) { rec.again = true; this.later.push(rec); }
           else { rec.status = 'failed'; this.report.failed.push([this.nameOf(rec), rec.key, e.message]); this.ui.log(`${t('failed')}: ${this.nameOf(rec)}`); }
         } finally {
@@ -322,7 +323,7 @@ export class Exporter {
       const only = wrapped(d, r.url), a = d.querySelector('.urlworkaround a[href]');
       const to = only || a && abs(a.getAttribute('href'), r.url);
       if (/^https?:/.test(to)) {
-        const name = this.cms.get(rec.cmid)?.name; if (!this.addOutside(to, { cmid: rec.cmid, section: rec.section, label: name })) this.noteExternal(to, name);
+        this.addOutside(to, { cmid: rec.cmid, section: rec.section, label: this.cms.get(rec.cmid)?.name });
         if (only) { rec.external = watchable(to); return; }
       }
       url = r.url;
@@ -352,7 +353,7 @@ export class Exporter {
         if (e.fatal || e instanceof StopError) throw e; err = e;
         const at = await chrome.tabs.get(tab).catch(() => null); // still on its way: the address is that of the page before
         const why = !at?.pendingUrl && this.rules.whyBlocked(at?.url || '', this.interactive); // led somewhere that is not opened
-        if (why) throw new SkipError(t(why));
+        if (why) throw new SkipError(lacks(why));
       }
       if (!err) break;
       if (i > 1) throw err;
@@ -360,9 +361,9 @@ export class Exporter {
       await new Promise(r => setTimeout(r, 500 * (i + 1)));
     }
     const fin = this.rules.classify(snap.url);
-    if (fin.kind !== 'page') throw new SkipError(t('outside'));
+    if (fin.kind !== 'page') throw new SkipError('');
     const reason = fin.mod && whyNot(fin.mod, this.interactive);
-    if (reason) throw new SkipError(t(reason));
+    if (reason) throw new SkipError(lacks(reason));
     if (fin.key !== rec.key && rec.key === this.rules.courseUrl) { // a course made of one activity opens straight on it
       this.recs.set(fin.key, { key: fin.key, alias: rec.key, status: 'done' });
     } else if (fin.key !== rec.key) {            // redirected to another page: treat both as one
@@ -371,7 +372,7 @@ export class Exporter {
     }
     if (!new RegExp(`(^|\\s)course-${this.rules.course}(\\s|$)`).test(snap.bodyClass)) {
       if (/(^|\s)course-1(\s|$)/.test(snap.bodyClass)) { rec.path = rec.html = null; return; } // a page of the site itself, such as contact or legal notes
-      throw new SkipError(t('otherCourse'));
+      throw new SkipError(''); // of another course
     }
     rec.html = snap.html; rec.url = snap.url; rec.title = snap.title;
     rec.path = rec.key === this.rules.courseUrl ? 'index.html' : this.unique('pages/' + this.pageName(rec.key));
@@ -454,9 +455,9 @@ export class Exporter {
     for (const el of doc.querySelectorAll('video[src],audio[src],source[src],track[src],iframe[src],embed[src],object[data]')) {
       const u = abs(el.getAttribute('src') || el.getAttribute('data'), base);
       if (!u) continue;
-      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track' && this.rules.classify(u).kind === 'external' && !this.addOutside(u, { ...ctxOf(el), where: this.pageTitle(rec) })) this.noteExternal(u, ownTitle(el) || this.pageTitle(rec));
+      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track') this.addOutside(u, { ...ctxOf(el), where: this.pageTitle(rec) });
       const why = /^i?frame$/.test(el.localName) && this.rules.classify(u).kind === 'internal' && this.rules.whyBlocked(u, this.interactive);
-      if (why && !this.recs.has(u)) { this.recs.set(u, { key: u, status: 'skipped' }); this.report.skipped.push([this.pageTitle(rec), u, t(why)]); }
+      if (why && !this.recs.has(u)) { this.recs.set(u, { key: u, status: 'skipped' }); this.leaveOut(this.pageTitle(rec), u, lacks(why) || t('outside')); } // the page has a gap there, not a link
     }
     for (const f of doc.querySelectorAll('iframe[srcdoc]')) {
       const d = new DOMParser().parseFromString(f.getAttribute('srcdoc'), 'text/html');
@@ -464,7 +465,8 @@ export class Exporter {
     }
   }
   popup(el) { const m = (el.getAttribute('onclick') || '').match(/window\.open\(\s*['"]([^'"]+)['"]/); return m && m[1].replace(/\\\//g, '/'); }
-  noteExternal(url, where, why = '') { url = watchable(url); if (url && !this.report.external.has(url)) this.report.external.set(url, [where || '', why]); }
+  // Something not opened. It is told if the copy lacks it, which is not so of a link: it leads where it did
+  leaveOut(name, url, why) { if (why) this.report.skipped.push([name, url, why]); }
   // A file on another site, saved if the user chose so or has it from before. True if it will be tried
   addOutside(url, { label, where, ...ctx }) {
     if (this.rules.classify(url).kind !== 'external') return false;
@@ -481,7 +483,7 @@ export class Exporter {
     } catch (e) {
       if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e instanceof RefusedError) throw e;
       if (e instanceof TypeError && !navigator.onLine) await this.ensureSession();
-      rec.status = 'skipped'; this.noteExternal(rec.key, rec.where, t('notPublic'));
+      rec.status = 'skipped'; this.leaveOut(rec.where || '', rec.key, t('notPublic'));
     }
   }
 
@@ -889,7 +891,7 @@ ${rows.join('\n')}
       this.finished = !this.partial;
       await this.saveState().catch(e => { this.report.lost.push([STATE, e.message, t('lostState')]); });
       this.noted = Infinity; // nothing more to note down
-      return { partial: this.partial, folder: this.folder, since: this.since, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
+      return { partial: this.partial, folder: this.folder, since: this.since, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length };
     } finally {
       chrome.tabs.onRemoved.removeListener(closed);
       if (this.out && this.noted < Infinity) await this.saveState().catch(() => {});
