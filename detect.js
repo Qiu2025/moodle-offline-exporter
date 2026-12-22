@@ -1,7 +1,9 @@
 // Injected into a Moodle page, so it must be self-contained: which course is open and which others the user has
 export async function detect() {
+  if (document.readyState === 'loading') await new Promise(r => { addEventListener('DOMContentLoaded', r); setTimeout(r, 5000); });
   const cfg = window.M && window.M.cfg;
   if (!cfg || !cfg.wwwroot || new URL(cfg.wwwroot).origin !== location.origin) return { error: 'not-moodle' };
+  if (document.body.classList.contains('notloggedin')) return { error: 'not-logged-in' };
   const text = s => (new DOMParser().parseFromString(s || '', 'text/html').body.textContent).replace(/\s+/g, ' ').trim();
   let list = [];
   try { // the request behind Moodle's own "My courses" page; it only reads
