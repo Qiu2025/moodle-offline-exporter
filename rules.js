@@ -174,3 +174,10 @@ export const relPath = (from, to) => {
   const up = from.split('/').length - 1;
   return '../'.repeat(up) + to.split('/').map(encodeURIComponent).join('/');
 };
+
+// The player of a YouTube video does not work on a page of its own: the address of its page does
+export function watchable(href) {
+  let u; try { u = new URL(href); } catch { return href; }
+  const id = /(^|\.)youtube(-nocookie)?\.com$/.test(u.hostname) && u.pathname.match(/^\/embed\/(?!videoseries)([\w-]{11})$/);
+  return id ? `https://www.youtube.com/watch?v=${id[1]}` : href;
+}

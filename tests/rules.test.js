@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { outsideFile, headerName, Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../rules.js';
+import { watchable, outsideFile, headerName, Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../rules.js';
 
 const root = 'https://example.com/campus';
 const rules = new Rules(root, 7);
@@ -92,4 +92,10 @@ test('finds where a file on another site can be downloaded', () => {
   for (const no of [`https://drive.google.com/drive/folders/${id}`, `https://docs.google.com/forms/d/${id}/viewform`, `https://docs.google.com/document/d/e/${id}/pub`, 'https://www.youtube.com/watch?v=1', 'https://example.com/', 'javascript:1', 'https://x.sharepoint.com/:f:/g/a']) assert.equal(outsideFile(no), null, no);
   assert.equal(headerName("attachment; filename=\"a.pdf\"; filename*=UTF-8''Gu%C3%ADa%201.pdf"), 'Guía 1.pdf');
   assert.equal(headerName('attachment; filename=b.pdf'), 'b.pdf'); assert.equal(headerName(null), '');
+});
+
+test('the player of a YouTube video leads to its page', () => {
+  assert.equal(watchable('https://www.youtube.com/embed/abcdefghijk?controls=0&origin=https%3A%2F%2Fexample.com&widgetid=2'), 'https://www.youtube.com/watch?v=abcdefghijk');
+  assert.equal(watchable('https://www.youtube-nocookie.com/embed/abcdefghijk'), 'https://www.youtube.com/watch?v=abcdefghijk');
+  for (const as of ['https://www.youtube.com/embed/videoseries?list=1', 'https://example.com/embed/abcdefghijk', 'no es una dirección']) assert.equal(watchable(as), as);
 });
