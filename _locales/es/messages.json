@@ -256,5 +256,8 @@
   },
   "copyNote": {
     "message": "Copia sin conexión del $1"
+  },
+  "writing": {
+    "message": "Escribiendo $1"
   }
 }

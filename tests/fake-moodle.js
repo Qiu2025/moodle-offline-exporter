@@ -44,7 +44,8 @@ export async function startMoodle() {
     if (wrong) return send('text/html', 'error', wrong);
     if (path === '/login/img/libro.png') return send('image/png', PNG);
     if (path.startsWith('/login/')) return send('text/html', '<body id="page-login-index" class="course-1">Login</body>');
-    if (path.startsWith('/theme/styles.php')) return send('text/css', '.collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
+    if (path === '/theme/image.php/otra.css') return send('text/css', '@import url(/campus/theme/styles.php/1/all);');
+    if (path.startsWith('/theme/styles.php')) return send('text/css', '@import url(/campus/theme/image.php/otra.css); .collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
     if (path.startsWith('/theme/image.php')) return send('image/png', PNG);
     if (path.startsWith('/theme/font.php')) return send('font/woff2', 'font');
     if (req.headers.host.startsWith('127.0.0.2')) { // another site

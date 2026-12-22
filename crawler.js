@@ -37,7 +37,7 @@ function limiter(n) {
 }
 
 export class Exporter {
-  // ui: { title(text), log(msg), item('page'|'file', name), stats(obj),
+  // ui: { title(text), log(msg), item('page'|'file', name), stats(obj), writing(part done),
   //       pause('login'|'offline'): Promise that ends when it is worth trying again, resume() }
   constructor({ root, course, dir, maxMB = 0, interactive = false, linked = false, ui }) {
     this.rules = new Rules(root, course);
@@ -47,6 +47,7 @@ export class Exporter {
     this.queue = []; this.running = 0;
     this.later = [];             // failed once: tried again when everything else is done
     this.assets = new Map();     // url -> Promise<path|null>
+    this.sheets = [];            // stylesheets being finished
     this.taken = new Set();      // paths in use, lower case because Windows and macOS ignore case
     this.dirs = new Map();
     this.actDirs = new Map();    // cmid -> folder
@@ -81,10 +82,11 @@ export class Exporter {
     return (await this.getDir(i < 0 ? '' : path.slice(0, i))).getFileHandle(path.slice(i + 1), { create });
   }
   async write(path, data) {
-    return this.disk(async () => {
+    const once = () => within(STALL, this.disk(async () => { // an antivirus can hold a file for long
       const w = await (await this.handle(path)).createWritable();
       try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; }
-    });
+    }));
+    return once().catch(e => { if (e instanceof DiskError) throw e; this.check(); return once(); });
   }
   // Tells a file that cannot be saved from a disk that is full or gone
   async disk(work) {
@@ -476,7 +478,8 @@ export class Exporter {
     let name = safeName(decodeURIComponent(new URL(url).pathname.split('/').pop() || 'x'), 50);
     const ext = EXT[type]; if (ext && !(ext === '.jpg' && /\.jpe?g$/i.test(name)) && !name.toLowerCase().endsWith(ext)) name += ext;
     const path = this.unique('assets/' + name);
-    if (type === 'text/css') await this.write(path, await this.css(new TextDecoder().decode(buf), url, path));
+    // A stylesheet is finished later: two that import each other would wait for one another for good
+    if (type === 'text/css') this.sheets.push(this.css(new TextDecoder().decode(buf), url, path).then(text => this.write(path, text)).catch(e => { if (e instanceof StopError || e instanceof DiskError) throw e; this.report.failed.push([t('asset'), url, e.message]); }));
     else await this.write(path, buf);
     return path;
   }
@@ -686,12 +689,21 @@ export class Exporter {
         await done;
       }
       this.taken.add('assets/offline.js'); this.taken.add('assets/theme.js'); this.taken.add('assets/search.js');
-      for (const rec of this.recs.values()) {
-        this.check();
-        if (!rec.html) continue;
-        await this.write(rec.path, await this.rewrite(rec.html, rec.url, rec.path));
-        rec.text = this.text(rec.html); rec.html = null;
-      }
+      const pages = [...this.recs.values()].filter(r => r.html), write = limiter(6);
+      let written = 0; ui.writing(0);
+      try {
+        await Promise.all(pages.map(rec => write(async () => {
+          this.check();
+          try { await this.write(rec.path, await this.rewrite(rec.html, rec.url, rec.path)); }
+          catch (e) { // one page that cannot be written does not cost the others
+            if (e instanceof StopError || e instanceof DiskError) throw e;
+            this.check(); this.report.failed.push([rec.title, rec.key, e.message]);
+          }
+          rec.text = this.text(rec.html); rec.html = null;
+          ui.log(t('writing', rec.title)); ui.writing(++written / pages.length);
+        })));
+        for (let i = 0; i < this.sheets.length; i++) await this.sheets[i]; // one can bring in others
+      } catch (e) { this.halt.abort(e); await Promise.allSettled(this.sheets); throw e; }
       await this.write('assets/search.js', `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
       await this.write('report.html', this.reportHtml());
       this.complete = !this.partial;

@@ -164,9 +164,10 @@ async function start() {
     stats(s) {
       $('n-pages').textContent = total.pages + s.pages; $('n-files').textContent = total.files + s.files; $('n-bytes').textContent = ((total.bytes + s.bytes) / 1048576).toFixed(1);
       const n = s.pages + s.files; // the total is discovered along the way, so the ring only moves forward
-      const part = n > 1 ? 95 * n / (n + s.left) * Math.min(1, n / 10) : 2;
+      const part = n > 1 ? 90 * n / (n + s.left) * Math.min(1, n / 10) : 2;
       best = Math.max(best, (100 * results.length + part) / jobs.length); ring(best); tabTitle();
     },
+    writing(part) { best = Math.max(best, (100 * results.length + 90 + 10 * part) / jobs.length); ring(best); tabTitle(); },
     // Ends when the user is back or clicks, and by itself now and then
     pause: why => new Promise(r => { if (document.body.dataset.state !== why) state(why); const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); },
