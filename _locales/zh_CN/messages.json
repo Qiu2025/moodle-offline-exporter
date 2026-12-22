@@ -301,5 +301,23 @@
   },
   "mayChange": {
     "message": "未打开：可能会在 Moodle 中新建或更改内容"
+  },
+  "blocked": {
+    "message": "被这台电脑的安全防护（杀毒软件或浏览器）拦截"
+  },
+  "lostSearch": {
+    "message": "副本可以使用，但无法搜索"
+  },
+  "lostMenus": {
+    "message": "副本中的菜单、折叠章节和搜索无法使用"
+  },
+  "lostTheme": {
+    "message": "副本无法切换浅色和深色"
+  },
+  "lostState": {
+    "message": "下次导出将无法识别此副本，会另建一份"
+  },
+  "copyNoSearch": {
+    "message": "未能保存用于搜索的文本"
   }
 }

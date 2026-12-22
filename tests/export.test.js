@@ -54,6 +54,24 @@ const state = (app, s) => app.waitForSelector(`body[data-state=${s}]`, { timeout
 const outcome = async app => (await app.locator('#results').evaluate(e => [e.textContent, ...[...e.querySelectorAll('a')].map(a => a.href)])).join('\n');
 const clear = app => app.evaluate(async () => { const top = await navigator.storage.getDirectory(); for await (const n of top.keys()) await top.removeEntry(n, { recursive: true }); });
 
+// Refuses to save some files, as Chromium does. The antivirus deletes a file that was already in its place; Safe
+// Browsing (early) does not let it get there. window.refused: the names, once for each try
+const refuse = (app, names, early = false) => app.evaluate(([names, early]) => {
+  const file = FileSystemFileHandle.prototype, dir = FileSystemDirectoryHandle.prototype, open = file.createWritable, find = dir.getFileHandle;
+  window.refused ??= [];
+  dir.getFileHandle = async function (...a) { const h = await find.apply(this, a); h.where = this; return h; };
+  file.createWritable = async function (...a) {
+    const w = await open.apply(this, a);
+    if (new RegExp(names).test(this.name)) w.close = async () => {
+      refused.push(this.name);
+      if (early) await w.abort(); else { await WritableStream.prototype.close.call(w); await this.where.removeEntry(this.name); }
+      throw new DOMException(early ? 'Blocked by Safe Browsing.' : 'Aborted due to security policy.', 'AbortError');
+    };
+    return w;
+  };
+}, [names, early]);
+const refused = app => app.evaluate(() => window.refused);
+
 async function save(app, to) { // private file system -> disk
   const files = await app.evaluate(async () => {
     const out = [];
@@ -218,8 +236,10 @@ test('exports the course, and the copy works offline', async () => {
     assert.ok(!await page.evaluate(() => window.hacked), 'a script from the course ran in the copy');
     // What a classmate may have uploaded: a page that looks for the text of the course where it can guess it
     const uploaded = path.join(dir, path.dirname(guide), 'entrega.html');
-    fs.writeFileSync(uploaded, `<title>nada</title>${['search.js', 'offline.js'].map(f => `<script src="../../assets/${f}"></script>`).join('')}<script>if (window.moSearch) document.title = 'todo'</script>`);
-    await page.goto(pathToFileURL(uploaded).href);
+    fs.writeFileSync(uploaded, `<title>nada</title>${['search.js', 'offline.js'].map(f => `<script src="../../assets/${f}"></script>`).join('')}<script>onmessage = () => { document.title = 'todo'; }; if (window.moSearch) document.title = 'todo'</script>${['index.html', 'assets/search.html', 'assets/'].map(f => `<iframe src="../../${f}"></iframe>`).join('')}`);
+    await page.goto(pathToFileURL(uploaded).href); await page.waitForTimeout(500);
+    for (const frame of page.frames().slice(1)) await frame.press('body', '/').catch(() => {});
+    await page.waitForTimeout(500);
     assert.equal(await page.title(), 'nada', 'an uploaded page can read the whole course');
     broken.length = 0; // these pages ask for things that do not exist
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
@@ -336,11 +356,11 @@ test('recovers by itself from errors, silent connections and an overloaded serve
   assert.match(await app.title(), /^✓ /);
   for (const box of await app.$$eval('#progress svg', all => all.filter(i => i.checkVisibility()).map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
   const files = await save(app, path.join(tmp, 'recovered'));
-  const dir = path.join(tmp, 'recovered', 'Curso de prueba');
+  const dir = path.join(tmp, 'recovered', 'Curso de prueba'), report = await outcome(app);
+  for (const f of ['pages/quiz-6.html', 'files/01 - Tema 1/Guía.pdf']) assert.ok(files.includes(f), `${f} is missing: ${report}\n${files.join('\n')}`);
   assert.ok(files.includes('pages/page-1.html'));
   assert.match(fs.readFileSync(path.join(dir, 'pages/quiz-6.html'), 'utf8'), /<h1>Test<\/h1>/);
   assert.deepEqual(fs.readFileSync(path.join(dir, 'files/01 - Tema 1/Guía.pdf')), PDF);
-  const report = await outcome(app);
   assert.ok(!/page\/view\.php\?id=1$|foto\.png|resource/m.test(report), 'reported something that was saved in the end');
   assert.ok(Object.values(site.trouble).every(l => !l.length), 'a problem never came up');
   await app.close();
@@ -702,4 +722,78 @@ test('with several tabs of Moodle, goes on with the one used last', async () => 
   const app = await openApp({ query: { error: 'not-moodle' } }); await state(app, 'idle');
   assert.match(app.url(), /course=7/);
   await app.close(); for (const tab of tabs) await tab.close();
+});
+
+test('a search refused by the antivirus costs only the search, and the next export has it', async () => {
+  const app = await openApp(); await clear(app); await refuse(app, '^search');
+  await app.click('#go'); await state(app, 'done');
+  const [name, ...more] = await refused(app), report = await outcome(app);
+  assert.deepEqual(more, [], 'tried again, which only raises another alert');
+  assert.ok(report.includes(`assets/${name}`) && /Blocked by this computer/.test(report) && /its search does not/.test(report), report);
+  const out = path.join(tmp, 'refused'), files = await save(app, out), dir = path.join(out, 'Curso de prueba');
+  assert.ok(files.includes('index.html') && files.includes('pages/page-1.html') && files.includes('assets/offline.js'));
+  const viewer = await chromium.launch();
+  try {
+    const page = await (await viewer.newContext({ offline: true })).newPage();
+    await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
+    await page.locator('#mo-lens').click(); await page.getByText('The text for the search was not saved').waitFor();
+    await page.keyboard.type('guia'); assert.doesNotMatch(await page.innerText('#mo-search'), /Nothing found/);
+  } finally { await viewer.close(); }
+
+  // A copy of an earlier version, whose text was in a script
+  const old = 'search-00000000-0000-4000-8000-000000000000.js';
+  await app.reload();
+  await app.evaluate(async old => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba'), assets = await dir.getDirectoryHandle('assets');
+    const put = async (at, name, text) => { const w = await (await at.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); };
+    for (const name of [old, 'search.js']) await put(assets, name, 'window.moSearch = [];');
+    const kept = JSON.parse(await (await (await dir.getFileHandle('export-data.json')).getFile()).text());
+    await put(dir, 'export-data.json', JSON.stringify({ ...kept, search: 'assets/' + old }));
+  }, old);
+  await app.click('#go'); await state(app, 'done');
+  const again = path.join(tmp, 'accepted'), now = await save(app, again); await app.close();
+  assert.deepEqual(fs.readdirSync(again), ['Curso de prueba']);
+  const [index, ...others] = now.filter(f => /search/.test(f));
+  assert.match(index, /^assets\/search-[\da-f-]{36}\.html$/); assert.deepEqual(others, [], 'the text of before was left behind');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(again, 'Curso de prueba/export-data.json'))).search, index);
+  const text = fs.readFileSync(path.join(again, 'Curso de prueba', index), 'utf8');
+  assert.ok(text.includes('<p>El gradiente</p>'), 'not plain text'); assert.deepEqual(text.match(/<script.*/g), ['<script src="offline.js"></script></body></html>']);
+});
+
+test('files refused by the antivirus or the browser are listed, and one it takes away later comes back', async () => {
+  const app = await openApp(); await clear(app); await refuse(app, '^(notas\\.pdf|offline\\.js)$'); await refuse(app, '^theme\\.js$', true);
+  await app.click('#go'); await state(app, 'done');
+  assert.deepEqual((await refused(app)).sort(), ['notas.pdf', 'offline.js', 'theme.js'], 'tried again');
+  const report = await app.locator('#results .part', { has: app.locator('.bad') }).locator('li').evaluateAll(all => all.map(l => l.textContent));
+  for (const name of ['notas.pdf', 'assets/offline.js', 'assets/theme.js']) assert.ok(report.some(l => l.startsWith(name + 'Blocked by')), `${name}: ${report}`);
+  const files = await save(app, path.join(tmp, 'blocked')), guide = files.find(f => f.endsWith('Guía.pdf'));
+  assert.ok(guide && files.includes('pages/page-1.html') && !files.some(f => /notas\.pdf|offline\.js|theme\.js/.test(f)), 'something was left of what was refused');
+  await app.reload();
+  await app.evaluate(async parts => { let d = await navigator.storage.getDirectory(); for (const p of ['Curso de prueba', ...parts.slice(0, -1)]) d = await d.getDirectoryHandle(p); await d.removeEntry(parts.at(-1)); }, guide.split('/'));
+  await app.click('#go'); await state(app, 'done');
+  const now = await save(app, path.join(tmp, 'unblocked')); await app.close();
+  for (const f of [guide, 'assets/offline.js', 'assets/theme.js']) assert.ok(now.includes(f), f);
+  assert.ok(now.some(f => f.endsWith('notas.pdf')));
+});
+
+test('a refused list of what is saved does not cost the export, nor makes one bad file pass for a lost folder', async () => {
+  const app = await openApp(); await clear(app); await refuse(app, '^export-data');
+  await app.evaluate(() => {
+    const real = FileSystemFileHandle.prototype.createWritable;
+    FileSystemFileHandle.prototype.createWritable = function (...a) { if (this.name === 'page-1.html') throw new DOMException('x', 'NotFoundError'); return real.apply(this, a); };
+  });
+  await app.click('#go'); await state(app, 'done');
+  assert.deepEqual(await refused(app), ['export-data.json']);
+  const report = await outcome(app);
+  assert.match(report, /export-data\.jsonBlocked by.*will not recognise this copy/); assert.match(report, /page\/view\.php\?id=1$/m);
+  assert.ok((await save(app, path.join(tmp, 'stateless'))).includes('pages/quiz-6.html'));
+  await app.close();
+});
+
+test('a refused list of courses is said at the end and leaves nothing in its place', async () => {
+  const app = await openApp({ query: { root: site.root, pick: '7,8', list: [['7', 'Curso de prueba'], ['8', 'Otro & curso']] } }); await clear(app); await refuse(app, '^Moodle', true);
+  await app.click('#go'); await state(app, 'done');
+  assert.match(await app.locator('#results > *').last().innerText(), /^Moodle\.html\n+Blocked by/);
+  assert.deepEqual(await app.evaluate(async () => { const all = []; for await (const n of (await navigator.storage.getDirectory()).keys()) all.push(n); return all.sort(); }), ['Curso de prueba', 'Otro & curso']);
+  await app.close();
 });

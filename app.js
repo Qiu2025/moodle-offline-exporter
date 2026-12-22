@@ -357,6 +357,7 @@ async function run() {
   }
   const kept = await writeLibrary(dir).catch(console.error);
   remember(results, kept?.courses || []); finish(results, kept?.page);
+  if (kept?.lost) $('results').append(make('div', 'row', ...line('i-alert', 'Moodle.html', kept.lost, 'bad')));
   removeEventListener('beforeunload', leave); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
 }
 
