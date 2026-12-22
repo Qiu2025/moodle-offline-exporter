@@ -29,7 +29,7 @@ El título de la pestaña muestra el progreso, así que puedes hacer otra cosa m
 - **Señal**: no hay conexión o el servidor está saturado. Continúa por sí sola.
 - **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y el informe enumera el resto. Una copia completa anterior se queda como estaba.
 
-Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten.
+Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten o hayan cambiado, y el informe enumera las novedades desde la última vez.
 
 ### Opciones
 
@@ -52,8 +52,6 @@ Nombre del curso/
   report.html        lo que ha fallado, se ha omitido o está en otro sitio
   export-data.json   permite a la siguiente exportación omitir lo ya guardado
 ```
-
-Exporta de nuevo en el mismo lugar para actualizar las páginas y añadir los archivos nuevos.
 
 Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busca en las páginas y dentro de archivos PDF, PowerPoint, Word, Excel y OpenDocument, y abre el PDF por la página correcta. Los documentos escaneados y los antiguos `.ppt` y `.doc` solo se encuentran por su nombre.
 

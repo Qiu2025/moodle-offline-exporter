@@ -262,5 +262,14 @@
   },
   "waiting": {
     "message": "正在等待 $1"
+  },
+  "updated": {
+    "message": "已更新"
+  },
+  "reportNew": {
+    "message": "$1 之后的新内容"
+  },
+  "fresh": {
+    "message": "新内容"
   }
 }

@@ -29,7 +29,7 @@ The tab's title shows the progress, so you can do something else meanwhile. If s
 - **Signal**: no connection, or the server is overloaded. It continues by itself.
 - **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the report lists the rest. A complete copy from before is left as it was.
 
-Exporting again to the same place downloads only the files that are missing.
+Exporting again to the same place downloads only the files that are missing or have changed, and the report lists what is new since the last time.
 
 ### Options
 
@@ -52,8 +52,6 @@ Course name/
   report.html        what failed, was skipped, or is on another site
   export-data.json   used by the next export to skip files already saved
 ```
-
-Export to the same place again to update the pages and add new files.
 
 Every saved page has a search box: click the magnifying glass or press `/`. It looks in pages and inside PDF, PowerPoint, Word, Excel and OpenDocument files, and opens a PDF on the right page. Scanned documents, and old `.ppt` and `.doc` files, are found only by name.
 

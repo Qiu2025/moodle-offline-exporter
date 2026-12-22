@@ -262,5 +262,14 @@
   },
   "waiting": {
     "message": "Esperando a $1"
+  },
+  "updated": {
+    "message": "Actualizado"
+  },
+  "reportNew": {
+    "message": "Novedades desde el $1"
+  },
+  "fresh": {
+    "message": "Novedades"
   }
 }

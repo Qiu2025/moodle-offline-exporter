@@ -85,6 +85,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .report:hover { background: var(--line); color: var(--fg); }
 .report span { display: flex; align-items: center; gap: 5px; }
 .report .bad { color: var(--bad); }
+.report .new { color: var(--hot); }
 #corner { position: fixed; right: 20px; bottom: 20px; display: flex; gap: 4px; }
 #corner button { width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; background: none; color: var(--dim); cursor: pointer; }
 #corner svg { display: block; width: 20px; height: 20px; }
