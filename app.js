@@ -19,7 +19,7 @@ if (course && !list.some(c => c[0] === course)) list.unshift([course, q.get('nam
 const chosen = new Set((q.get('pick') || course || '').split(',').filter(id => list.some(c => c[0] === id)));
 const LOOK = { // state -> [icon, name of the button]
   none: ['i-link', t('showCourses')], idle: ['i-save', ''], folder: ['i-folder', t('chooseFolder')], run: ['i-stop', t('stop')],
-  login: ['i-login', t('login')], offline: ['i-retry', t('tryNow')], fail: ['i-retry', t('retry')],
+  login: ['i-login', t('login')], offline: ['i-retry', t('retry')], fail: ['i-retry', t('retry')],
   done: ['i-link', t('openCopy')],
 };
 let copyOf = null; // the course whose own copy was chosen as the folder, which is not remembered for others
@@ -34,7 +34,7 @@ function state(s) {
   if (!start) $('courses').hidden = $('more').hidden = true;
   $('more-options').hidden = $('change').hidden = $('last-text').hidden = !start; $('steps').hidden = s !== 'run'; $('flow').ariaHidden = !going;
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
-  $('hint').textContent = s === 'login' ? t('goesOn') : s === 'offline' ? t('goesOnOnline') : '';
+  $('hint').textContent = '';
   $('now').hidden = s !== 'run'; $('head').hidden = start || s === 'none';
   if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || percent());
   $('status').textContent = s === 'login' || s === 'offline' ? $('head').textContent : '';
@@ -108,14 +108,14 @@ async function findMoodle() {
   // What the screen shows: start (the address), seek, several (Moodles to choose from), signin, or course (none is known yet)
   const step = s => {
     state('none'); document.body.dataset.step = s;
-    title({ several: t('whichMoodle'), signin: t('logInFirst'), course: t('openACourse') }[s] || t('startTitle'));
+    title({ several: t('whichMoodle'), signin: t('logInFirst'), course: t('openACourse') }[s] || t('appName'));
     const typing = s === 'start' || s === 'seek', away = s === 'signin' || s === 'course';
     $('glyph').setAttribute('href', s === 'seek' ? '#i-wait' : '#i-link');
     $('go-text').textContent = s === 'seek' ? t('looking') : away ? t('goToMoodle') : t('showCourses'); $('go').removeAttribute('aria-label');
     $('go').hidden = s === 'several'; $('go').ariaDisabled = s === 'seek';
     $('connect').hidden = !typing; $('site').hidden = typing; $('sites').hidden = s !== 'several';
     $('site-name').textContent = mine?.host || '';
-    $('hint').textContent = s !== 'signin' ? '' : mine.root ? t('comesBack') : t('orIcon');
+    $('hint').textContent = s === 'signin' && !mine.root ? t('orIcon') : '';
     if (s === 'signin' && !mine.root) { const i = new Image(); i.src = 'icons/48.png'; i.alt = ''; $('hint').prepend(i); }
     if (s !== 'start') wrong('');
     $('status').textContent = s === 'start' ? '' : s === 'seek' ? t('looking') : name;
@@ -147,10 +147,10 @@ async function findMoodle() {
     }
     if (at.root || r.error === 'elsewhere') return need('signin');
     if (at.shown) return; // the user is on their way
-    if (r.error === 'no-answer') return startAgain(t('noAnswer', at.host));
+    if (r.error === 'no-answer') return startAgain(t('noAnswer'));
     const sites = await moodlesIn([...r.links, [new URL('/moodle/', at.url).href, '']]);
     if (!here()) return;
-    if (!sites.length) return startAgain(t('notMoodle', at.host));
+    if (!sites.length) return startAgain(t('notMoodle'));
     const open = sites.length > 1 ? await Promise.all(sites.map(([root]) => loggedIn(root))) : [true];
     if (!here()) return;
     const enter = root => { at.root = root; step('seek'); $('go').focus(); send(root + '/my/'); };
@@ -223,11 +223,10 @@ function remember(results, courses) {
 function showPast() {
   const all = past(), busy = /^(run|login|offline)$/.test(document.body.dataset.state);
   $('entries').replaceChildren(...all.map(e => {
-    const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), what = document.createElement('small');
+    const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), bad = e.partial ? t('unfinished') : e.failed ? `${t('failed')}: ${e.failed}` : '';
     n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang);
-    what.textContent = e.fresh ? `${t('fresh')}: ${e.fresh}` : ''; n.title = e.folder || '';
-    if (e.partial || e.failed) what.append(make('span', 'bad', e.partial ? t('unfinished') : `${t('failed')}: ${e.failed}`));
-    b.append(n, when, glyph('i-retry')); if (what.childNodes.length) b.append(what); b.disabled = busy; b.title = busy ? '' : t('exportAgain');
+    const icon = glyph(bad ? 'i-alert' : 'i-done'); icon.classList.toggle('bad', !!bad);
+    b.append(icon, n, bad && make('span', 'sr', bad), when); b.disabled = busy; b.title = lines(bad, !busy && t('exportAgain'));
     b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name }));
     li.append(b); return li;
   }));
@@ -262,7 +261,7 @@ function say(text, item) {
 const mb = bytes => (bytes / 1048576).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
 const lines = (...all) => all.filter(Boolean).join('\n'); // one count on each line
 const coursesOf = n => n === 1 ? t('oneCourse') : t('manyCourses', n);
-const pagesOf = n => n === 1 ? t('onePage') : t('manyPages', n), filesOf = n => n === 1 ? t('oneFile') : t('manyFiles', n), keptOf = n => n === 1 ? t('oneKept') : t('kept', n);
+const pagesOf = n => n === 1 ? t('onePage') : t('manyPages', n), filesOf = n => n === 1 ? t('oneFile') : t('manyFiles', n);
 const newOf = n => n === 1 ? t('oneNew') : t('manyNew', n);
 const missingOf = n => n === 1 ? t('oneMissing') : t('manyMissing', n), unfinishedOf = n => n === 1 ? t('oneUnfinished') : t('manyUnfinished', n);
 
@@ -428,7 +427,7 @@ function phase(n) { [...$('steps').children].forEach((li, i) => { li.className =
 function counts(nth, pages, { files, bytes, reused }) {
   $('from-note').textContent = lines(jobs.length > 1 && t('nth', nth + 1, jobs.length), pages && pagesOf(pages));
   const news = files - reused;
-  $('to-note').textContent = reused ? lines(news && newOf(news), keptOf(reused)) : files ? lines(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
+  $('to-note').textContent = reused ? lines(filesOf(files), news && newOf(news)) : files ? lines(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
 }
 
 // Held from the first click to the end, so that access is not taken back halfway. The browser may also freeze or

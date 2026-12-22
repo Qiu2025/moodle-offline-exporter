@@ -15,6 +15,10 @@ test('every language has the same messages with the same values to fill in', () 
   }
 });
 
+test('no message ends in a full stop', () => {
+  for (const [lang, messages] of Object.entries(locales)) for (const k in messages) assert.doesNotMatch(messages[k].message, /[.。]$/, `${lang} ${k}`);
+});
+
 test('every message used exists, and every message is used', () => {
   const used = new Set(['lti', 'lesson', 'someplugin'].map(mod => whyNot(mod, false)));
   used.add(new Rules('https://example.com', 7).whyBlocked('https://example.com/mod/wiki/create.php?wid=1', false));

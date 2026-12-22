@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "Exportador de Moodle sin conexión"
+    "message": "Moodle Offline Exporter"
   },
   "appDesc": {
-    "message": "Guarda un curso completo de Moodle como copia navegable sin conexión, con los archivos ordenados por sección."
+    "message": "Guarda un curso completo de Moodle como copia navegable sin conexión, con los archivos ordenados por sección"
   },
   "actionTitle": {
     "message": "Guardar este curso de Moodle"
@@ -15,19 +15,19 @@
     "message": "Iniciar sesión"
   },
   "retry": {
-    "message": "Reintentar"
+    "message": "Probar de nuevo"
   },
   "images": {
     "message": "Archivos de otros sitios"
   },
   "imagesHint": {
-    "message": "Google Drive, Dropbox… si son públicos."
+    "message": "Google Drive, Dropbox… si son públicos"
   },
   "lessons": {
     "message": "Lecciones y SCORM"
   },
   "lessonsHint": {
-    "message": "Al abrirse pueden gastar un intento o iniciar un temporizador."
+    "message": "Al abrirse pueden gastar un intento o iniciar un temporizador"
   },
   "maxLabel": {
     "message": "Tamaño máximo por archivo"
@@ -72,13 +72,13 @@
     "message": "El servidor no ha devuelto una imagen ni un estilo"
   },
   "copyMissing": {
-    "message": "Esta página no está en la copia sin conexión."
+    "message": "Esta página no está en la copia sin conexión"
   },
   "copyOnline": {
     "message": "Abrir en línea"
   },
   "copyDisabled": {
-    "message": "Esto no funciona en la copia sin conexión."
+    "message": "Esto no funciona en la copia sin conexión"
   },
   "sendsData": {
     "message": "No se ha abierto: iniciaría sesión con tu cuenta en otro sitio"
@@ -90,16 +90,16 @@
     "message": "Qué rastro deja guardar un curso"
   },
   "aboutLog": {
-    "message": "Tus profesores verán en el registro que has abierto casi todo en pocos minutos. No se puede deshacer."
+    "message": "Tus profesores verán en el registro que has abierto casi todo en pocos minutos, y no se puede deshacer"
   },
   "aboutTicks": {
-    "message": "Algunas actividades y mensajes quedarán como vistos."
+    "message": "Algunas actividades y mensajes quedarán como vistos"
   },
   "aboutNever": {
-    "message": "Nunca entrega tareas, empieza cuestionarios, vota ni publica."
+    "message": "Nunca entrega tareas, empieza cuestionarios, vota ni publica"
   },
   "aboutCopy": {
-    "message": "La copia contiene tus notas y nombres de compañeros. No la compartas."
+    "message": "La copia contiene tus notas y nombres de compañeros, así que no la compartas"
   },
   "understood": {
     "message": "Entendido"
@@ -108,13 +108,13 @@
     "message": "¿Incluir lecciones y SCORM?"
   },
   "riskTimer": {
-    "message": "Una lección empieza al instante, con su temporizador si lo tiene."
+    "message": "Una lección empieza al instante, con su temporizador si lo tiene"
   },
   "riskAttempt": {
-    "message": "Un paquete SCORM puede registrar un intento, y los intentos pueden estar limitados."
+    "message": "Un paquete SCORM puede registrar un intento, y los intentos pueden estar limitados"
   },
   "riskSeen": {
-    "message": "Tus profesores pueden verlo y tú no puedes deshacerlo."
+    "message": "Tus profesores pueden verlo y tú no puedes deshacerlo"
   },
   "riskInclude": {
     "message": "Incluir"
@@ -129,10 +129,10 @@
     "message": "El servidor dejó de responder"
   },
   "diskFull": {
-    "message": "El disco está lleno. Libera espacio y vuelve a guardar en el mismo sitio: lo ya guardado se conserva."
+    "message": "El disco está lleno: libera espacio y vuelve a guardar en el mismo sitio, sin perder lo ya guardado"
   },
   "folderLost": {
-    "message": "La carpeta ya no está disponible. Vuelve a guardar en el mismo sitio: lo ya guardado se conserva."
+    "message": "La carpeta ya no está disponible: vuelve a guardar en el mismo sitio, sin perder lo ya guardado"
   },
   "finishing": {
     "message": "Terminando lo que ya está guardado…"
@@ -165,7 +165,7 @@
     "message": "Claro u oscuro"
   },
   "newFolder": {
-    "message": "Si el navegador no aceptó la carpeta, crea otra dentro y elige esa."
+    "message": "Si el navegador no aceptó la carpeta, crea otra dentro y elige esa"
   },
   "chooseCourses": {
     "message": "¿Qué cursos quieres guardar?"
@@ -194,17 +194,14 @@
   "copySearchAll": {
     "message": "Buscar en todos los cursos"
   },
-  "kept": {
-    "message": "$1 ya guardados"
-  },
   "courseFolder": {
-    "message": "«$1» es la copia de un curso. Elige la carpeta que la contiene."
+    "message": "«$1» es la copia de un curso: elige la carpeta que la contiene"
   },
   "address": {
     "message": "Dirección de tu Moodle"
   },
   "badAddress": {
-    "message": "Escribe la dirección de tu Moodle, por ejemplo moodle.example.com"
+    "message": "Escribe una dirección válida"
   },
   "history": {
     "message": "Historial"
@@ -236,9 +233,6 @@
   "manyFiles": {
     "message": "$1 archivos"
   },
-  "oneKept": {
-    "message": "1 ya guardado"
-  },
   "nothingNew": {
     "message": "Sin novedades desde el $1"
   },
@@ -263,14 +257,11 @@
   "copyNoSearch": {
     "message": "No se guardó el texto para el buscador"
   },
-  "startTitle": {
-    "message": "Guarda tus cursos de Moodle en tu ordenador"
-  },
   "showCourses": {
-    "message": "Ver mis cursos"
+    "message": "Buscar cursos"
   },
   "looking": {
-    "message": "Buscando tus cursos…"
+    "message": "Buscando…"
   },
   "whichMoodle": {
     "message": "¿Cuál es tu Moodle?"
@@ -278,11 +269,8 @@
   "logInFirst": {
     "message": "Inicia sesión en tu Moodle"
   },
-  "comesBack": {
-    "message": "Después, tus cursos aparecerán aquí."
-  },
   "orIcon": {
-    "message": "¿Ya has entrado? Pulsa el icono de la extensión en tu Moodle."
+    "message": "¿Ya has entrado? Pulsa el icono de la extensión en tu Moodle"
   },
   "goToMoodle": {
     "message": "Ir a Moodle"
@@ -291,28 +279,28 @@
     "message": "Abre uno de tus cursos en Moodle"
   },
   "notMoodle": {
-    "message": "En $1 no hay ningún Moodle."
+    "message": "No hay ningún Moodle en esta dirección"
   },
   "noAnswer": {
-    "message": "$1 no responde. Revisa la dirección."
+    "message": "Esta dirección no responde"
   },
   "needAccess": {
-    "message": "Sin ese permiso no se pueden leer tus cursos."
+    "message": "Sin ese permiso no se pueden leer tus cursos"
   },
   "openCopy": {
     "message": "Abrir"
   },
   "copyAsk": {
-    "message": "El navegador vuelve a preguntar si se puede leer esta carpeta."
+    "message": "El navegador vuelve a preguntar si se puede leer esta carpeta"
   },
   "copyGone": {
-    "message": "La copia ya no está donde se guardó. Si la has movido, abre index.html en su carpeta."
+    "message": "La copia ya no está donde se guardó: si la has movido, abre index.html en su carpeta"
   },
   "manyCourses": {
     "message": "$1 cursos"
   },
   "needFolder": {
-    "message": "Sin ese permiso no se puede guardar nada en la carpeta."
+    "message": "Sin ese permiso no se puede guardar nada en la carpeta"
   },
   "notThere": {
     "message": "Ya no existe"
@@ -333,10 +321,10 @@
     "message": "Por ejemplo: Documentos / Moodle"
   },
   "folderGone": {
-    "message": "«$1» ya no está. Elige la carpeta otra vez."
+    "message": "«$1» ya no está: elige la carpeta otra vez"
   },
   "oneMore": {
-    "message": "El navegador tiene que preguntarte algo más. Pulsa otra vez."
+    "message": "El navegador tiene que preguntarte algo más: pulsa otra vez"
   },
   "oneCourse": {
     "message": "1 curso"
@@ -358,12 +346,6 @@
   },
   "noReply": {
     "message": "Moodle no responde"
-  },
-  "tryNow": {
-    "message": "Probar ahora"
-  },
-  "goesOn": {
-    "message": "Después continúa solo."
   },
   "progress": {
     "message": "Progreso"
@@ -406,9 +388,6 @@
   },
   "lostList": {
     "message": "Falta la página con todos tus cursos"
-  },
-  "goesOnOnline": {
-    "message": "Continúa solo cuando vuelva la conexión."
   },
   "folder": {
     "message": "Carpeta"
