@@ -23,9 +23,6 @@
   "retry": {
     "message": "Reintentar"
   },
-  "openCourse": {
-    "message": "Tu Moodle"
-  },
   "images": {
     "message": "Incluir archivos externos"
   },
@@ -197,15 +194,6 @@
   "newFolder": {
     "message": "Si Chrome no aceptó la carpeta, crea otra dentro. Por ejemplo: Documentos / Moodle."
   },
-  "openCourseHint": {
-    "message": "O pulsa el icono de la extensión en tu Moodle."
-  },
-  "openMoodle": {
-    "message": "Abrir Moodle"
-  },
-  "openMoodleHint": {
-    "message": "Inicia sesión si te lo pide. Esta página sigue sola."
-  },
   "chooseCourses": {
     "message": "¿Qué cursos quieres guardar?"
   },
@@ -319,5 +307,41 @@
   },
   "copyNoSearch": {
     "message": "No se guardó el texto para el buscador"
+  },
+  "startTitle": {
+    "message": "Guarda tus cursos de Moodle en tu ordenador"
+  },
+  "showCourses": {
+    "message": "Ver mis cursos"
+  },
+  "looking": {
+    "message": "Buscando tus cursos…"
+  },
+  "whichMoodle": {
+    "message": "¿Cuál es tu Moodle?"
+  },
+  "logInFirst": {
+    "message": "Inicia sesión en tu Moodle"
+  },
+  "comesBack": {
+    "message": "Después, tus cursos aparecerán aquí."
+  },
+  "orIcon": {
+    "message": "¿Ya has entrado? Pulsa el icono de la extensión en tu Moodle."
+  },
+  "goToMoodle": {
+    "message": "Ir a Moodle"
+  },
+  "openACourse": {
+    "message": "Abre uno de tus cursos en Moodle"
+  },
+  "notMoodle": {
+    "message": "En $1 no hay ningún Moodle. Abre el tuyo y copia su dirección."
+  },
+  "noAnswer": {
+    "message": "$1 no responde. Revisa la dirección."
+  },
+  "needAccess": {
+    "message": "Sin ese permiso no se pueden leer tus cursos."
   }
 }

@@ -21,7 +21,7 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 3. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado Moodle: ahí se leen las páginas.
 4. Abre `index.html` en la carpeta del curso.
 
-Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo: la extensión lo abre y sigue sola cuando hayas iniciado sesión.
+Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensión busca ahí tus cursos y solo te muestra Moodle si tienes que iniciar sesión; después vuelve sola. Si la dirección es una página con enlaces a varios Moodle, te pregunta cuál es el tuyo.
 
 El reloj de abajo a la derecha muestra qué has exportado y cuándo. Pulsa una entrada para exportar ese curso de nuevo.
 
@@ -101,7 +101,7 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost), y en 4.5 con Cla
 
 | Archivo | Función |
 | --- | --- |
-| `background.js` `detect.js` `access.js` | Encuentra el curso abierto y la lista de cursos al pulsar el icono |
+| `background.js` `detect.js` `access.js` | Encuentra el Moodle del usuario, el curso abierto y la lista de cursos |
 | `app.html` `app.css` `app.js` | La página de exportación |
 | `rules.js` | Qué enlaces se pueden abrir, y los nombres de archivo |
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |

@@ -57,17 +57,35 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #max::placeholder { color: var(--dim); }
 #options input:focus-visible, .text:focus-visible, #list input:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 
-/* Before a Moodle is known: from its courses to a folder */
-#scene { flex: none; width: min(320px, 100%); margin-bottom: 28px; color: var(--dim); }
-#scene .card { color: var(--hot); }
-#scene .card rect { fill: color-mix(in srgb, currentColor 10%, transparent); }
-#scene .flow { color: var(--hot); stroke-width: 3; stroke-dasharray: .1 10.5; }
-#scene .box { fill: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--ok); }
-#scene .tick { color: var(--ok); stroke-width: 3; }
-#connect { width: 320px; max-width: 100%; }
-#address { width: 100%; height: 48px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 24px; background: none; color: var(--fg); font: inherit; font-size: 16px; text-align: center; }
+/* Before a Moodle is known: its address, or what is needed in it */
+#mark { display: none; flex: none; margin-bottom: 24px; }
+[data-state=none] #mark { display: block; }
+[data-state=none] main { justify-content: flex-start; padding-top: max(32px, 22vh); } /* what changes is below, so nothing moves */
+[data-step=several] main { height: auto; min-height: 100vh; }
+#mark > * { display: block; width: 64px; height: 64px; }
+#mark svg { padding: 16px; border-radius: 50%; background: color-mix(in srgb, var(--hot) 12%, transparent); color: var(--hot); }
+[data-step=signin] #mark img, body:not([data-step=signin]) #mark svg { display: none; }
+#start { width: 360px; max-width: 100%; }
+#connect label { display: block; margin: 0 0 8px 20px; font-weight: 500; }
+#address { width: 100%; height: 48px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 24px; background: none; color: var(--fg); font: inherit; font-size: 16px; }
 #address::placeholder { color: var(--dim); }
-#address:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
+#address:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+#address[aria-invalid=true] { border-color: var(--bad); outline-color: var(--bad); }
+#wrong { margin: 8px 20px 0; color: var(--bad); }
+#site { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#site svg { width: 20px; height: 20px; flex: none; color: var(--dim); }
+#site b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+#site .text { padding: 10px 8px; margin: -6px 0; }
+#site .text:focus-visible, [data-state=none] #go:focus-visible { outline-color: var(--link); }
+#sites { margin: 20px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; list-style: none; }
+#sites li + li { border-top: 1px solid var(--line); }
+#sites button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 18px; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+#sites button:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
+#sites button:focus-visible { outline: 2px solid var(--link); outline-offset: -3px; border-radius: 16px; }
+#sites b { display: block; font-weight: 500; }
+#sites span { flex: 1; min-width: 0; }
+#sites svg { width: 18px; height: 18px; flex: none; color: var(--dim); transform: rotate(-90deg); }
+#sites small { color: var(--dim); font-size: 13px; }
 
 /* The main button says what it does until the export starts */
 #go-text { display: none; }
@@ -77,7 +95,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 :is([data-state=none], [data-state=idle], [data-state=folder]) #go-text { display: inline; }
 :is([data-state=none], [data-state=idle], [data-state=folder]) #go:hover:enabled { filter: brightness(1.08); }
 [data-state] #go:disabled:not([data-state=done] #go) { background: var(--line); color: var(--dim); cursor: default; }
-[data-state=none] #go { width: 320px; max-width: 100%; margin-top: 12px; }
+[data-state=none] #go { width: 360px; max-width: 100%; margin-top: 16px; }
+[data-state=none] #hint { margin-top: 16px; font-size: 15px; }
+#hint:has(img) { display: flex; align-items: center; gap: 12px; width: 320px; max-width: 100%; text-align: left; }
+#hint img { width: 32px; height: 32px; }
+[data-step=start] .glyph { display: none; }
+[data-step=seek] #go { background: var(--line); color: var(--fg); cursor: default; }
+[data-step=seek] .glyph { animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
 #hint { max-width: 440px; margin: 12px 0 0; color: var(--dim); font-size: 13px; text-align: center; text-wrap: balance; }
 
 :is([data-state=login], [data-state=offline]) #now { display: none; }

@@ -23,9 +23,6 @@
   "retry": {
     "message": "重试"
   },
-  "openCourse": {
-    "message": "你的 Moodle"
-  },
   "images": {
     "message": "包含外部文件"
   },
@@ -197,15 +194,6 @@
   "newFolder": {
     "message": "如果 Chrome 不接受那个文件夹，在里面新建一个就行，比如：文档 / Moodle。"
   },
-  "openCourseHint": {
-    "message": "也可以在你的 Moodle 页面上点扩展图标。"
-  },
-  "openMoodle": {
-    "message": "打开 Moodle"
-  },
-  "openMoodleHint": {
-    "message": "如果需要，请先登录。这个页面会自动继续。"
-  },
   "chooseCourses": {
     "message": "要保存哪些课程？"
   },
@@ -319,5 +307,41 @@
   },
   "copyNoSearch": {
     "message": "未能保存用于搜索的文本"
+  },
+  "startTitle": {
+    "message": "把 Moodle 课程保存到电脑"
+  },
+  "showCourses": {
+    "message": "显示我的课程"
+  },
+  "looking": {
+    "message": "正在查找你的课程…"
+  },
+  "whichMoodle": {
+    "message": "哪个是你的 Moodle？"
+  },
+  "logInFirst": {
+    "message": "请先登录你的 Moodle"
+  },
+  "comesBack": {
+    "message": "登录后，你的课程会显示在这里。"
+  },
+  "orIcon": {
+    "message": "已经登录了？在你的 Moodle 页面上点扩展图标。"
+  },
+  "goToMoodle": {
+    "message": "前往 Moodle"
+  },
+  "openACourse": {
+    "message": "请在 Moodle 中打开一门课程"
+  },
+  "notMoodle": {
+    "message": "$1 上没有 Moodle。请打开你的 Moodle，复制它的网址。"
+  },
+  "noAnswer": {
+    "message": "$1 没有响应，请检查网址。"
+  },
+  "needAccess": {
+    "message": "没有这个权限就无法读取你的课程。"
   }
 }

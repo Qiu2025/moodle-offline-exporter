@@ -25,20 +25,17 @@
   <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 4v5M12 15v5M4 12h5M15 12h5M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 1-8.500 8.500"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
 </svg>
 <main>
+  <div id="mark" aria-hidden="true"><img src="icons/128.png" alt=""><svg><use href="#i-login"/></svg></div>
   <h1 id="title"></h1>
-  <svg id="scene" viewBox="0 0 320 132" aria-hidden="true">
-    <rect x="6" y="14" width="148" height="104" rx="10"/><path d="M6 34h148M16 24h.1M24 24h.1M32 24h.1"/>
-    <g class="card"><rect x="20" y="46" width="54" height="28" rx="5"/><path d="M28 56h30M28 64h18"/></g>
-    <g class="card"><rect x="86" y="46" width="54" height="28" rx="5"/><path d="M94 56h30M94 64h22"/></g>
-    <g class="card"><rect x="20" y="82" width="54" height="24" rx="5"/><path d="M28 94h26"/></g>
-    <g class="card"><rect x="86" y="82" width="54" height="24" rx="5"/><path d="M94 94h32"/></g>
-    <path class="flow" d="M166 66h42"/>
-    <path class="box" d="M222 44a8 8 0 0 1 8-8h20l9 10h41a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8h-70a8 8 0 0 1-8-8z"/><path class="tick" d="m252 76 10 10 18-20"/>
-  </svg>
-  <form id="connect" novalidate><input id="address" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="moodle.example.com" data-label="address"></form>
+  <div id="start" hidden>
+    <form id="connect" novalidate><label for="address" data-text="address"></label><input id="address" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="moodle.example.com" aria-describedby="wrong"><p id="wrong" role="alert" hidden></p></form>
+    <div id="site" hidden><svg aria-hidden="true"><use href="#i-page"/></svg><b id="site-name"></b><button type="button" id="site-change" class="text" data-text="change"></button></div>
+    <ul id="sites" aria-labelledby="title" hidden></ul>
+  </div>
   <button id="more" class="text" data-text="moreCourses"></button>
   <section id="courses" hidden>
     <header><span id="picked"></span><button id="all" class="text"></button></header>

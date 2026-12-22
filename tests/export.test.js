@@ -94,7 +94,7 @@ test('opened outside Moodle, goes on by itself once a tab shows it', async () =>
   const app = await openApp({ query: { error: 'not-moodle' } });
   await state(app, 'none');
   await app.fill('#address', 'no es'); await app.click('#go');
-  assert.ok(await app.evaluate(() => !document.getElementById('address').checkValidity()), 'accepts any text');
+  assert.match(await app.innerText('#wrong'), /moodle\.example\.com/, 'accepts any text');
   const tab = await browser.newPage(); await tab.goto(`${site.root}/course/view.php?id=7`);
   await state(app, 'idle');
   assert.equal(await app.innerText('#title'), 'Curso de prueba');
@@ -108,7 +108,7 @@ test('opens Moodle from its address, waits for the login, and comes back', async
   await app.evaluate(() => { chrome.permissions.request = async o => { localStorage.wanted = o.origins; return true; }; }); // the prompt cannot be clicked
   await app.fill('#address', site.root);
   const [tab] = await Promise.all([browser.waitForEvent('page'), app.keyboard.press('Enter')]);
-  await tab.waitForLoadState(); await app.waitForTimeout(500);
+  await app.waitForSelector('body[data-step=signin]');
   assert.equal(await app.getAttribute('body', 'data-state'), 'none', 'went on without a login');
   site.loggedIn = true; await tab.goto(site.root + '/my/courses.php');
   await state(app, 'idle');
@@ -116,6 +116,114 @@ test('opens Moodle from its address, waits for the login, and comes back', async
   assert.equal(await app.evaluate(async () => (await chrome.tabs.getCurrent()).active), true, 'did not come back');
   assert.equal(await app.locator('#list label').count(), 3);
   await tab.close(); await app.close();
+});
+
+// Types an address on the first screen and presses the button. The prompt for access cannot be clicked
+async function type(app, address) {
+  await state(app, 'none');
+  await app.evaluate(() => { chrome.permissions.request = async () => true; });
+  await app.fill('#address', address); await app.click('#go');
+}
+const step = (app, s) => app.waitForSelector(`body[data-step=${s}]`, { timeout: 15000 });
+const inFront = app => app.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].url);
+
+test('goes to the login from a front page that is open to everyone, or lets visitors in as guests', async () => {
+  for (const guests of [false, true]) {
+    site.loggedIn = false; site.guests = guests;
+    const app = await openApp({ query: { error: 'not-moodle' } });
+    const opened = browser.waitForEvent('page'); await type(app, site.root + '/');
+    await step(app, 'signin'); const tab = await opened;
+    assert.equal(tab.url(), site.root + '/login/index.php', 'left on a page that asks for nothing');
+    await app.waitForFunction(async () => !(await chrome.tabs.getCurrent()).active, null, { timeout: 5000 });
+    assert.equal(await inFront(app), tab.url(), 'the login is not what the user sees');
+    assert.equal(await app.innerText('#site-name'), new URL(site.root).host);
+    site.loggedIn = true; await tab.goto(site.root + '/');
+    await state(app, 'idle');
+    assert.equal(await inFront(app), app.url(), 'did not come back');
+    await tab.close(); await app.close();
+  }
+  site.guests = false;
+});
+
+test('asks which Moodle when the address only links to several, and goes on with the one chosen', async () => {
+  site.loggedIn = false; site.told = false;
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  const opened = browser.waitForEvent('page'); await type(app, site.origin);
+  await step(app, 'several'); const tab = await opened;
+  assert.deepEqual(await app.locator('#sites b').allInnerTexts(), ['Grados', 'Másteres']);
+  assert.equal(await inFront(app), app.url(), 'left the page with the question');
+  assert.ok(!site.told, 'asked every address in the name of the user');
+  await app.keyboard.press('Enter'); await step(app, 'signin'); // the first one has the focus
+  assert.equal(tab.url(), site.root + '/login/index.php');
+  site.loggedIn = true; await tab.goto(site.root + '/my/');
+  await state(app, 'idle');
+  await tab.close(); await app.close();
+});
+
+test('finds by itself the Moodle the user is logged in to, without leaving the page', async () => {
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  await app.evaluate(() => { chrome.tabs.onActivated.addListener(() => { sessionStorage.left = 1; }); });
+  const opened = browser.waitForEvent('page'); await type(app, site.origin); const tab = await opened;
+  await state(app, 'idle');
+  assert.equal(await app.locator('#list label').count(), 3);
+  assert.ok(!await app.evaluate(() => sessionStorage.left), 'another tab was shown for nothing');
+  if (!tab.isClosed()) await tab.waitForEvent('close', { timeout: 3000 });
+  await app.close();
+});
+
+test('says so when there is no Moodle at the address, or nothing at all', async () => {
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  for (const [address, says] of [[site.origin + '/ayuda.html', /no Moodle/], ['http://127.0.0.1:9', /does not answer/]]) {
+    const opened = browser.waitForEvent('page'); await type(app, address); const tab = await opened;
+    await app.waitForSelector('#wrong:not([hidden])', { timeout: 15000 });
+    assert.match(await app.innerText('#wrong'), says); assert.equal(await app.getAttribute('body', 'data-step'), 'start');
+    assert.equal(await app.evaluate(() => document.activeElement.id), 'address');
+    if (!tab.isClosed()) await tab.waitForEvent('close', { timeout: 3000 });
+  }
+  await app.evaluate(() => { chrome.permissions.request = async () => false; }); await app.click('#go');
+  assert.match(await app.innerText('#wrong'), /permission/);
+  await app.close();
+});
+
+test('points to the icon when the login is on a site it cannot see, and gives way to it', async () => {
+  site.loggedIn = false; site.sso = true;
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  const opened = browser.waitForEvent('page'); await type(app, site.root + '/my/courses.php');
+  await step(app, 'signin'); const tab = await opened;
+  assert.match(await app.innerText('#hint'), /icon/);
+  await app.click('#go'); assert.equal(await app.evaluate(async () => (await chrome.tabs.getCurrent()).active), false, 'the button does not lead to Moodle');
+  site.loggedIn = true; site.sso = false;
+  const closed = app.waitForEvent('close'), other = await openApp(); await closed;
+  await other.close(); await tab.close();
+});
+
+test('typing another address stops the search for the first', async () => {
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  const opened = browser.waitForEvent('page'); await type(app, site.origin + '/ayuda.html'); const tab = await opened;
+  assert.equal(await app.getAttribute('body', 'data-step'), 'seek');
+  await app.fill('#address', 'campus.example.com'); await step(app, 'start');
+  if (!tab.isClosed()) await tab.waitForEvent('close', { timeout: 3000 });
+  await app.waitForTimeout(1200);
+  assert.ok(await app.locator('#wrong').isHidden(), 'an answer about the first address'); assert.equal(await app.inputValue('#address'), 'campus.example.com');
+  await app.close();
+});
+
+test('a tab closed before the login leads back to the address', async () => {
+  site.loggedIn = false;
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  const opened = browser.waitForEvent('page'); await type(app, site.root); await step(app, 'signin');
+  await (await opened).close(); await step(app, 'start');
+  site.loggedIn = true; await app.close();
+});
+
+test('a click on the icon in a Moodle without a login already knows its address', async () => {
+  site.loggedIn = false;
+  const tab = await browser.newPage(); await tab.goto(site.root + '/'); await tab.bringToFront();
+  const opened = browser.waitForEvent('page');
+  await worker.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); chrome.action.onClicked.dispatch(t); });
+  const app = await opened; await step(app, 'start');
+  assert.equal(await app.inputValue('#address'), site.root);
+  site.loggedIn = true; await app.close(); await tab.close();
 });
 
 test('comes back from a page that never finishes loading, past a tab that does not answer, without a flash', async () => {

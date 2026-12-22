@@ -21,7 +21,7 @@ To update, replace the contents of that folder with the new release and click th
 3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called Moodle: the pages are read there.
 4. Open `index.html` in the course folder.
 
-If you click the icon outside Moodle, type the address of yours: the extension opens it and goes on once you are logged in.
+If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.
 
 The clock at the bottom right shows what you exported and when. Click an entry to export that course again.
 
@@ -101,7 +101,7 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Cla
 
 | File | Purpose |
 | --- | --- |
-| `background.js` `detect.js` `access.js` | Finds the open course and the user's list when the icon is clicked |
+| `background.js` `detect.js` `access.js` | Finds the user's Moodle, the open course and the list of courses |
 | `app.html` `app.css` `app.js` | The export page |
 | `rules.js` | Which links may be opened, and file names |
 | `crawler.js` | Opens pages, downloads files, rewrites links |

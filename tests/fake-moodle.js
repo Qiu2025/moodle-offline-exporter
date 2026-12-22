@@ -43,7 +43,18 @@ export async function startMoodle() {
     if (wrong === 'cut') { res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': PDF.length }); res.write(PDF.subarray(0, 5)); return; }
     if (wrong) return send('text/html', 'error', wrong);
     if (path === '/login/img/libro.png') return send('image/png', PNG);
-    if (path.startsWith('/login/')) return send('text/html', '<body id="page-login-index" class="course-1">Login</body>');
+    const visitor = (title, cls, root = site.root) => send('text/html; charset=utf-8', `<!DOCTYPE html><title>${title}</title><script>window.M={cfg:{wwwroot:"${root}",sesskey:"SECRET1"}}</script><body${path.startsWith('/login/') ? ' id="page-login-index"' : ''} class="course-1 ${cls}"><div class="usermenu"><a href="${root}/login/index.php">Log in</a></div>${title}</body>`);
+    if (url.pathname === '/') return send('text/html', '<title>Portal</title><script>location.href = "/portal.php"</script>'); // a page that only links to the Moodles of its site
+    if (url.pathname === '/portal.php') return send('text/html; charset=utf-8', `<title>Universidad</title><h1>Universidad</h1><a href="/campus/">Grados</a> <a href="/campus/"><img alt=""></a> <a href="/otro/login/index.php">Másteres</a> <a href="/ayuda.html">Ayuda</a> <a href="https://example.org/">Fuera</a>`);
+    if (url.pathname.endsWith('/lib/ajax/service-nologin.php')) {
+      if (req.headers.cookie) site.told = true;
+      const root = url.pathname.split('/lib/')[0];
+      return ['/campus', '/otro'].includes(root) ? send('application/json', JSON.stringify([{ error: false, data: { wwwroot: site.origin + root, sitename: 'Campus &amp; ' + root } }])) : send('text/html', 'not found', 404);
+    }
+    if (url.pathname.startsWith('/otro/')) return url.pathname === '/otro/my/' ? (res.writeHead(303, { location: '/otro/login/index.php' }), res.end()) : visitor('Otro', 'notloggedin', site.origin + '/otro');
+    if (url.pathname === '/ayuda.html') return send('text/html', '<title>Ayuda</title>Nada');
+    if (path === '/' && !site.loggedIn) return visitor('Portada', site.guests ? '' : 'notloggedin'); // for everyone, like that of many sites
+    if (path.startsWith('/login/')) return visitor('Login', 'notloggedin');
     if (path === '/theme/image.php/otra.css') return send('text/css', '@import url(/campus/theme/styles.php/1/all);');
     if (path.startsWith('/theme/styles.php')) return send('text/css', '@import url(/campus/theme/image.php/otra.css); .collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
     if (path.startsWith('/theme/image.php')) return send('image/png', PNG);
@@ -68,7 +79,7 @@ export async function startMoodle() {
     if (path.startsWith('/lib/ajax/service.php') && path.includes('timeline')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
       { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
     switch (path) {
-      case '/my/courses.php': return page('Mis cursos', '', 1);
+      case '/': case '/my/': case '/my/courses.php': return page('Mis cursos', '', 1);
       case '/my/lento.php': return page('Mis cursos', `<img src="${site.other}/callado/x.png">`, 1); // never finishes loading
       case '/user/preferences.php': return page('Preferencias', '', 1);
       case '/course/view.php?id=8': return page('Otro & curso', '', 8);
