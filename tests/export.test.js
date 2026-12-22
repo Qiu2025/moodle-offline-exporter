@@ -188,10 +188,16 @@ test('exports the course, and the copy works offline', async () => {
 test('pauses when the session expires, resumes, and reuses saved files', async () => {
   site.loggedIn = false; site.hits.length = 0;
   const app = await openApp();
+  await app.evaluate(() => {
+    window.told = []; document.hasFocus = () => false;
+    window.Notification = class { static permission = 'granted'; constructor(title, o) { told.push(`${title}: ${o.body}`); } };
+  });
   await app.click('#go'); await state(app, 'login');
   site.loggedIn = true;
   await app.evaluate(() => window.dispatchEvent(new Event('focus')));
   await state(app, 'done');
+  const told = await app.evaluate(() => told);
+  assert.equal(told.length, 2); assert.match(told[0], /Log in/); assert.match(told[1], /index\.html$/);
   assert.equal(await app.innerText('#n-files'), '2');
   assert.equal(await app.innerText('#n-bytes'), '0.0');
   await app.close();
