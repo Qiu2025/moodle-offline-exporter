@@ -298,5 +298,8 @@
   },
   "retryNote": {
     "message": "Export again to the same place to try once more. What is already saved is kept."
+  },
+  "mayChange": {
+    "message": "Not opened: it could create or change something in Moodle"
   }
 }

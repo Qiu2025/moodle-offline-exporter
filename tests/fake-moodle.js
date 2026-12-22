@@ -61,6 +61,7 @@ export async function startMoodle() {
       if (req.headers['if-none-match'] === tag) { res.writeHead(304); return res.end(); }
       return send('application/pdf', 'v' + site.version);
     }
+    if (path.startsWith('/mod/lti/launch.php')) return send('text/html', 'data sent');
     if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
     if (path.startsWith('/lib/ajax/service.php') && path.includes('timeline')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
       { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
@@ -74,6 +75,7 @@ export async function startMoodle() {
       case '/mod/url/view.php?id=121&forceview=1': return page('Vídeo', `<div class="urlworkaround"><a href="${site.other}/fuera/apuntes.pdf">abrir</a></div>`, 12);
       case '/mod/forum/view.php?id=120': return page('Curso de un foro', `<li class="section" id="section-1" data-id="9"><div id="module-121"><span data-activityname="Tema: repaso"></span><a href="${site.root}/mod/url/view.php?id=121">v</a></div></li><a href="${site.other}/fuera/privado.pdf">p</a><a href="${site.root}/mod/forum/view.php?id=120">Foro</a>${[...Array(9).keys()].map(n => `<img src="${site.other}/callado/${n}.png">`).join('')}`, 12);
       case '/grade/report/user/index.php?id=12': return page('Notas', '', 12);
+      case '/course/view.php?id=20': return go('/mod/lti/view.php?id=200');
       case '/course/view.php?id=9': return go('/enrol/index.php?id=9');
       case '/enrol/index.php?id=9': return page('Matriculación', '', 9);
       case '/course/view.php?id=7': return page('Curso de prueba', `<ul><li class="section" id="section-1" data-id="31" data-number="1">
@@ -111,6 +113,8 @@ export async function startMoodle() {
       case '/mod/page/view.php?id=9': return page('Hostil', `<iframe src="javascript:parent.hacked=1"></iframe>
         <div><template shadowrootmode="open"></template><template shadowrootmode="open"><img src="x:" onerror="window.hacked=1"></template></div>
         <svg width="50" height="20"><a id="evil" xlink:href="javascript:window.hacked=1"><text y="15">clic</text></a></svg>
+        <iframe src="${site.root}/mod/lti/launch.php?id=77"></iframe><a href="${site.root}/mod/someplugin/index.php?id=7">x</a><a href="#secci%F3n">x</a><a data-toggle="collapse" href="#%F3">x</a>
+        <video src="${site.root}/tokenpluginfile.php/TOKEN1/1/v.mp4"></video>
         <a href="${site.root}/rss/file.php/1/TOKEN1/mod_forum/1/rss.xml">RSS</a><img src="${site.root}/tokenpluginfile.php/TOKEN1/1/user/icon/x.gif">
         <img src="${site.root}/mod/url/view.php?id=99&amp;redirect=1"><p data-key="SECRET1">SECRET1</p>`);
       case '/mod/page/view.php?id=10': return go('/mod/lesson/view.php?id=33');

@@ -40,7 +40,9 @@ async function openApp({ informed = true, query = { root: site.root, course: '7'
   const app = await browser.newPage();
   await app.addInitScript(() => { window.showDirectoryPicker = () => navigator.storage.getDirectory(); });
   await app.addInitScript(yes => { if (yes) localStorage.about = 1; else localStorage.removeItem('about'); }, informed);
-  await app.goto(`chrome-extension://${id}/app.html?${new URLSearchParams(query)}`);
+  const { list, ...rest } = query;
+  if (list) await app.addInitScript(kept => { sessionStorage.list ??= kept; }, JSON.stringify({ root: rest.root, courses: list }));
+  await app.goto(`chrome-extension://${id}/app.html?${new URLSearchParams(rest)}`);
   return app;
 }
 const state = (app, s) => app.waitForSelector(`body[data-state=${s}]`, { timeout: 60000 });
@@ -184,11 +186,11 @@ test('exports the course, and the copy works offline', async () => {
   for (const f of files.filter(f => /\.(html|css|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /SECRET1|TOKEN1|javascript:window\.hacked=1">abrir/, `secret or script in ${f}`);
 
   assert.ok(!files.includes('report.html'));
-  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} is not said to be missing`);
+  for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'lti/view.php?id=7', 'someplugin/view.php?id=8', 'lti/launch.php?id=77', 'https://example.org/lectura']) assert.ok(report.includes(item), `${item} is not said to be missing`);
 
   assert.ok(!/view\.php\?id=51|libro\.png/.test(report), 'reported a page of the site or an image that can be read');
   assert.ok(!site.hits.includes('/mod/page/view.php?id=50'), 'opened a page from the menu of the site');
-  assert.ok(!site.hits.includes('/mod/lesson/view.php?id=3'), 'opened a lesson');
+  assert.ok(!site.hits.some(h => h.startsWith('/mod/lesson/')), 'opened a lesson, or was led to one');
   assert.deepEqual(site.hits.filter(h => /^\/(lib\/ajax|r\.php)\//.test(h)).map(h => h.split('info=')[1]), ['core_courseformat_get_state'], 'a page saved something in Moodle');
   assert.equal(site.hits.filter(h => h === '/mod/quiz/view.php?id=6').length, 1, 'opened a page more than once');
   assert.ok(site.fetched.length > 5 && !site.fetched.some(h => h.startsWith('/mod/url/view.php?id=99')), 'fetched a page posing as an image');
@@ -211,7 +213,12 @@ test('exports the course, and the copy works offline', async () => {
     await page.goto(pathToFileURL(path.join(dir, 'pages/page-9.html')).href);
     await page.locator('#evil text').click(); await page.waitForTimeout(300);
     assert.ok(!await page.evaluate(() => window.hacked), 'a script from the course ran in the copy');
-    broken.length = 0; // the hostile page asks for things that do not exist
+    // What a classmate may have uploaded: a page that looks for the text of the course where it can guess it
+    const uploaded = path.join(dir, path.dirname(guide), 'entrega.html');
+    fs.writeFileSync(uploaded, `<title>nada</title>${['search.js', 'offline.js'].map(f => `<script src="../../assets/${f}"></script>`).join('')}<script>if (window.moSearch) document.title = 'todo'</script>`);
+    await page.goto(pathToFileURL(uploaded).href);
+    assert.equal(await page.title(), 'nada', 'an uploaded page can read the whole course');
+    broken.length = 0; // these pages ask for things that do not exist
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     const content = page.locator('#c1'), toggle = page.locator('[data-for=sectiontoggler]');
     await toggle.click(); assert.ok(!await content.isVisible(), 'section did not collapse');
@@ -383,9 +390,11 @@ test('stopping leaves a copy that works, and never replaces a complete one', asy
 test('exports several courses, goes on after one that is closed, and lists them', async () => {
   const tab = await browser.newPage(); await tab.goto(`${site.root}/my/courses.php`);
   const finder = await openApp({ query: { error: 'not-moodle' } }); await state(finder, 'idle');
-  const query = Object.fromEntries(new URL(finder.url()).searchParams); await finder.close();
+  const query = Object.fromEntries(new URL(finder.url()).searchParams);
+  assert.doesNotMatch(finder.url(), /cerrado/, 'the courses are left in the history of the browser');
+  query.list = JSON.parse(await finder.evaluate(() => sessionStorage.list)).courses; await finder.close();
   await tab.close();
-  assert.deepEqual(JSON.parse(query.list), [['7', 'Curso de prueba'], ['8', 'Otro & curso'], ['9', 'Curso cerrado']]);
+  assert.deepEqual(query.list, [['7', 'Curso de prueba'], ['8', 'Otro & curso'], ['9', 'Curso cerrado']]);
 
   const app = await openApp({ query }); await clear(app);
   assert.ok(await app.locator('#go').isDisabled(), 'nothing is chosen yet');
@@ -512,6 +521,38 @@ test('makes a folder of its own among other things, and refuses the copy of anot
   await app.close();
 });
 
+test('is not led to an activity that must stay closed, and says why', async () => {
+  const app = await openApp({ query: { root: site.root, course: '20', name: 'x' } }); await clear(app); site.hits.length = 0;
+  await app.click('#go'); await state(app, 'fail');
+  assert.match(await app.innerText('#now'), /send your details/);
+  assert.ok(!site.hits.some(h => h.startsWith('/mod/')), `opened ${site.hits}`);
+  assert.deepEqual(await app.evaluate(() => chrome.declarativeNetRequest.getSessionRules()), [], 'rules were left behind');
+  await app.close();
+});
+
+test('gives back access to every site however the export ends', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(() => { window.removed = 0; let all = false;
+    chrome.permissions.contains = async () => all; chrome.permissions.request = async o => { window.asked = o.origins; return all = true; }; chrome.permissions.remove = async () => { all = false; window.removed++; return true; };
+    window.showDirectoryPicker = async () => { throw new DOMException('', 'AbortError'); }; });
+  await app.locator('label:has(#ext)').click(); await app.click('#go');
+  await app.waitForFunction(() => window.removed === 1);
+  assert.ok((await app.evaluate(() => window.asked)).includes('http://127.0.0.1/*'), 'access to Moodle would be lost with the rest');
+  await app.evaluate(() => localStorage.removeItem('ext')); await app.close();
+});
+
+test('a click on the icon opens the course, with the names of the others out of the address', async () => {
+  const tab = await browser.newPage(); await tab.goto(`${site.root}/course/view.php?id=7`); await tab.bringToFront();
+  const opened = browser.waitForEvent('page');
+  await worker.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); chrome.action.onClicked.dispatch(t); });
+  const app = await opened; await state(app, 'idle');
+  assert.match(app.url(), /course=7/); assert.doesNotMatch(decodeURIComponent(app.url()), /cerrado|Otro/);
+  assert.equal(await app.evaluate(() => JSON.parse(sessionStorage.list).courses.length), 3);
+  await app.reload(); await state(app, 'idle'); await app.click('#more');
+  assert.equal(await app.locator('#list label').count(), 3, 'the courses were forgotten on reload');
+  await app.close(); await tab.close();
+});
+
 test('keeps a history that starts a course again and can be cleared', async () => {
   const app = await openApp(); await clear(app);
   await app.evaluate(async () => { // a copy from before there was a history
@@ -520,7 +561,8 @@ test('keeps a history that starts a course again and can be cleared', async () =
     for (const [name, text] of [['index.html', 'x'], ['export-data.json', '{"course":"https://example.com/m/course/view.php?id=3","title":"Antiguo","date":"2020-01-02T10:00:00Z"}']]) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
   });
   await app.click('#go'); await state(app, 'done');
-  await app.goto(app.url().replace(/course=7.*/, 'list=') + encodeURIComponent('[["7","Curso de prueba"],["8","Otro"]]'));
+  await app.evaluate(root => { sessionStorage.list = JSON.stringify({ root, courses: [['7', 'Curso de prueba'], ['8', 'Otro']] }); }, site.root);
+  await app.goto(app.url().replace(/&course=7.*/, ''));
   assert.equal(await app.locator('#list time').count(), 1, 'the list does not say what is saved');
   await app.click('#past');
   assert.deepEqual(await app.locator('#entries b').allInnerTexts(), ['Curso de prueba', 'Antiguo']);

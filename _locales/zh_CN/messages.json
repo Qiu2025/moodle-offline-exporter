@@ -298,5 +298,8 @@
   },
   "retryNote": {
     "message": "再次导出到同一位置即可重试，已保存的内容会保留。"
+  },
+  "mayChange": {
+    "message": "未打开：可能会在 Moodle 中新建或更改内容"
   }
 }

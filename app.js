@@ -1,12 +1,19 @@
 import { Exporter, StopError, DiskError, writeLibrary, homeFor } from './crawler.js';
 import { t, translatePage } from './i18n.js';
 import { detect } from './detect.js';
+import { EVERYWHERE, giveBack } from './access.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const root = q.get('root'), course = q.get('course');
-let list = []; // the user's courses: [id, name]
-try { list = JSON.parse(q.get('list') || '[]'); } catch { /* a damaged address: only the open course is offered */ }
+// The user's courses: [id, name]. Kept for this tab, not in its address, which stays in the browser's history
+const keep = (at, courses) => { sessionStorage.list = JSON.stringify({ root: at, courses }); };
+if (q.get('from')) {
+  const got = await chrome.runtime.sendMessage(q.get('from')).catch(() => null);
+  if (got) keep(root, JSON.parse(got));
+}
+let list = [];
+try { const kept = JSON.parse(sessionStorage.list); if (kept.root === root) list = kept.courses; } catch { /* only the open course is offered */ }
 if (course && !list.some(c => c[0] === course)) list.unshift([course, q.get('name') || `Moodle ${course}`]);
 const chosen = new Set((q.get('pick') || course || '').split(',').filter(id => list.some(c => c[0] === id)));
 const LOOK = { // state -> [icon, name of the button]
@@ -57,7 +64,8 @@ async function findMoodle() {
     if (gone || !r?.result?.root) return false;
     gone = true;
     if (called) await comeBack();
-    location.replace('app.html?' + new URLSearchParams(r.result)); return true;
+    const { list: courses, ...rest } = r.result; keep(rest.root, JSON.parse(courses));
+    location.replace('app.html?' + new URLSearchParams(rest)); return true;
   };
   // Every tab on its own, so that one that does not answer does not hold up the rest. True as soon as one shows Moodle
   const look = async () => {
@@ -116,7 +124,7 @@ function showPast() {
     what.textContent = e.fresh ? `${t('fresh')}: ${e.fresh}` : ''; n.title = e.folder || '';
     if (e.partial || e.failed) what.append(make('span', 'bad', e.partial ? t('unfinished') : `${t('failed')}: ${e.failed}`));
     b.append(n, when, glyph('i-retry')); if (what.childNodes.length) b.append(what); b.disabled = busy; b.title = busy ? '' : t('exportAgain');
-    b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name, list: JSON.stringify(e.root === root ? list : []) }));
+    b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name }));
     li.append(b); return li;
   }));
   $('history').showModal();
@@ -276,17 +284,27 @@ $('change').onclick = () => choosePlace().catch(refused);
 function refused() { $('hint').textContent = place ? '' : t('newFolder'); }
 const ready = store('readonly', s => s.get('folder')).then(setPlace).catch(() => {});
 
-const EVERYWHERE = ['http://*/*', 'https://*/*'];
 function origins() {
-  if ($('ext').checked) return EVERYWHERE;
-  const u = new URL(root); return [`${u.protocol}//${u.hostname}/*`];
+  const u = new URL(root), own = `${u.protocol}//${u.hostname}/*`;
+  return $('ext').checked ? [...EVERYWHERE, own] : [own]; // its own by name too, as that one stays when the rest is given back
 }
 
+// Held from the first click to the end, so that access is not taken back halfway. The browser may also freeze or
+// drop a tab left in the background, but not one that holds a lock
+let busy = false;
 async function start() {
+  if (busy) return;
+  busy = true;
+  let release; const lock = navigator.locks.request('export', { mode: 'shared' }, () => new Promise(r => { release = r; }));
+  try { await run(); }
+  finally { busy = false; await navigator.locks.query(); release?.(); await lock; giveBack().catch(console.error); }
+}
+async function run() {
   let dir;
   try {
     await ready;
     if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) return;
+    localStorage.root = root; // of a site the user trusted
     dir = await findPlace();
     if (!dir) return;
   } catch (e) {
@@ -315,8 +333,6 @@ async function start() {
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); if (away) { away = false; comeBack(); } },
   };
   const leave = e => e.preventDefault(); addEventListener('beforeunload', leave);
-  // The browser may freeze or drop a tab left in the background, but not one that holds a lock
-  let release; navigator.locks.request('export', { mode: 'shared' }, () => new Promise(r => { release = r; }));
   const me = await chrome.tabs.getCurrent(); await chrome.tabs.update(me.id, { autoDiscardable: false }).catch(() => {});
   let halted = false;
   for (const [id, label] of jobs) {
@@ -329,15 +345,14 @@ async function start() {
   }
   const kept = await writeLibrary(dir).catch(console.error);
   remember(results, kept?.courses || []); finish(results, kept?.page);
-  removeEventListener('beforeunload', leave); release?.(); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
-  // Access to every site is only for this export; access to Moodle stays, for the next course
-  if (await chrome.permissions.contains({ origins: EVERYWHERE })) await chrome.permissions.remove({ origins: EVERYWHERE }).catch(console.error);
+  removeEventListener('beforeunload', leave); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
 }
 
 // Nothing is shown until the last folder is known, so that the page does not change under the user's eyes
 await Promise.race([ready, new Promise(r => setTimeout(r, 1000))]);
+giveBack().catch(console.error); // of an export cut short
 if (!root || !list.length) findMoodle();
 else {
-  localStorage.root = root; state('idle'); setPlace(place);
+  state('idle'); setPlace(place);
   if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; }
 }

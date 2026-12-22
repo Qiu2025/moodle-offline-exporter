@@ -6,7 +6,8 @@
   function byRef(el) {
     var ref = el.getAttribute('data-bs-target') || el.getAttribute('data-target') || el.getAttribute('href') || '';
     if (ref.charAt(0) !== '#' || ref.length < 2) return null;
-    return document.getElementById(decodeURIComponent(ref.slice(1)));
+    try { ref = decodeURIComponent(ref); } catch (e) { /* badly encoded */ }
+    return document.getElementById(ref.slice(1));
   }
   function toast(msg, href) {
     var t = document.getElementById('mo-toast');
@@ -108,16 +109,16 @@
     a = el.closest('a[href="#"],button');
     if (a && !a.closest('video,audio')) { e.preventDefault(); if (a.closest('.ygtvitem')) return; toast(window.moText.disabled); }
   });
-  // Search: assets/search.js holds the text of every page, and is read when the box is first opened.
-  // On the list of courses, window.moCourses holds [folder, title] of each, and all of them are searched
-  var root = document.currentScript.src.replace(/assets\/offline\.js.*$/, ''), courses = window.moCourses, box, input, list;
-  function load(from, then) {
-    var s = document.createElement('script'); s.src = from + 'assets/search.js'; s.onload = s.onerror = then; document.head.appendChild(s);
+  // Search: a file named in this script's tag holds the text of every page, and is read when the box is first opened.
+  // On the list of courses, window.moCourses holds [folder, title, that file] of each, and all of them are searched
+  var index = document.currentScript.getAttribute('data-search'), root = document.currentScript.src.replace(/assets\/offline\.js.*$/, ''), courses = window.moCourses, box, input, list;
+  function load(file, then) {
+    var s = document.createElement('script'); s.src = file; s.onload = s.onerror = then; document.head.appendChild(s);
   }
   function loadAll(i, found) {
     if (i === courses.length) { window.moSearch = found; delete box.dataset.busy; find(); return; }
     window.moSearch = [];
-    load(encodeURIComponent(courses[i][0]) + '/', function () {
+    load(encodeURIComponent(courses[i][0]) + '/' + courses[i][2], function () {
       loadAll(i + 1, found.concat(window.moSearch.map(function (e) { return [e[0], courses[i][0] + '/' + e[1], courses[i][1] + (e[2] ? ' / ' + e[2] : ''), e[3], courses[i][1]]; })));
     });
   }
@@ -206,7 +207,7 @@
         (all[all.indexOf(document.activeElement) + step] || (step < 0 ? input : all[all.length - 1])).focus();
       });
       document.body.appendChild(box);
-      if (courses) { box.dataset.busy = 1; loadAll(0, []); } else load(root, find);
+      if (courses) { box.dataset.busy = 1; loadAll(0, []); } else load(index, find);
     }
     if (courses) document.documentElement.classList.toggle('mo-dark', window.getComputedStyle(document.body, null).backgroundColor.match(/\d+/)[0] < 128);
     if (!box.open) box.showModal();

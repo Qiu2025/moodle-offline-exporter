@@ -12,6 +12,8 @@ const SAFE = new Set(['assign', 'bigbluebuttonbn', 'book', 'chat', 'choice', 'da
   // Common plugins whose view.php was read: without a form or a sesskey it only shows the page and records the visit
   'attendance', 'choicegroup', 'journal', 'lightboxgallery', 'questionnaire', 'scheduler']);
 
+const LISTED = /^(lti|lesson|scorm)$/; // may not be opened, but the page that lists them is safe
+
 // Why an activity must not be opened, as the name of the message that says so, or null if it may be
 export function whyNot(mod, interactive) {
   if (SAFE.has(mod)) return null;
@@ -19,6 +21,12 @@ export function whyNot(mod, interactive) {
   if (mod === 'lesson' || mod === 'scorm') return interactive ? null : 'mayStart'; // may start a timer or an attempt
   return 'unknownType';                                                   // another plugin: no telling what a visit does
 }
+
+// Text of an address, as it is if it is badly encoded
+export const decode = s => { try { return decodeURIComponent(s); } catch { return s; } };
+
+// The path of an address with the plain characters that were written in code, which the server reads the same
+const plain = url => new URL(url).pathname.replace(/%[0-7][0-9a-f]/gi, decodeURIComponent);
 
 const pick = (sp, names) => {
   const out = new URLSearchParams();
@@ -37,8 +45,27 @@ export class Rules {
   // a page could name another script as an image, to have it called with the user's session
   isAsset(url) {
     if (!url.startsWith(this.root + '/')) return true;
-    const script = new URL(url).href.slice(this.root.length).match(/^[^?#]*?\.php(?=[/?#]|$)/i);
+    const script = plain(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^.*?\.php(?=\/|$)/i);
     return !script || /^\/(theme\/\w+|pluginfile|tokenpluginfile|user\/pix|filter\/\w+\/\w+|lib\/editor\/\w+\/loader|h5p\/\w+)\.php$/.test(script[0]);
+  }
+
+  // The same allowlist as filters for the browser, which applies them before a request leaves: a course page can
+  // redirect to an activity, or hold one in a frame, that no link shows
+  filters(interactive) {
+    const at = path => `|${this.root}/mod/${path}`;
+    return {
+      block: [at('*.php'), at('*%2ephp')],
+      allow: [...[...SAFE].flatMap(m => [at(m + '/view.php'), at(m + '/index.php')]), at('forum/discuss.php'), at('quiz/review.php'),
+        ...['lti', 'lesson', 'scorm'].map(m => at(m + '/index.php')), ...(interactive ? [at('lesson/*.php'), at('scorm/*.php')] : [])],
+    };
+  }
+  // Why the browser was told not to open an address, as the name of a message, or null if it was not
+  whyBlocked(url, interactive) {
+    const m = url.startsWith(this.root + '/mod/') && plain(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^\/mod\/(\w+)\/([\w/]+)\.php/);
+    if (!m) return null;
+    if (m[2] === 'index' && (SAFE.has(m[1]) || LISTED.test(m[1]))) return null;
+    if (m[2] === 'view' || !SAFE.has(m[1])) return whyNot(m[1], interactive);
+    return /^(forum\/discuss|quiz\/review)$/.test(`${m[1]}/${m[2]}`) ? null : 'mayChange';
   }
 
   // => { kind: 'page' | 'file' | 'internal' | 'external' | 'none', key, mod?, cmid? }
@@ -69,8 +96,8 @@ export class Rules {
       return page(['id', 'section']);
     }
     if (path === '/course/section.php') return sp.get('id') ? page(['id']) : no;
-    if (path === '/course/overview.php' || path === '/grade/report/user/index.php' || path === '/grade/report/index.php' ||
-        /^\/mod\/\w+\/index\.php$/.test(path)) {
+    const list = path.match(/^\/mod\/(\w+)\/index\.php$/)?.[1];
+    if (path === '/course/overview.php' || path === '/grade/report/user/index.php' || path === '/grade/report/index.php' || SAFE.has(list) || LISTED.test(list)) {
       return sp.get('id') === this.course ? page(['id']) : no;
     }
     if (path === '/mod/forum/discuss.php') return sp.get('d') ? page(['d']) : no;
@@ -125,7 +152,7 @@ export const hasSecret = url => /\/(rss\/file|tokenpluginfile)\.php|[?&](authtok
 export function parsePluginfile(key) {
   const u = new URL(key);
   const raw = u.searchParams.get('file') || u.pathname.split('/pluginfile.php')[1] || '';
-  const s = raw.split('/').filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+  const s = raw.split('/').filter(Boolean).map(decode);
   const [ctx, component, area, ...rest] = s;
   let item = null;
   if (rest.length > 1 && /^\d+$/.test(rest[0])) item = rest.shift();

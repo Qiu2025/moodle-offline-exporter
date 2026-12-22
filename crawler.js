@@ -1,10 +1,11 @@
-import { Rules, whyNot, hasSecret, outsideFile, headerName, parsePluginfile, safeName, relPath } from './rules.js';
+import { Rules, whyNot, hasSecret, decode, outsideFile, headerName, parsePluginfile, safeName, relPath } from './rules.js';
 import { quicken, waitReady, snapshot } from './capture.js';
 import { clean } from './clean.js';
 import { documentText } from './texts.js';
 import { t } from './i18n.js';
 
 const STATE = 'export-data.json';
+const INDEX = /^assets\/search-[\w-]+\.js$/;
 const LIBRARY = 'Moodle.html', MARK = '<meta name="generator" content="Moodle Offline Exporter">';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const EXT = {
@@ -80,7 +81,7 @@ export class Exporter {
     this.cms = new Map();        // cmid -> { name, section }
     this.sections = new Map();   // section id -> folder name
     this.sectionOrder = 0;
-    this.report = { external: new Map(), failed: [], skipped: [], fresh: [] };
+    this.guards = []; this.report = { external: new Map(), failed: [], skipped: [], fresh: [] };
     this.net = limiter(6); this.save = limiter(4);
     this.read = limiter(2); this.reading = new Map(); // file being read for the search -> Promise
     this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {};
@@ -145,17 +146,21 @@ export class Exporter {
       if (r.status >= 500 || r.status === 429) return 'offline';
       if (r.url.startsWith(this.rules.root + '/') && /^\/(course\/(view|section)\.php|mod\/)/.test(r.url.slice(this.rules.root.length))) return null;
       if (!r.url.startsWith(this.rules.root + '/') || r.url.startsWith(this.rules.root + '/login/')) return 'login';
-      // Sent elsewhere: if a page that needs a login opens, the session is fine and it is the course that is closed
-      const mine = `${this.rules.root}/user/preferences.php`;
-      const me = await within(STALL, fetch(mine, { credentials: 'include', cache: 'no-store' }));
-      me.body?.cancel();
-      return me.ok && me.url.startsWith(mine) ? 'closed' : 'login';
+      return await this.loggedIn() ? 'closed' : 'login'; // sent elsewhere
     } catch {
       try { // a login page on another site cannot be read, but the redirect to it shows that Moodle is up
         const r = await within(STALL, fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store', redirect: 'manual' }));
-        return r.type === 'opaqueredirect' ? 'login' : 'offline';
+        if (r.type !== 'opaqueredirect') return 'offline';
+        return await this.loggedIn().catch(() => false) ? null : 'login'; // or the course leads to an activity that is not opened: doPage says which
       } catch { return 'offline'; }
     }
+  }
+  // Whether a page that needs a login opens
+  async loggedIn() {
+    const mine = `${this.rules.root}/user/preferences.php`;
+    const r = await within(STALL, fetch(mine, { credentials: 'include', cache: 'no-store' }));
+    r.body?.cancel();
+    return r.ok && r.url.startsWith(mine);
   }
   // Session expired, network down or server overloaded: pause until it is over
   async ensureSession() {
@@ -286,7 +291,11 @@ export class Exporter {
         snap = await this.render(tab, url);
         if (this.loginUrl(snap.url) || snap.bodyId === 'page-login-index') err = new Error(t('noAccess'));
         else if (snap.status >= 400) { err = new Error('HTTP ' + snap.status); if (snap.status < 500 && snap.status !== 429) throw Object.assign(err, { fatal: true }); }
-      } catch (e) { if (e.fatal || e instanceof StopError) throw e; err = e; }
+      } catch (e) {
+        if (e.fatal || e instanceof StopError) throw e; err = e;
+        const why = this.rules.whyBlocked((await chrome.tabs.get(tab).catch(() => null))?.url || '', this.interactive); // led somewhere that is not opened
+        if (why) throw new SkipError(t(why));
+      }
       if (!err) break;
       if (i > 1) throw err;
       await this.ensureSession();
@@ -388,6 +397,8 @@ export class Exporter {
       const u = abs(el.getAttribute('src') || el.getAttribute('data'), base);
       if (!u) continue;
       if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track' && this.rules.classify(u).kind === 'external' && !this.addOutside(u, { ...ctxOf(el), where: rec.title })) this.noteExternal(u, rec.title);
+      const why = /^i?frame$/.test(el.localName) && this.rules.classify(u).kind === 'internal' && this.rules.whyBlocked(u, this.interactive);
+      if (why && !this.recs.has(u)) { this.recs.set(u, { key: u, status: 'skipped' }); this.report.skipped.push([this.pageTitle(rec), u, t(why)]); }
     }
     for (const f of doc.querySelectorAll('iframe[srcdoc]')) {
       const d = new DOMParser().parseFromString(f.getAttribute('srcdoc'), 'text/html');
@@ -522,7 +533,7 @@ export class Exporter {
       finally { clearTimeout(slow); }
     });
     if (isHtml(type)) throw new Error(t('notAsset'));
-    let name = safeName(decodeURIComponent(new URL(url).pathname.split('/').pop() || 'x'), 50);
+    let name = safeName(decode(new URL(url).pathname.split('/').pop() || 'x'), 50);
     const ext = EXT[type]; if (ext && !(ext === '.jpg' && /\.jpe?g$/i.test(name)) && !name.toLowerCase().endsWith(ext)) name += ext;
     const path = this.unique('assets/' + name);
     // A stylesheet is finished later: two that import each other would wait for one another for good
@@ -621,7 +632,8 @@ export class Exporter {
     for (const el of $('video[src],audio[src],source[src],track[src],embed[src],iframe[src],object[data]')) {
       const attr = el.localName === 'object' ? 'data' : 'src';
       const u = abs(el.getAttribute(attr), base); if (!u || !/^http/.test(u)) continue;
-      const t = this.resolve(u); el.setAttribute(attr, t?.path ? relPath(from, t.path) : t?.external || u);
+      const t = this.resolve(u);
+      if (!t && hasSecret(u)) el.removeAttribute(attr); else el.setAttribute(attr, t?.path ? relPath(from, t.path) : t?.external || u);
     }
     for (const el of $('param[name="src"],param[name="movie"]')) el.remove();
     for (const f of $('iframe[srcdoc]')) jobs.push(this.rewrite(f.getAttribute('srcdoc'), base, from, false).then(h => f.setAttribute('srcdoc', h)));
@@ -640,7 +652,7 @@ export class Exporter {
       note.textContent = t('copyNote', new Date().toLocaleDateString(chrome.i18n.getUILanguage(), { dateStyle: 'long' }));
       (doc.querySelector('#region-main') || doc.body).append(note);
     }
-    const s = doc.createElement('script'); s.src = relPath(from, 'assets/offline.js'); doc.body.append(s);
+    const s = doc.createElement('script'); s.src = relPath(from, 'assets/offline.js'); s.setAttribute('data-search', relPath(from, this.index)); doc.body.append(s);
     return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
   }
 
@@ -689,19 +701,24 @@ export class Exporter {
   settle(dir, saved) {
     this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete;
     if (this.complete) { this.since = saved.date; this.before = new Set(Object.values(this.prev).map(f => f.path)); this.seen = saved.pages && new Set(saved.pages); }
+    // The text of the course goes to a file whose name cannot be guessed: a web page that someone uploaded to the
+    // course keeps its scripts, and could otherwise read the grades from there
+    this.written = INDEX.test(saved?.search) ? saved.search : null;
+    this.index = this.written || `assets/search-${crypto.randomUUID()}.js`;
     this.noted = Date.now();
     return this.saveState();                                              // so that it is recognised even if this export is cut short
   }
   saveState() {
-    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, date: new Date().toISOString(), complete: this.complete, pages: [...new Set([...this.seen || [], ...[...this.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key)])], files: { ...this.prev, ...this.files } }));
+    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, date: new Date().toISOString(), complete: this.complete, search: this.written || undefined, pages: [...new Set([...this.seen || [], ...[...this.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key)])], files: { ...this.prev, ...this.files } }));
   }
 
   // ---------- Main ----------
   async run() {
     const { ui } = this;
-    await this.ensureSession();
+    const me = await chrome.tabs.getCurrent();
     try {
-      const me = await chrome.tabs.getCurrent();
+      await this.guard([me.id], ['xmlhttprequest']);
+      await this.ensureSession();
       for (let i = 0; i < 3; i++) {
         const t = await chrome.tabs.create({ url: 'about:blank', active: false, windowId: me?.windowId });
         this.tabs.push(t.id); await chrome.tabs.update(t.id, { autoDiscardable: false, muted: true });
@@ -712,10 +729,7 @@ export class Exporter {
         await chrome.tabGroups.update(this.group, { title: 'Moodle', color: 'orange', collapsed: this.rules.root.startsWith('https:') || /^http:\/\/(localhost|127\.)/.test(this.rules.root) }); // locks need a secure page
       } catch { /* the user is dragging a tab */ }
       // Just opening a page can make Moodle save which panels are open, or an H5P activity report on the user. Not from these tabs
-      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.tabs, addRules: this.tabs.map(id => ({
-        id, action: { type: 'block' },
-        condition: { tabIds: [id], requestMethods: ['post', 'put', 'patch', 'delete'], resourceTypes: ['xmlhttprequest', 'ping'], regexFilter: '/lib/ajax/service\\.php\\?.*info=[^&]*(user_preference|xapi)|/api/rest/' },
-      })) });
+      await this.guard(this.tabs, ['main_frame', 'sub_frame'], [{ type: 'block', requestMethods: ['post', 'put', 'patch', 'delete'], resourceTypes: ['xmlhttprequest', 'ping'], regexFilter: '/lib/ajax/service\\.php\\?.*info=[^&]*(user_preference|xapi)|/api/rest/' }]);
       chrome.power?.requestKeepAwake('system');
 
       // The course page comes first: its name and sections are needed to sort the files
@@ -742,7 +756,7 @@ export class Exporter {
         const [[path, done]] = this.reading; ui.log(t('reading', path.split('/').pop()));
         await done;
       }
-      this.taken.add('assets/offline.js'); this.taken.add('assets/theme.js'); this.taken.add('assets/search.js');
+      this.taken.add('assets/offline.js'); this.taken.add('assets/theme.js'); this.taken.add(this.index);
       await chrome.tabs.remove(this.tabs).catch(() => {}); // everything has been read
       const pages = [...this.recs.values()].filter(r => r.html);
       try { await this.writePages(pages); }
@@ -753,8 +767,12 @@ export class Exporter {
         await this.writePages(pages);
       }
       if (this.seen) for (const r of pages) if (!this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
-      await this.write('assets/search.js', `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
-      if (Object.keys(this.prev).length) await this.out.removeEntry('report.html').catch(() => {}); // written by versions before 1.13
+      await this.write(this.index, `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
+      if (Object.keys(this.prev).length && !this.written) { // files of versions before 1.13.1
+        await this.out.removeEntry('report.html').catch(() => {});
+        await (await this.getDir('assets')).removeEntry('search.js').catch(() => {});
+      }
+      this.written = this.index;
       this.complete = !this.partial;
       return { partial: this.partial, folder: this.folder, since: this.since, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {
@@ -762,8 +780,16 @@ export class Exporter {
       this.stopped = true;
       chrome.power?.releaseKeepAwake();
       await chrome.tabs.remove(this.tabs).catch(() => {});
-      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.tabs }).catch(() => {});
+      await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: this.guards }).catch(() => {});
     }
+  }
+  // Has the browser refuse, in these tabs, every activity that must not be opened. more: other rules
+  async guard(tabIds, resourceTypes, more = []) {
+    const { block, allow } = this.rules.filters(this.interactive), from = 1 + Math.floor(Math.random() * 2 ** 30);
+    const rules = [...block.map(urlFilter => ({ type: 'block', priority: 1, urlFilter, resourceTypes })), ...allow.map(urlFilter => ({ type: 'allow', priority: 2, urlFilter, resourceTypes })), ...more];
+    const old = (await chrome.declarativeNetRequest.getSessionRules()).filter(r => r.condition.tabIds?.some(id => tabIds.includes(id))).map(r => r.id); // of an export cut short
+    await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: old, addRules: rules.map(({ type, priority = 3, ...condition }, i) => ({ id: from + i, priority, action: { type }, condition: { tabIds, ...condition } })) });
+    this.guards.push(...rules.map((_, i) => from + i));
   }
   async writePages(pages) {
     const slot = limiter(6), jobs = pages.filter(r => r.html).map(rec => slot(async () => {
@@ -805,7 +831,7 @@ export async function writeLibrary(dir) {
     try {
       const d = await readState(h);
       await h.getFileHandle('index.html');
-      rows.push([d.title || name, name, d.date]);
+      rows.push([d.title || name, name, d.date, d.search || 'assets/search.js']);
       const u = new URL(d.course); courses.push({ root: u.href.slice(0, u.href.lastIndexOf('/course/view.php')), id: u.searchParams.get('id'), name: d.title || name, date: d.date });
     } catch { /* not an exported course */ }
   }
@@ -816,7 +842,7 @@ export async function writeLibrary(dir) {
   const w = await (await dir.getFileHandle(LIBRARY, { create: true })).createWritable();
   await w.write(`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}li a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
 ${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul>
-<script>window.moCourses = ${JSON.stringify(rows.map(([title, folder]) => [folder, title])).replace(/</g, '\\u003c')};
+<script>window.moCourses = ${JSON.stringify(rows.map(([title, folder, , search]) => [folder, title, search])).replace(/</g, '\\u003c')};
 ${await viewerScript(t('copySearchAll'))}</script></html>`);
   await w.close();
   return { page: LIBRARY, courses };

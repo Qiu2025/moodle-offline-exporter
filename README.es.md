@@ -75,6 +75,7 @@ Exportar consiste en abrir el curso página por página con tu cuenta, así que 
 | Entradas en el registro de casi todas las páginas en pocos minutos, visibles para los profesores | Sí | Sí |
 | Las actividades que se completan al verlas quedan marcadas, y eso puede desbloquear otras | Sí | Sí |
 | Mensajes de los foros marcados como leídos, si el foro lo controla | Sí | Sí |
+| Lo mismo en actividades de otros cursos tuyos que este enlace | Sí | Sí |
 | Lecciones empezadas, con su temporizador | No | **Sí** |
 | Intentos de SCORM registrados, que pueden estar limitados | No | **Sí** |
 | Entregas, cuestionarios empezados, votos, publicaciones, mensajes o ajustes cambiados | Nunca | Nunca |
@@ -99,7 +100,7 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost), y en 4.5 con Cla
 
 | Archivo | Función |
 | --- | --- |
-| `background.js` `detect.js` | Encuentra el curso abierto y la lista de cursos al pulsar el icono |
+| `background.js` `detect.js` `access.js` | Encuentra el curso abierto y la lista de cursos al pulsar el icono |
 | `app.html` `app.css` `app.js` | La página de exportación |
 | `rules.js` | Qué enlaces se pueden abrir, y los nombres de archivo |
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |

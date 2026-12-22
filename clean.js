@@ -1,5 +1,7 @@
 // Takes out of a saved page what only works online, so that the copy shows the course and nothing that is dead.
 
+import { decode } from './rules.js';
+
 // Menus and panels of the site, and the controls for editing, posting and searching
 const GONE = [
   '.primary-navigation', '#usernavigation > *', '.navbar-toggler', '#theme_boost-drawers-primary', '.usermenu', '.langmenu', '.editmode-switch-form',
@@ -31,7 +33,7 @@ function worthwhile(href) {
 // home and self: the course page and this page, as links from this one
 export function clean(doc, home, self) {
   const $ = s => [...doc.querySelectorAll(s)];
-  const target = el => { const ref = el.getAttribute('data-bs-target') || el.getAttribute('data-target') || el.getAttribute('href') || ''; return !/^#./.test(ref) || doc.getElementById(decodeURIComponent(ref.slice(1))); };
+  const target = el => { const ref = el.getAttribute('data-bs-target') || el.getAttribute('data-target') || el.getAttribute('href') || ''; return !/^#./.test(ref) || doc.getElementById(decode(ref.slice(1))); };
   $(GONE).forEach(e => e.remove());
   $(BLOCKS).forEach(e => e.remove());
   $('.choicegroups-membersnames.hidden,.choicegroups-descriptions.hidden').forEach(e => e.classList.remove('hidden')); // their buttons do not work here
