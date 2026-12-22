@@ -37,7 +37,7 @@ Todas están desactivadas por defecto, lo adecuado para la mayoría de los curso
 
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
-| Imágenes externas | Desactivada | Guarda también las imágenes alojadas en otros sitios. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
+| Archivos externos | Desactivada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que se retira al terminar la exportación. |
 | Lecciones · SCORM | Desactivada, se omiten | También las abre, tras una segunda confirmación. Más abajo se explican las consecuencias. |
 | Tamaño de archivo | Sin límite | Omite los archivos que superen los MB que indiques. |
 
@@ -59,7 +59,7 @@ Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busc
 
 ## Qué no funciona sin conexión
 
-- El contenido de otros sitios, como YouTube, Drive o Teams. El informe incluye los enlaces.
+- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas y el informe los enumera. **Archivos externos** guarda los que sean archivos públicos.
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
 - Todo lo que necesita el servidor, como publicar o entregar.
 

@@ -1,4 +1,4 @@
-import { Rules, whyNot, hasSecret, parsePluginfile, safeName, relPath } from './rules.js';
+import { Rules, whyNot, hasSecret, outsideFile, headerName, parsePluginfile, safeName, relPath } from './rules.js';
 import { waitReady, snapshot } from './capture.js';
 import { documentText } from './texts.js';
 import { t } from './i18n.js';
@@ -38,10 +38,10 @@ function limiter(n) {
 export class Exporter {
   // ui: { title(text), log(msg), item('page'|'file', name), stats(obj),
   //       pause('login'|'offline'): Promise that ends when it is worth trying again, resume() }
-  constructor({ root, course, dir, maxMB = 0, interactive = false, ui }) {
+  constructor({ root, course, dir, maxMB = 0, interactive = false, linked = false, ui }) {
     this.rules = new Rules(root, course);
     this.parent = dir; this.maxBytes = maxMB ? maxMB * 1048576 : 0;
-    this.interactive = interactive; this.ui = ui;
+    this.interactive = interactive; this.linked = linked; this.ui = ui;
     this.recs = new Map();       // key -> record of a page or file
     this.queue = []; this.running = 0;
     this.later = [];             // failed once: tried again when everything else is done
@@ -235,7 +235,7 @@ export class Exporter {
       const d = new DOMParser().parseFromString(new TextDecoder().decode(await this.bytes(r)), 'text/html');
       const a = d.querySelector('.urlworkaround a[href]');
       const to = a && abs(a.getAttribute('href'), r.url);
-      if (/^https?:/.test(to)) { rec.external = to; this.noteExternal(rec.external, this.cms.get(rec.cmid)?.name); return; }
+      if (/^https?:/.test(to)) { rec.external = to; const name = this.cms.get(rec.cmid)?.name; if (!this.addOutside(to, { cmid: rec.cmid, section: rec.section, label: name })) this.noteExternal(to, name); return; }
       url = r.url;
     }
     if (rec.mod === 'resource' || rec.mod === 'url') { // these may turn out to be a file; any other page is opened just once
@@ -350,12 +350,12 @@ export class Exporter {
       if (el.closest('.commands,.usermenu')) continue;
       const u = abs(el.getAttribute('href'), base);
       if (!u || (el.closest('footer,#page-footer,.navbar') && this.rules.classify(u).mod)) continue; // the same on every page of the site
-      this.add(u, ctxOf(el));
+      if (!this.add(u, ctxOf(el)) && el.closest('#region-main,[role="main"],main')) this.addOutside(u, { ...ctxOf(el), where: rec.title });
     }
     for (const el of doc.querySelectorAll('video[src],audio[src],source[src],track[src],iframe[src],embed[src],object[data]')) {
       const u = abs(el.getAttribute('src') || el.getAttribute('data'), base);
       if (!u) continue;
-      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track' && this.rules.classify(u).kind === 'external') this.noteExternal(u, rec.title);
+      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track' && this.rules.classify(u).kind === 'external' && !this.addOutside(u, { ...ctxOf(el), where: rec.title })) this.noteExternal(u, rec.title);
     }
     for (const f of doc.querySelectorAll('iframe[srcdoc]')) {
       const d = new DOMParser().parseFromString(f.getAttribute('srcdoc'), 'text/html');
@@ -363,12 +363,32 @@ export class Exporter {
     }
   }
   popup(el) { const m = (el.getAttribute('onclick') || '').match(/window\.open\(\s*['"]([^'"]+)['"]/); return m && m[1].replace(/\\\//g, '/'); }
-  noteExternal(url, where) { if (url && !this.report.external.has(url)) this.report.external.set(url, where || ''); }
+  noteExternal(url, where, why = '') { if (url && !this.report.external.has(url)) this.report.external.set(url, [where || '', why]); }
+  // A file on another site, saved if the user chose so or has it from before. True if it will be tried
+  addOutside(url, { label, where, ...ctx }) {
+    if (this.rules.classify(url).kind !== 'external') return false;
+    const key = noHash(url), source = outsideFile(key);
+    if (!source || !(this.linked || this.prev[key])) return false;
+    if (!this.recs.has(key)) { const rec = { key, kind: 'file', source, label, where: label || where, ...ctx, status: 'queued' }; this.recs.set(key, rec); this.queue.push(rec); }
+    return true;
+  }
+  async doOutside(rec) {
+    try {
+      const r = await this.get(rec.source);
+      if (isHtml(r.headers.get('content-type'))) { r.body?.cancel(); throw new Error('a page'); } // asks to log in, or is no longer there
+      await this.saveFile(rec, r);
+    } catch (e) {
+      if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError) throw e;
+      if (e instanceof TypeError && !navigator.onLine) await this.ensureSession();
+      rec.status = 'skipped'; this.noteExternal(rec.key, rec.where, t('notPublic'));
+    }
+  }
 
   // ---------- Files ----------
   async doFile(rec) {
     const old = this.prev[rec.key];
     if (old && await this.reuse(rec, old)) return;
+    if (rec.source) return this.doOutside(rec);
     for (let i = 0; ; i++) {
       try { return await this.saveFile(rec, await this.get(rec.key)); }
       catch (e) { // connection lost midway: start the file over
@@ -385,19 +405,25 @@ export class Exporter {
     this.count.files++; this.count.reused++; this.readText(rec); this.ui.item('file', old.path.slice(6)); return true;
   }
   place(rec, html) {
-    const p = parsePluginfile(rec.key);
+    const p = rec.source ? { dirs: [], name: rec.title } : parsePluginfile(rec.key);
     const cm = this.cms.get(rec.cmid);
     let sec = cm?.section || rec.section;
     if (p.component === 'course' && p.area === 'section' && this.sections.has(p.item)) sec = p.item;
     const top = 'files/' + (this.sections.get(sec) || 'Other');
     const dirs = p.dirs.map(d => safeName(d, 32));
-    if (!cm || (p.component === 'mod_resource' && !html && !rec.pack)) return this.unique([top, ...dirs, safeName(p.name, 64)].join('/'));
+    if (!cm || rec.label || (p.component === 'mod_resource' && !html && !rec.pack)) return this.unique([top, ...dirs, safeName(p.name, 64)].join('/'));
     if (!this.actDirs.has(rec.cmid)) this.actDirs.set(rec.cmid, this.unique(`${top}/${safeName(cm.name, 32)}`));
     return this.unique([this.actDirs.get(rec.cmid), ...dirs, safeName(p.name, 64)].join('/'));
   }
+  outsideName(rec, r) { // a link that is an activity gives its name to the file
+    let own = headerName(r.headers.get('content-disposition'));
+    if (!own) try { own = decodeURIComponent(new URL(rec.key).pathname.split('/').pop()); } catch { own = 'file'; }
+    const ext = own.match(/\.\w{1,8}$/)?.[0] || '';
+    return rec.label ? rec.label + (rec.label.toLowerCase().endsWith(ext.toLowerCase()) ? '' : ext) : own;
+  }
   async saveFile(rec, r) {
     const size = +r.headers.get('content-length') || 0;
-    const name = rec.title = parsePluginfile(r.url.includes('/pluginfile.php') ? r.url : rec.key).name;
+    const name = rec.title = rec.source ? this.outsideName(rec, r) : parsePluginfile(r.url.includes('/pluginfile.php') ? r.url : rec.key).name;
     if (this.maxBytes && size > this.maxBytes) { r.body?.cancel(); throw new SkipError(t('tooLarge', (size / 1048576).toFixed(0))); }
     const html = isHtml(r.headers.get('content-type')) || /\.x?html?$/i.test(name);
     if (rec.main && this.prev[rec.key] && await this.reuse(rec, this.prev[rec.key])) { r.body?.cancel(); return; }
@@ -477,10 +503,11 @@ export class Exporter {
   // ---------- Rewriting ----------
   resolve(url) { // => { path } | { external } | null
     const c = this.rules.classify(url);
+    if (c.kind === 'external') { const path = this.recs.get(noHash(url))?.path; return path ? { path } : null; }
     if (c.kind !== 'page' && c.kind !== 'file') return null;
     let r = this.recs.get(c.key);
     for (let i = 0; r?.alias && i < 5; i++) r = this.recs.get(r.alias);
-    return r?.path ? { path: r.path } : r?.external ? { external: r.external } : null;
+    return r?.path ? { path: r.path } : r?.external ? this.resolve(r.external) || { external: r.external } : null;
   }
   async rewrite(html, base, from) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -666,7 +693,7 @@ export class Exporter {
 <h1>${e(this.title)}</h1><p>${inCopy ? `<a href="index.html">${t('reportOpen')}</a> · ` : ''}${e(t('reportSummary', new Date().toLocaleString(chrome.i18n.getUILanguage()), this.count.pages, this.count.files))}</p>
 ${list(t('reportFailed'), t('reportFailedNote'), this.report.failed)}
 ${list(t('reportSkipped'), '', this.report.skipped)}
-${list(t('reportExternal'), t('reportExternalNote'), [...this.report.external].map(([u, w]) => [w, u]))}</html>`;
+${list(t('reportExternal'), t('reportExternalNote'), [...this.report.external].map(([u, [w, why]]) => [w, u, why]))}</html>`;
   }
 }
 

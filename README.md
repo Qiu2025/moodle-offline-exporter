@@ -37,7 +37,7 @@ All are off by default, which suits most courses.
 
 | Option | Default | When on |
 | --- | --- | --- |
-| External images | Off | Also saves images hosted on other sites. Needs access to all sites, which is given back when the export ends. |
+| External files | Off | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which is given back when the export ends. |
 | Lessons · SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
 | File size | No limit | Skips files larger than the number of MB you enter. |
 
@@ -59,7 +59,7 @@ Every saved page has a search box: click the magnifying glass or press `/`. It l
 
 ## What does not work offline
 
-- Content on other sites, such as YouTube, Drive or Teams. The report lists the links.
+- Content on other sites, such as YouTube or Teams. The links stay on the pages and the report lists them. **External files** saves those that are public files.
 - H5P activities, which are saved as a picture of their first screen.
 - Anything that needs the server, such as posting or submitting.
 

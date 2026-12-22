@@ -47,6 +47,11 @@ export async function startMoodle() {
     if (path.startsWith('/theme/styles.php')) return send('text/css', '.collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
     if (path.startsWith('/theme/image.php')) return send('image/png', PNG);
     if (path.startsWith('/theme/font.php')) return send('font/woff2', 'font');
+    if (req.headers.host.startsWith('127.0.0.2')) { // another site
+      if (req.headers.cookie) return send('text/plain', 'cookies must not be sent', 400);
+      if (url.pathname === '/fuera/apuntes.pdf') { res.setHeader('content-disposition', 'attachment; filename="x.pdf"'); return send('application/pdf', PDF); }
+      return send('text/html', 'Log in');
+    }
     if (!site.loggedIn && site.sso) { res.writeHead(303, { location: site.origin.replace('127.0.0.1', 'localhost') + '/campus/login/' }); return res.end(); }
     if (!site.loggedIn) return go('/login/index.php');
     if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
@@ -58,7 +63,8 @@ export async function startMoodle() {
       case '/course/view.php?id=8': return page('Otro & curso', '', 8);
       case '/grade/report/user/index.php?id=8': return page('Notas', '', 8);
       case '/course/view.php?id=12': return go('/mod/forum/view.php?id=120');
-      case '/mod/forum/view.php?id=120': return page('Curso de un foro', `<a href="${site.root}/mod/forum/view.php?id=120">Foro</a>`, 12);
+      case '/mod/url/view.php?id=121&forceview=1': return page('Vídeo', `<div class="urlworkaround"><a href="${site.other}/fuera/apuntes.pdf">abrir</a></div>`, 12);
+      case '/mod/forum/view.php?id=120': return page('Curso de un foro', `<li class="section" id="section-1" data-id="9"><div id="module-121"><span data-activityname="Tema: repaso"></span><a href="${site.root}/mod/url/view.php?id=121">v</a></div></li><a href="${site.other}/fuera/privado.pdf">p</a><a href="${site.root}/mod/forum/view.php?id=120">Foro</a>`, 12);
       case '/grade/report/user/index.php?id=12': return page('Notas', '', 12);
       case '/course/view.php?id=9': return go('/enrol/index.php?id=9');
       case '/enrol/index.php?id=9': return page('Matriculación', '', 9);
@@ -103,9 +109,10 @@ export async function startMoodle() {
       default: return send('text/html', 'not found', 404);
     }
   });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  await new Promise(r => server.listen(0, '0.0.0.0', r));
   site.origin = `http://127.0.0.1:${server.address().port}`;
   site.root = site.origin + '/campus';
+  site.other = site.origin.replace('127.0.0.1', '127.0.0.2');
   site.close = () => { server.closeAllConnections(); server.close(); };
   return site;
 }

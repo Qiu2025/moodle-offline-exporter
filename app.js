@@ -144,7 +144,7 @@ async function start() {
   for (const [id, label] of jobs) {
     if (halted) { results.push({ id, label, error: t('notReached') }); continue; }
     ui.title(label);
-    ex = new Exporter({ root, course: id, dir, maxMB: +$('max').value || 0, interactive: $('inter').checked, ui });
+    ex = new Exporter({ root, course: id, dir, maxMB: +$('max').value || 0, interactive: $('inter').checked, linked: $('ext').checked, ui });
     try { const r = await ex.run(); halted = r.partial; results.push({ id, label, ex, ...r }); }
     catch (e) { console.error(e); halted = e instanceof StopError || e instanceof DiskError; results.push({ id, label, error: e.message }); }
     for (const k in total) total[k] += ex.count[k];
