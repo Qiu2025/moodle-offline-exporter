@@ -29,7 +29,13 @@ jobs:
         run: npm test
       - run: npx playwright install --with-deps chromium
       - name: Export in a real browser
-        run: npm run test:browser
+        shell: bash # with pipefail
+        # Chromium itself has crashed here now and then, a few seconds after starting. Only then, one more try; failed tests are not repeated
+        run: |
+          npm run test:browser 2>&1 | tee "$RUNNER_TEMP/out" && exit
+          grep -q 'browser has been closed' "$RUNNER_TEMP/out" || exit 1
+          echo "::warning::Chromium crashed: $(grep -m1 -o 'FATAL:.*' "$RUNNER_TEMP/out" || echo 'no details')"
+          npm run test:browser
 
   # Publishes a release whenever main carries a version that has none yet
   release:
