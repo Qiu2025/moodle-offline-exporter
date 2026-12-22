@@ -23,7 +23,7 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 
 Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Elegir más cursos** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera todos. Si un curso falla, los demás continúan; para volver a intentarlo, recarga la página.
 
-El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Si algo se interpone:
+El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
 
 - **Candado**: la sesión ha caducado. Púlsalo, inicia sesión y vuelve a la página de exportación para continuar.
 - **Señal**: no hay conexión o el servidor está saturado. Continúa por sí sola.

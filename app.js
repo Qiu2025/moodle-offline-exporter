@@ -68,6 +68,13 @@ async function findMoodle() {
   look();
 }
 
+// The user is probably somewhere else: tell them when they are needed, and when it is over
+async function tell(text) {
+  if (document.hasFocus() || Notification.permission !== 'granted') return;
+  const me = await chrome.tabs.getCurrent(), n = new Notification(name, { body: text, icon: 'icons/128.png', tag: 'export' });
+  n.onclick = () => { chrome.tabs.update(me.id, { active: true }); chrome.windows.update(me.windowId, { focused: true }); n.close(); };
+}
+
 // The list to choose several courses from
 function showCourses() {
   const boxes = list.map(([id, label]) => {
@@ -107,6 +114,7 @@ function finish(results, library) {
     }
     if (row.childElementCount) $('results').append(row);
   }
+  tell($('now').textContent || t('done'));
 }
 
 // Opens a dialog; true if the user agreed, false if they declined or pressed Escape
@@ -202,7 +210,7 @@ async function start() {
     },
     writing(part) { best = Math.max(best, (100 * results.length + 90 + 10 * part) / jobs.length); ring(best); tabTitle(); },
     // Ends when the user is back or clicks, and by itself now and then
-    pause: why => new Promise(r => { if (document.body.dataset.state !== why) state(why); const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
+    pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('login')); } const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); },
   };
   const leave = e => e.preventDefault(); addEventListener('beforeunload', leave);
