@@ -9,6 +9,7 @@
     "activeTab",
     "scripting",
     "power",
+    "tabGroups",
     "declarativeNetRequestWithHostAccess"
   ],
   "optional_host_permissions": [
