@@ -24,7 +24,7 @@
     "message": "重试"
   },
   "openCourse": {
-    "message": "打开你的 Moodle"
+    "message": "你的 Moodle"
   },
   "images": {
     "message": "其他网站上的文件"
@@ -234,13 +234,13 @@
     "message": "课程内容已全部保存。"
   },
   "openCourseHint": {
-    "message": "进入一门课程或个人主页，再点击插件图标。"
+    "message": "也可以在你的 Moodle 页面上点扩展图标。"
   },
   "openMoodle": {
     "message": "打开 Moodle"
   },
   "openMoodleHint": {
-    "message": "打开 Moodle 后，本页会自动继续。"
+    "message": "如果需要，请先登录。这个页面会自动继续。"
   },
   "chooseCourses": {
     "message": "要保存哪些课程？"
@@ -286,5 +286,11 @@
   },
   "courseFolder": {
     "message": "“$1”是某一门课的副本。请选择它外面那一层文件夹。"
+  },
+  "address": {
+    "message": "你的 Moodle 网址"
+  },
+  "badAddress": {
+    "message": "请输入你的 Moodle 网址，例如 moodle.example.com"
   }
 }

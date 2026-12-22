@@ -24,7 +24,7 @@
     "message": "Try again"
   },
   "openCourse": {
-    "message": "Open your Moodle"
+    "message": "Your Moodle"
   },
   "images": {
     "message": "Files on other sites"
@@ -234,13 +234,13 @@
     "message": "Everything in the course was saved."
   },
   "openCourseHint": {
-    "message": "Go to a course or to your dashboard, then click the extension’s icon there."
+    "message": "Or click the extension’s icon on your Moodle."
   },
   "openMoodle": {
     "message": "Open Moodle"
   },
   "openMoodleHint": {
-    "message": "This page goes on by itself once Moodle is open."
+    "message": "Log in if it asks you to. This page goes on by itself."
   },
   "chooseCourses": {
     "message": "Which courses do you want to save?"
@@ -286,5 +286,11 @@
   },
   "courseFolder": {
     "message": "“$1” is the copy of one course. Choose the folder that contains it."
+  },
+  "address": {
+    "message": "Address of your Moodle"
+  },
+  "badAddress": {
+    "message": "Type the address of your Moodle, such as moodle.example.com"
   }
 }

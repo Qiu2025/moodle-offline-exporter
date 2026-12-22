@@ -57,6 +57,19 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #max::placeholder { color: var(--dim); }
 #options input:focus-visible, .text:focus-visible, #list input:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 
+/* Before a Moodle is known: from its courses to a folder */
+#scene { flex: none; width: min(320px, 100%); margin-bottom: 28px; color: var(--dim); }
+#scene .card { color: var(--hot); }
+#scene .card rect { fill: color-mix(in srgb, currentColor 10%, transparent); }
+#scene .flow { color: var(--hot); stroke-width: 3; stroke-dasharray: .1 10.5; animation: flow .9s linear infinite; }
+#scene .box { fill: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--ok); }
+#scene .tick { color: var(--ok); stroke-width: 3; }
+@keyframes flow { to { stroke-dashoffset: -10.6; } }
+#connect { width: 320px; max-width: 100%; }
+#address { width: 100%; height: 48px; padding: 0 20px; border: 1px solid var(--line); border-radius: 24px; background: none; color: var(--fg); font: inherit; font-size: 16px; text-align: center; }
+#address::placeholder { color: var(--dim); }
+#address:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
+
 /* The main button says what it does until the export starts */
 #go-text { display: none; }
 [data-state=none] #go, [data-state=idle] #go, [data-state=folder] #go { flex: none; display: flex; justify-content: center; align-items: center; gap: 10px; width: auto; min-width: 280px; height: 48px; margin-top: 24px; padding: 0 24px; border-radius: 24px; background: light-dark(#b85500, #ff9838); color: light-dark(#fff, #23211f); font: inherit; font-size: 16px; font-weight: 600; }
@@ -65,6 +78,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 :is([data-state=none], [data-state=idle], [data-state=folder]) #go-text { display: inline; }
 :is([data-state=none], [data-state=idle], [data-state=folder]) #go:hover:enabled { filter: brightness(1.08); }
 [data-state] #go:disabled:not([data-state=done] #go) { background: var(--line); color: var(--dim); cursor: default; }
+[data-state=none] #go { width: 320px; max-width: 100%; margin-top: 12px; }
 #hint { max-width: 440px; margin: 12px 0 0; color: var(--dim); font-size: 13px; text-align: center; text-wrap: balance; }
 
 #progress { width: 100%; margin-top: 40px; display: flex; flex-direction: column; align-items: center; }

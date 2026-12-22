@@ -21,6 +21,8 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 3. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado Moodle: ahí se leen las páginas.
 4. Abre `index.html` en la carpeta del curso.
 
+Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo: la extensión lo abre y sigue sola cuando hayas iniciado sesión.
+
 Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Elegir más cursos** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera y permite buscar en todos a la vez. Si un curso falla, los demás continúan; para volver a intentarlo, recarga la página.
 
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
