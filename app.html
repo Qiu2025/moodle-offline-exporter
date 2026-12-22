@@ -32,7 +32,7 @@
   <h1 id="ask"></h1>
   <div id="start" hidden>
     <form id="connect" novalidate><label for="address" data-text="address"></label><input id="address" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="moodle.example.com" aria-describedby="wrong"><p id="wrong" role="alert" hidden></p></form>
-    <div id="site" hidden><svg aria-hidden="true"><use href="#i-page"/></svg><b id="site-name"></b><button type="button" id="site-change" class="text" data-text="change"></button></div>
+    <div id="site" hidden><svg aria-hidden="true"><use href="#i-page"/></svg><b id="site-name"></b><button type="button" id="site-change" class="text" data-text="changeSite"></button></div>
     <ul id="sites" aria-labelledby="ask" hidden></ul>
   </div>
   <section id="scene" hidden>
@@ -54,6 +54,7 @@
         <path id="plus" d="M70 62v32M54 78h32"/>
         <path id="saved" d="m52 78 13 13 24-27"/><path id="warn" d="M70 58v22M70 95v.1"/>
         <g id="last"><path d="m32 73 5 5 9-10"/><text x="54" y="79"></text></g>
+        <g id="edit"><circle cx="131" cy="112" r="17"/><path d="m124 119 1.500-5.500 9-9 4 4-9 9z"/></g>
         <g id="count"><circle cx="131" cy="30" r="17"/><text x="131" y="36"></text></g>
       </svg>
       <b id="place-name"></b>
@@ -61,7 +62,7 @@
       <button id="view" class="text" data-text="openCopy" hidden></button>
       <small id="example" data-text="folderExample"></small>
       <span id="last-text" class="sr"></span>
-      <button id="change" class="text" data-text="change"></button>
+      <button id="change" data-title="change" data-label="change"></button>
     </div>
   </section>
   <section id="courses" aria-labelledby="which" hidden>
@@ -69,17 +70,11 @@
     <div id="list"></div>
   </section>
   <h2 id="head" tabindex="-1" hidden></h2>
+  <ol id="steps"><li data-text="phase1"></li><li data-text="phase2"></li></ol>
   <p id="now" hidden></p>
   <button id="go"><svg aria-hidden="true"><use id="glyph" href="#i-save"/></svg><span id="go-text"></span></button>
   <p id="hint" role="status"></p>
-  <details id="options">
-    <summary><span data-text="options"></span><b id="chosen"></b><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
-    <form>
-      <label><svg aria-hidden="true"><use href="#i-link"/></svg><span><b data-text="images"></b><small data-text="imagesHint"></small></span><input type="checkbox" id="ext"></label>
-      <label><svg aria-hidden="true"><use href="#i-clock"/></svg><span><b data-text="lessons"></b><small data-text="lessonsHint"></small></span><input type="checkbox" id="inter"></label>
-      <label><svg aria-hidden="true"><use href="#i-file"/></svg><span><b data-text="maxLabel"></b></span><input type="number" id="max" min="1" placeholder="∞"> MB</label>
-    </form>
-  </details>
+  <button id="more-options" class="text" data-text="options"></button>
   <section id="results" hidden></section>
   <div id="corner">
     <button id="past" hidden data-title="history" data-label="history"><svg aria-hidden="true"><use href="#i-clock"/></svg></button>
@@ -88,6 +83,13 @@
   </div>
   <p id="status" class="sr" role="status"></p>
 </main>
+<dialog id="options" aria-labelledby="options-title">
+  <h2 id="options-title" tabindex="-1" autofocus data-text="options"></h2>
+  <label><span><b data-text="images"></b><small data-text="imagesHint"></small></span><input type="checkbox" id="ext"></label>
+  <label><span><b data-text="lessons"></b><small data-text="lessonsHint"></small></span><input type="checkbox" id="inter"></label>
+  <label><span><b data-text="maxLabel"></b></span><input type="number" id="max" min="1" placeholder="∞"> MB</label>
+  <form method="dialog"><button class="main" value="" data-text="done"></button></form>
+</dialog>
 <dialog id="about" aria-labelledby="about-title">
   <h2 id="about-title"></h2>
   <ul>

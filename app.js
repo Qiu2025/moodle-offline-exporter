@@ -31,8 +31,8 @@ function state(s) {
   const [icon = '', label = ''] = LOOK[s], start = s === 'idle' || s === 'folder', going = /^(run|login|offline)$/.test(s);
   $('glyph').setAttribute('href', '#' + icon); $('go-text').textContent = label; $('go').disabled = false; $('go').hidden = s === 'done' && !view; $('view').hidden = s !== 'fail' || !view;
   $('start').hidden = $('ask').hidden = s !== 'none'; $('scene').hidden = s === 'none';
-  if (!start) $('courses').hidden = $('more').hidden = $('change').hidden = true;
-  $('options').hidden = $('last-text').hidden = !start; $('flow').ariaHidden = !going;
+  if (!start) $('courses').hidden = $('more').hidden = true;
+  $('more-options').hidden = $('change').hidden = $('last-text').hidden = !start; $('steps').hidden = s !== 'run'; $('flow').ariaHidden = !going;
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = s === 'login' ? t('goesOn') : s === 'offline' ? t('goesOnOnline') : '';
   $('now').hidden = s !== 'run'; $('head').hidden = start || s === 'none';
@@ -49,7 +49,7 @@ function prepare() {
   state(place ? 'idle' : 'folder');
   const n = chosen.size, one = n === 1 && list.find(c => chosen.has(c[0]));
   if (!$('courses').hidden) title(n ? coursesOf(n) : t('yourCourses')); else if (one) title(one[1]);
-  $('place-name').textContent = $('place-name').title = placeName(); $('place-name').hidden = $('change').hidden = !place; $('example').hidden = !!place;
+  $('place-name').textContent = $('place-name').title = placeName(); $('place-name').hidden = !place; $('change').title = place ? t('change') : t('chooseFolder'); $('change').ariaLabel = place ? `${t('change')}: ${placeName()}` : t('chooseFolder'); $('example').hidden = !!place;
   $('from-note').textContent = $('to-note').textContent = '';
   const last = place && one && past().find(e => e.root === root && e.id === one[0] && e.folder === place.name && !e.partial);
   $('last').toggleAttribute('hidden', !last); $('last').lastElementChild.textContent = last ? day(last.date) : ''; $('last-text').textContent = last ? `${t('lastSaved')}: ${day(last.date)}` : '';
@@ -327,10 +327,9 @@ function finish(results, kept) {
   $('count').lastElementChild.textContent = (bad.length || missing) > 99 ? '99+' : bad.length || missing;
   say(one && (end === 'bad' && one.error || end === 'some' && one.since && !one.fresh && t('nothingNew', day(one.since))) || ''); $('now').hidden = !$('now').textContent;
 
-  // Under the course what was saved, under the folder where it is
   $('from-note').textContent = sum(() => 1) ? dots(pagesOf(sum(r => r.ex.count.pages)), filesOf(sum(r => r.ex.count.files))) : '';
-  const folder = one && place?.name !== one.folder ? one.folder + ' / ' : '';
-  $('to-note').replaceChildren(...one ? one.ex ? [folder, make('b', '', 'index.html')] : [] : kept?.page ? [make('b', '', kept.page)] : sum(() => 1) ? [t('openEach')] : []);
+  $('to-note').textContent = !one && !kept?.page && sum(() => 1) ? t('openEach') : ''; // only without a list of courses to open
+  if (one?.ex && place.name !== one.folder) $('place-name').title = `${placeName()} / ${one.folder}`;
 
   if (kept?.lost) $('results').append(limit(t('lostList'), kept.lost, 'Moodle.html'));
   if (one) $('results').append(...one.ex ? parts(one) : []);
@@ -352,16 +351,14 @@ function ask(id) {
 }
 const explain = (heading, button) => { $('about-title').textContent = heading; $('about').querySelector('button').textContent = button; return ask('about'); };
 $('info').onclick = () => explain(t('about'), t('understood'));
-$('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } summary(); };
+$('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } };
 // Remembered, except lessons and SCORM: those are agreed to each time
-$('ext').checked = localStorage.ext !== ''; $('max').value = localStorage.max || '';
-$('ext').addEventListener('change', () => { localStorage.ext = $('ext').checked ? 1 : ''; });
+localStorage.removeItem('ext'); // of versions before 1.18, which left these files out unless told to
+$('ext').checked = localStorage.others !== 'no'; $('max').value = localStorage.max || '';
+$('ext').addEventListener('change', () => { localStorage.others = $('ext').checked ? '' : 'no'; });
 $('max').onchange = () => { localStorage.max = $('max').value; };
-// What is not as usual is shown beside the folded options
-function summary() { $('chosen').textContent = [!$('ext').checked && t('noImages'), $('inter').checked && t('lessons'), +$('max').value > 0 && t('upTo', $('max').value)].filter(Boolean).join(' · '); }
-$('ext').addEventListener('change', summary); $('max').addEventListener('input', summary); summary();
 $('view').onclick = () => view();
-$('options').onsubmit = e => e.preventDefault();
+$('more-options').onclick = () => $('options').showModal();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
   if (s === 'folder') choosePlace().catch(refused);
@@ -415,7 +412,7 @@ async function access() {
   const allowed = async () => await chrome.permissions.contains({ origins: origins() }) || chrome.permissions.request({ origins: origins() });
   if (await allowed()) return true;
   if (!$('ext').checked) return false;
-  $('ext').checked = false; localStorage.ext = ''; summary(); // every site is too much for this user: the course alone, now and the next time
+  $('ext').checked = false; localStorage.others = 'no'; // every site is too much for this user: the course alone, now and the next time
   return allowed();
 }
 
@@ -426,6 +423,8 @@ function meter() {
   $('flow').style.setProperty('--p', best + '%'); $('flow').ariaValueNow = Math.floor(best);
   if (document.body.dataset.state === 'run') headline(percent());
 }
+// Each course is first downloaded and then made into pages that work offline
+function phase(n) { [...$('steps').children].forEach((li, i) => { li.className = i + 1 < n ? 'past' : ''; li.ariaCurrent = i + 1 === n ? 'step' : null; }); }
 // The pages are those of the course by its name, the files those that are in the folder by now
 function counts(nth, pages, { files, bytes, reused }) {
   $('from-note').textContent = dots(jobs.length > 1 && t('nth', nth + 1, jobs.length), pages && pagesOf(pages));
@@ -460,16 +459,16 @@ async function run() {
   }
   jobs = list.filter(c => chosen.has(c[0])); best = 0; meter(); $('results').replaceChildren(); $('results').hidden = true; say('');
   $('from-note').textContent = $('to-note').textContent = ''; document.body.toggleAttribute('data-many', jobs.length > 1);
-  state('run'); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was used is gone
+  state('run'); phase(1); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was used is gone
   const results = [], total = { files: 0, bytes: 0, reused: 0 };
   const ui = {
     title, log: say,
     stats(s) {
       counts(results.length, s.pages, { files: total.files + s.files, bytes: total.bytes + s.bytes, reused: total.reused + s.reused });
       const n = s.pages + s.files; // the total is discovered along the way, so the bar only moves forward
-      progress(results.length, n > 1 ? 90 * n / (n + s.left) * Math.min(1, n / 10) : 2);
+      progress(results.length, n > 1 ? 80 * n / (n + s.left) * Math.min(1, n / 10) : 2);
     },
-    writing: part => progress(results.length, 90 + 10 * part),
+    preparing: part => { if (part === 0) { phase(2); say(''); } progress(results.length, 80 + 20 * part); },
     // Ends when the user is back or clicks, and by itself now and then
     pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('expired')); } const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); if (away) { away = false; comeBack(); } },
@@ -479,7 +478,7 @@ async function run() {
   let halted = false;
   for (const [id, label] of jobs) {
     if (halted) { results.push({ id, label, error: t('notReached') }); continue; }
-    ui.title(label);
+    ui.title(label); phase(1);
     ex = new Exporter({ root, course: id, dir, maxMB: +$('max').value || 0, interactive: $('inter').checked, linked: $('ext').checked, ui });
     try { const r = await ex.run(); halted = r.partial; results.push({ id, label, ex, ...r }); }
     catch (e) { console.error(e); halted = e instanceof StopError || e instanceof DiskError; results.push({ id, label, error: e.message }); }
