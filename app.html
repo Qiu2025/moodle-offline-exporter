@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width">
 <title>Moodle</title>
 <link rel="icon" href="icons/48.png">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="app.css">
 <svg hidden>
   <symbol id="i-save" viewBox="0 0 24 24"><g class="arrow"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/></g><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.500V15"/></symbol>
@@ -22,23 +23,26 @@
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6.200 13a8.500 8.500 0 0 1 11.600 0M9.300 16.300a4 4 0 0 1 5.400 0M12 19.500v.1"/></symbol>
   <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></symbol>
-  <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 4 9 4.500-9 4.500-9-4.500zM3.500 13 12 17.200 20.500 13M3.500 17 12 21.200 20.500 17"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
 </svg>
 <main>
   <h1 id="title"></h1>
-  <form id="courses" hidden></form>
+  <button id="more" class="text" data-text="moreCourses"></button>
+  <section id="courses" hidden>
+    <header><span id="picked"></span><button id="all" class="text"></button></header>
+    <div id="list"></div>
+  </section>
+  <form id="options">
+    <label><span><b data-text="images"></b><small data-text="imagesHint"></small></span><input type="checkbox" id="ext"></label>
+    <label><span><b data-text="lessons"></b><small data-text="lessonsHint"></small></span><input type="checkbox" id="inter"></label>
+    <label><span><b data-text="maxLabel"></b><small data-text="maxHint"></small></span><input type="number" id="max" min="1" placeholder="∞"> MB</label>
+  </form>
   <button id="go">
     <svg class="ring" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="76"/><circle id="bar" cx="80" cy="80" r="76" pathLength="100"/></svg>
     <svg class="glyph" aria-hidden="true"><use id="glyph" href="#i-save"/></svg>
+    <span id="go-text"></span>
   </button>
-  <form id="options">
-    <button type="button" id="more"><svg aria-hidden="true"><use href="#i-stack"/></svg><span data-text="moreCourses"></span></button>
-    <label data-title="imagesHint"><input type="checkbox" id="ext"><svg aria-hidden="true"><use href="#i-link"/></svg><span data-text="images"></span></label>
-    <label data-title="lessonsHint"><input type="checkbox" id="inter"><svg aria-hidden="true"><use href="#i-clock"/></svg><span data-text="lessons"></span></label>
-    <label data-title="maxHint"><svg aria-hidden="true"><use href="#i-file"/></svg>≤ <input type="number" id="max" min="1" placeholder="∞" data-label="maxLabel"> MB</label>
-  </form>
-  <p id="hint"><svg aria-hidden="true"><use href="#i-folder"/></svg><span data-text="newFolder"></span></p>
+  <p id="hint"></p>
   <section id="progress">
     <ul id="counts">
       <li class="page" data-title="pages"><svg aria-hidden="true"><use href="#i-page"/></svg><b id="n-pages">0</b></li>

@@ -64,11 +64,14 @@ async function save(app, to) { // private file system -> disk
   return files.map(f => f[0].replace(/^[^/]+\//, ''));
 }
 
-test('a page that is not a course offers nothing to click', async () => {
-  const app = await browser.newPage();
-  await app.goto(`chrome-extension://${id}/app.html?error=not-course`);
-  assert.ok(await app.locator('#go').isDisabled());
-  await app.close();
+test('opened outside Moodle, goes on by itself once a tab shows it', async () => {
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  await state(app, 'none');
+  assert.ok(await app.locator('#go').isHidden(), 'offers to open a Moodle it does not know');
+  const tab = await browser.newPage(); await tab.goto(`${site.root}/course/view.php?id=7`);
+  await state(app, 'idle');
+  assert.equal(await app.innerText('#title'), 'Curso de prueba');
+  await tab.close(); await app.close();
 });
 
 test('the first export explains its traces and starts only once they are accepted', async () => {
@@ -274,17 +277,15 @@ test('stopping leaves a copy that works, and never replaces a complete one', asy
 
 test('exports several courses, goes on after one that is closed, and lists them', async () => {
   const tab = await browser.newPage(); await tab.goto(`${site.root}/my/courses.php`);
-  const query = await worker.evaluate(async url => {
-    const [t] = await chrome.tabs.query({ url: url + '*' });
-    return (await chrome.scripting.executeScript({ target: { tabId: t.id }, world: 'MAIN', func: detect }))[0].result;
-  }, tab.url());
+  const finder = await openApp({ query: { error: 'not-moodle' } }); await state(finder, 'idle');
+  const query = Object.fromEntries(new URL(finder.url()).searchParams); await finder.close();
   await tab.close();
   assert.deepEqual(JSON.parse(query.list), [['7', 'Curso de prueba'], ['8', 'Otro & curso'], ['9', 'Curso cerrado']]);
 
   const app = await openApp({ query }); await clear(app);
   assert.ok(await app.locator('#go').isDisabled(), 'nothing is chosen yet');
-  await app.locator('#courses label').first().click(); // all
-  assert.equal(await app.locator('#courses input:checked').count(), 4);
+  await app.click('#all');
+  assert.equal(await app.locator('#courses input:checked').count(), 3);
   await app.click('#go'); await state(app, 'done');
   const rows = await app.locator('#results li').allInnerTexts();
   assert.equal(rows.length, 3); assert.match(rows[2], /^Curso cerrado: /);
