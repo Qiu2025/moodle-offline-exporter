@@ -32,6 +32,7 @@ El título de la pestaña muestra el progreso, así que puedes hacer otra cosa m
 - **Candado**: la sesión ha caducado. Púlsalo, inicia sesión y vuelve a la página de exportación para continuar.
 - **Señal**: no hay conexión o el servidor está saturado. Continúa por sí sola.
 - **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y al final se indica qué falta. Una copia completa anterior se queda como estaba.
+- **El antivirus o el navegador bloquea un archivo**: la exportación sigue sin él y lo nombra al final.
 
 Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten o hayan cambiado, y al final se indican las novedades desde la última vez.
 
@@ -52,7 +53,7 @@ Nombre del curso/
   index.html         la página del curso
   files/             PDF, documentos y vídeos, por sección y actividad
   pages/             foros, revisiones de cuestionarios, tareas, notas y otras páginas
-  assets/            estilos e iconos
+  assets/            estilos, iconos y el texto para el buscador
   export-data.json   permite a la siguiente exportación omitir lo ya guardado
 ```
 

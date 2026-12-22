@@ -32,6 +32,7 @@ The tab's title shows the progress, so you can do something else meanwhile. A no
 - **Lock**: the session expired. Click it, log in, and return to the export page to continue.
 - **Signal**: no connection, or the server is overloaded. It continues by itself.
 - **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the export says what is missing. A complete copy from before is left as it was.
+- **The antivirus or the browser blocks a file**: the export goes on without it and names it at the end.
 
 Exporting again to the same place downloads only the files that are missing or have changed, and says what is new since the last time.
 
@@ -52,7 +53,7 @@ Course name/
   index.html         the course page
   files/             PDFs, documents and videos, by section and activity
   pages/             forums, quiz reviews, assignments, grades and other pages
-  assets/            styles and icons
+  assets/            styles, icons and the text for the search
   export-data.json   used by the next export to skip files already saved
 ```
 

@@ -5,7 +5,9 @@ import { documentText } from './texts.js';
 import { t } from './i18n.js';
 
 const STATE = 'export-data.json';
-const INDEX = /^assets\/search-[\w-]+\.js$/;
+const INDEX = /^assets\/search-[\w-]+\.(js|html)$/, INDEXES = /^search(-[\da-f-]{36})?\.(js|html)$/;
+// Only the exporter's own script may run in the copy, whatever a course page contains
+const POLICY = "script-src file: 'self'";
 const LIBRARY = 'Moodle.html', MARK = '<meta name="generator" content="Moodle Offline Exporter">';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const EXT = {
@@ -22,6 +24,11 @@ const noHash = u => u.split('#')[0];
 class SkipError extends Error {}
 export class StopError extends Error {}
 export class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
+// The browser or the antivirus did not let a file be kept: Chromium rejects close() with an AbortError, once the file
+// is already deleted or before it takes its place. Trying again would only raise another alert
+class RefusedError extends Error { fatal = true; }
+// Only for opening and closing the file: a download that breaks off is another matter, and is tried again
+const refusable = work => work.catch(e => { throw e.name === 'AbortError' ? new RefusedError(t('blocked')) : e; });
 
 const STALL = 60000;               // a connection silent for this long is given up
 const HUSH = 15000;                // the same for the pictures of other sites, which may be long gone
@@ -118,10 +125,19 @@ export class Exporter {
   }
   async write(path, data) {
     const once = () => within(STALL, this.disk(async () => { // an antivirus can hold a file for long
-      const w = await (await this.handle(path)).createWritable();
-      try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; }
+      const w = await refusable((await this.handle(path)).createWritable());
+      try { await w.write(data); await refusable(w.close()); } catch (e) { await w.abort().catch(() => {}); throw e; }
     }));
-    return once().catch(e => { if (e instanceof DiskError) throw e; this.check(); return once(); });
+    return once().catch(e => { if (e instanceof DiskError || e instanceof RefusedError) throw e; this.check(); return once(); })
+      .catch(async e => { if (e instanceof RefusedError) await this.sweep(path); throw e; });
+  }
+  async remove(path) { try { const i = path.lastIndexOf('/'); await (await this.getDir(path.slice(0, i < 0 ? 0 : i))).removeEntry(path.slice(i + 1)); } catch { /* it is not there */ } }
+  // A file refused before it took its place leaves an empty one, unless there was one from before
+  async sweep(path) { if (await this.handle(path, false).then(h => h.getFile()).then(f => !f.size, () => false)) await this.remove(path); }
+  // A file of the copy itself, without which it still works, less what `lost` says. => whether it was saved
+  async own(path, data, lost) {
+    try { await this.write(path, data); return true; }
+    catch (e) { if (e instanceof StopError || e instanceof DiskError) throw e; this.report.failed.push([path, '', `${e.message} · ${lost}`]); return false; }
   }
   // Tells a file that cannot be saved from a disk that is full or gone
   async disk(work) {
@@ -129,7 +145,7 @@ export class Exporter {
     catch (e) {
       if (e.name === 'QuotaExceededError') throw new DiskError(t('diskFull'));
       if (/^(NotAllowed|NotFound|InvalidState)Error$/.test(e.name)) {
-        try { await this.out.keys().next(); await (await this.out.getFileHandle(STATE)).getFile(); } catch { throw new DiskError(t('folderLost')); }
+        try { await this.out.keys().next(); await this.out.getDirectoryHandle('assets', { create: true }); } catch { throw new DiskError(t('folderLost')); }
       }
       throw e;
     }
@@ -253,7 +269,7 @@ export class Exporter {
           if (e instanceof StopError || e instanceof DiskError) { this.queue.push(rec); throw e; }
           if (e instanceof SkipError) { rec.status = 'skipped'; this.report.skipped.push([rec.title || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); }
           else if (!rec.again && !e.fatal) { rec.again = true; this.later.push(rec); }
-          else { rec.status = 'failed'; this.report.failed.push([this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); this.ui.log(`${t('failed')}: ${rec.key} (${e.message})`); }
+          else { rec.status = 'failed'; this.report.failed.push([(e instanceof RefusedError && rec.title) || this.cms.get(rec.cmid)?.name || rec.key, rec.key, e.message]); this.ui.log(`${t('failed')}: ${rec.key} (${e.message})`); }
         } finally {
           this.running--; this.stats(); this.wake();
         }
@@ -293,7 +309,7 @@ export class Exporter {
         if (!f) { r.body?.cancel(); return; }
         f.main = f !== rec;
         try { return await this.saveFile(f, r); }
-        catch (e) { if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError) throw e; await this.ensureSession(); return this.doFile(f); }
+        catch (e) { if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e.fatal) throw e; await this.ensureSession(); return this.doFile(f); }
       }
       r.body?.cancel();
     }
@@ -434,7 +450,7 @@ export class Exporter {
       if (isHtml(r.headers.get('content-type'))) { r.body?.cancel(); throw new Error('a page'); } // asks to log in, or is no longer there
       await this.saveFile(rec, r);
     } catch (e) {
-      if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError) throw e;
+      if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e instanceof RefusedError) throw e;
       if (e instanceof TypeError && !navigator.onLine) await this.ensureSession();
       rec.status = 'skipped'; this.noteExternal(rec.key, rec.where, t('notPublic'));
     }
@@ -515,15 +531,15 @@ export class Exporter {
     } else {
       let n = 0;
       await this.save(() => this.disk(async () => {
-        const open = async () => (await this.handle(path)).createWritable();
-        const w = await open().catch(() => { // Windows does not take paths of more than 260 characters: try a shorter one
+        const open = async () => refusable((await this.handle(path)).createWritable());
+        const w = await open().catch(e => { if (e instanceof RefusedError) throw e; // Windows does not take paths of more than 260 characters: try a shorter one
           const [top, section, ...rest] = path.split('/');
           path = rec.dest = this.unique([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/'), rec.key); return open();
         });
         await this.watch(r, c => { n += c.byteLength; this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
-        await w.close();
-      }));
+        await refusable(w.close());
+      })).catch(async e => { if (e instanceof RefusedError) await this.sweep(path); throw e; });
       this.files[rec.key] = { path, size: n, etag: r.headers.get('etag') || undefined };
     }
     rec.path = path; this.count.files++; if (same) this.count.reused++; this.readText(rec);
@@ -539,7 +555,7 @@ export class Exporter {
     if (!this.assets.has(url)) {
       this.assets.set(url, this.fetchAsset(url).catch(e => {
         if (e instanceof StopError || e instanceof DiskError) throw e;
-        if (!quiet) this.report.failed.push([t('asset'), hasSecret(url) ? url.replace(/\.php.*/i, '.php') : url, e.message]);
+        if (!quiet || e instanceof RefusedError) this.report.failed.push([t('asset'), hasSecret(url) ? url.replace(/\.php.*/i, '.php') : url, e.message]);
         return null;
       }));
     }
@@ -685,8 +701,7 @@ export class Exporter {
     await Promise.all(jobs);
     const meta = doc.createElement('meta'); meta.setAttribute('charset', 'utf-8');
     $('meta[charset]').forEach(e => e.remove()); doc.head.prepend(meta);
-    // Only the exporter's own script may run in the copy, whatever a course page contains
-    const csp = doc.createElement('meta'); csp.setAttribute('http-equiv', 'Content-Security-Policy'); csp.setAttribute('content', "script-src file: 'self'"); meta.after(csp);
+    const csp = doc.createElement('meta'); csp.setAttribute('http-equiv', 'Content-Security-Policy'); csp.setAttribute('content', POLICY); meta.after(csp);
     if (whole) {
       const theme = doc.createElement('script'); theme.src = relPath(from, 'assets/theme.js'); csp.after(theme);
       const note = doc.createElement('p'); note.id = 'mo-note';
@@ -712,8 +727,8 @@ export class Exporter {
     }).catch(() => {}).finally(() => this.reading.delete(rec.path)));
   }
   pageTitle(r) { return (/\/view\.php\?id=\d+$/.test(r.key) && this.cms.get(r.cmid)?.name) || (r.title || '').split(' | ')[0]; }
-  // => [title, path, section, text] of each page and file; \f separates the pages of a document
-  searchIndex() {
+  // [title, path, section, text] of each page and file; \f separates the pages of a document
+  texts() {
     const out = [];
     for (const r of this.recs.values()) {
       if (!r.path || r.alias) continue;
@@ -721,6 +736,16 @@ export class Exporter {
       out.push([this.pageTitle(r), r.path, this.sections.get(this.cms.get(r.cmid)?.section) || '', r.text || '']);
     }
     return out;
+  }
+  // The text of the whole course as an ordinary page, which offline.js reads in a frame: it is text and not a program.
+  // Windows Defender took it for a trojan when it was a script
+  searchPage() {
+    const rows = this.texts().map(([title, path, section, text]) => `<article><h2><a href="${esc(relPath(this.index, path))}">${esc(title)}</a></h2><small>${esc(section)}</small>\n${text.split('\f').map(p => `<p>${esc(p)}</p>`).join('\n')}</article>`);
+    return `<!DOCTYPE html>
+<html lang="${chrome.i18n.getUILanguage()}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><meta name="color-scheme" content="light dark"><title>${esc(this.title)}</title></head>
+<body id="mo-texts"><h1>${esc(this.title)}</h1>
+${rows.join('\n')}
+<script src="offline.js"></script></body></html>`;
   }
 
   // The folder is named after the course. One that exists is used only if it is empty or holds an earlier
@@ -744,19 +769,21 @@ export class Exporter {
     if (this.last) { this.since = saved.date; this.before = new Set(Object.values(saved.files || {}).map(f => f.path)); this.seen = saved.pages && new Set(saved.pages); }
     this.owners = new Map(Object.entries(this.prev).map(([key, f]) => [String(f.path).toLowerCase(), key]));
     // The text of the course goes to a file whose name cannot be guessed: a web page that someone uploaded to the
-    // course keeps its scripts, and could otherwise read the grades from there
+    // course keeps its scripts, and could otherwise open it in a frame and be given the grades
     this.written = INDEX.test(saved?.search) ? saved.search : null;
-    this.index = this.written || `assets/search-${crypto.randomUUID()}.js`;
+    this.index = this.written?.endsWith('.html') ? this.written : `assets/search-${crypto.randomUUID()}.html`;
     this.noted = Date.now();
-    return this.saveState();                                              // so that it is recognised even if this export is cut short
+    return this.saveState().catch(e => { if (!(e instanceof RefusedError)) throw e; }); // so that it is recognised even if this export is cut short
   }
   // Until an export ends, a complete one from before stands, and what this one brings is kept apart: the next
   // then still knows what is new
-  saveState() {
+  async saveState() {
+    if (this.stateless) throw this.stateless; // refused before
     const pages = () => [...new Set([...this.seen || [], ...[...this.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key)])];
     const now = this.last && !this.finished ? { date: this.last.date, complete: true, pages: this.last.pages, files: this.last.files, pending: { ...this.pending, ...this.files } }
       : { date: new Date().toISOString(), complete: !!this.finished, pages: pages(), files: { ...this.prev, ...this.files } };
-    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, search: this.written || undefined, ...now }));
+    try { await this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, search: this.written || undefined, ...now })); }
+    catch (e) { if (e instanceof RefusedError) this.stateless = e; throw e; }
   }
 
   // ---------- Main ----------
@@ -798,8 +825,8 @@ export class Exporter {
         for (const r of [...this.queue, ...this.later]) this.report.failed.push([this.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
       }
 
-      await this.write('assets/offline.js', await viewerScript(t('copySearch')));
-      await this.write('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text());
+      await this.own('assets/offline.js', await viewerScript(t('copySearch')), t('lostMenus'));
+      await this.own('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text(), t('lostTheme'));
       while (this.reading.size) { // documents take longer to read than to download
         const [[path, done]] = this.reading; ui.log(t('reading', path.split('/').pop()));
         try { this.check(); await this.orStop(done); }
@@ -815,18 +842,19 @@ export class Exporter {
         this.report.failed.push([t('asset'), '', t('notReached')]);
         await this.writePages(pages);
       }
-      if (this.seen) for (const r of pages) if (!this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
-      await this.write(this.index, `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
-      if (Object.keys(this.prev).length && !this.written) { // files of versions before 1.13.1
-        await this.out.removeEntry('report.html').catch(() => {});
-        await (await this.getDir('assets')).removeEntry('search.js').catch(() => {});
-      }
-      this.written = this.index;
+      if (this.seen) for (const r of pages) if (r.path && !this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
+      if (Object.keys(this.prev).length && !this.written) await this.remove('report.html'); // of versions before 1.13.1
+      this.written = await this.own(this.index, this.searchPage(), t('lostSearch')) ? this.index : null;
+      const texts = []; // of earlier exports, or this one's from before if the new one could not be saved
+      try { for await (const name of (await this.getDir('assets')).keys()) if (INDEXES.test(name) && 'assets/' + name !== this.written) texts.push('assets/' + name); } catch { /* nothing was saved there */ }
+      for (const path of texts) await this.remove(path);
       this.finished = !this.partial;
+      await this.saveState().catch(e => { this.report.failed.push([STATE, '', `${e.message} · ${t('lostState')}`]); });
+      this.noted = Infinity; // nothing more to note down
       return { partial: this.partial, folder: this.folder, since: this.since, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {
       chrome.tabs.onRemoved.removeListener(closed);
-      if (this.out) await this.saveState().catch(() => {});
+      if (this.out && this.noted < Infinity) await this.saveState().catch(() => {});
       this.stopped = true;
       chrome.power?.releaseKeepAwake();
       await chrome.tabs.remove(this.tabs.splice(0)).catch(() => {});
@@ -848,7 +876,7 @@ export class Exporter {
       try { html = await this.rewrite(rec.html, rec.url, rec.path); await this.write(rec.path, html); }
       catch (e) { // one page that cannot be written does not cost the others
         if (e instanceof StopError || e instanceof DiskError) throw e;
-        this.check(); this.report.failed.push([rec.title, rec.key, e.message]);
+        this.check(); this.report.failed.push([rec.title, rec.key, e.message]); rec.path = null;
       }
       rec.text = this.text(html); rec.html = null;
       this.ui.log(t('writing', this.pageTitle(rec))); this.ui.writing(pages.filter(r => !r.html).length / pages.length);
@@ -862,7 +890,7 @@ export class Exporter {
 }
 
 // The script of the saved pages, with its messages. search: the name of its search box
-const viewerScript = async search => `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search, nothing: t('copyNothing'), page: t('copyPage', '#'), theme: t('theme') })};\n` + await (await fetch(chrome.runtime.getURL('offline.js'))).text();
+const viewerScript = async search => `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search, nothing: t('copyNothing'), lost: t('copyNoSearch'), page: t('copyPage', '#'), theme: t('theme') })};\n` + await (await fetch(chrome.runtime.getURL('offline.js'))).text();
 
 // The look of the list of courses. A checkbox swaps light and dark, so that it needs no script
 function pageStyle() {
@@ -874,7 +902,7 @@ function pageStyle() {
 const themeSwitch = () => `<input type="checkbox" id="theme" title="${t('theme')}" aria-label="${t('theme')}">`;
 
 // A page that lists every course exported to the folder, once there are several. A file of that name that
-// the exporter did not write is left alone. => { page: its name or null, courses: what the folder holds }
+// the exporter did not write is left alone. => { page: its name or null, courses: what the folder holds, lost: why it could not be saved }
 export async function writeLibrary(dir) {
   const rows = [], courses = [];
   for await (const [name, h] of dir) {
@@ -890,11 +918,15 @@ export async function writeLibrary(dir) {
   try { if (!(await (await (await dir.getFileHandle(LIBRARY)).getFile()).text()).includes(MARK)) return { page: null, courses }; } catch { /* does not exist yet */ }
   const lang = chrome.i18n.getUILanguage();
   rows.sort((a, b) => a[0].localeCompare(b[0], lang));
-  const w = await (await dir.getFileHandle(LIBRARY, { create: true })).createWritable();
-  await w.write(`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}li a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
+  const page = `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}li a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
 ${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul>
 <script>window.moCourses = ${JSON.stringify(rows.map(([title, folder, , search]) => [folder, title, search])).replace(/</g, '\\u003c')};
-${await viewerScript(t('copySearchAll'))}</script></html>`);
-  await w.close();
+${await viewerScript(t('copySearchAll'))}</script></html>`;
+  let h;
+  try { h = await dir.getFileHandle(LIBRARY, { create: true }); const w = await h.createWritable(); await w.write(page); await w.close(); }
+  catch (e) { // an empty one left behind would pass for a file of the user
+    if (h && await h.getFile().then(f => !f.size, () => false)) await dir.removeEntry(LIBRARY).catch(() => {});
+    return { page: null, courses, lost: e.name === 'AbortError' ? t('blocked') : e.message };
+  }
   return { page: LIBRARY, courses };
 }

@@ -301,5 +301,23 @@
   },
   "mayChange": {
     "message": "Not opened: it could create or change something in Moodle"
+  },
+  "blocked": {
+    "message": "Blocked by this computer’s security: the antivirus or the browser"
+  },
+  "lostSearch": {
+    "message": "The copy works, but its search does not"
+  },
+  "lostMenus": {
+    "message": "In the copy, the menus, the folded sections and the search do not respond"
+  },
+  "lostTheme": {
+    "message": "The copy cannot switch between light and dark"
+  },
+  "lostState": {
+    "message": "The next export will not recognise this copy, and will make a new one"
+  },
+  "copyNoSearch": {
+    "message": "The text for the search was not saved"
   }
 }

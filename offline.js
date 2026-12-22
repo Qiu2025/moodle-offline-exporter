@@ -3,6 +3,14 @@
 (function () {
   'use strict';
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  // The page with the text of the course gives it to the page that opened it in a frame, which had to know its name
+  if (document.body.id === 'mo-texts') {
+    if (window.parent !== window) window.parent.postMessage({ moSearch: $$('article').map(function (a) {
+      var link = a.querySelector('a');
+      return [link.textContent, link.getAttribute('href').replace('../', '').split('/').map(decodeURIComponent).join('/'), a.querySelector('small').textContent, $$('p', a).map(function (p) { return p.textContent; }).join('\f')];
+    }) }, '*');
+    return;
+  }
   function byRef(el) {
     var ref = el.getAttribute('data-bs-target') || el.getAttribute('data-target') || el.getAttribute('href') || '';
     if (ref.charAt(0) !== '#' || ref.length < 2) return null;
@@ -109,17 +117,27 @@
     a = el.closest('a[href="#"],button');
     if (a && !a.closest('video,audio')) { e.preventDefault(); if (a.closest('.ygtvitem')) return; toast(window.moText.disabled); }
   });
-  // Search: a file named in this script's tag holds the text of every page, and is read when the box is first opened.
+  // Search: a page named in this script's tag holds the text of every page, and is read when the box is first opened.
   // On the list of courses, window.moCourses holds [folder, title, that file] of each, and all of them are searched
-  var index = document.currentScript.getAttribute('data-search'), root = document.currentScript.src.replace(/assets\/offline\.js.*$/, ''), courses = window.moCourses, box, input, list;
-  function load(file, then) {
-    var s = document.createElement('script'); s.src = file; s.onload = s.onerror = then; document.head.appendChild(s);
+  var index = document.currentScript.getAttribute('data-search'), root = document.currentScript.src.replace(/assets\/offline\.js.*$/, ''), courses = window.moCourses, lost = '', box, input, list;
+  function load(file, then) { // then: is given the texts, or null if they are not there
+    if (/\.js$/.test(file)) { // on the list of courses, a copy from before the text was kept in a page
+      window.moSearch = null;
+      var s = document.createElement('script'); s.src = file; s.onload = s.onerror = function () { then(window.moSearch); }; document.head.appendChild(s); return;
+    }
+    var frame = document.createElement('iframe');
+    function end(texts) { if (!frame) return; window.removeEventListener('message', got); frame.remove(); frame = null; then(texts); }
+    function got(e) { if (e.source === frame.contentWindow && e.data && e.data.moSearch) end(e.data.moSearch); }
+    window.addEventListener('message', got);
+    frame.style.display = 'none'; frame.src = file;
+    frame.onload = function () { setTimeout(end, 3000, null); }; // also when there is no such file; the texts are sent before this
+    document.body.appendChild(frame);
   }
   function loadAll(i, found) {
     if (i === courses.length) { window.moSearch = found; delete box.dataset.busy; find(); return; }
-    window.moSearch = [];
-    load(encodeURIComponent(courses[i][0]) + '/' + courses[i][2], function () {
-      loadAll(i + 1, found.concat(window.moSearch.map(function (e) { return [e[0], courses[i][0] + '/' + e[1], courses[i][1] + (e[2] ? ' / ' + e[2] : ''), e[3], courses[i][1]]; })));
+    load(encodeURIComponent(courses[i][0]) + '/' + courses[i][2], function (texts) {
+      if (!texts) lost += (lost ? ', ' : window.moText.lost + ': ') + courses[i][1];
+      loadAll(i + 1, found.concat((texts || []).map(function (e) { return [e[0], courses[i][0] + '/' + e[1], courses[i][1] + (e[2] ? ' / ' + e[2] : ''), e[3], courses[i][1]]; })));
     });
   }
   function svg(d) { return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
@@ -144,7 +162,7 @@
   }
   function find() {
     var words = plain(input.value).split(/[\s,;"“”«»()]+/).filter(Boolean), whole = words.join(' '), hits = [], names = {};
-    list.textContent = '';
+    list.textContent = words.length ? '' : lost;
     if (!words.length || !window.moSearch || box.dataset.busy) return;
     window.moSearch.forEach(function (e) {
       e.low = e.low || [plain(e[0] + ' ' + e[2]), plain(e[3])];
@@ -182,7 +200,8 @@
       marked(small, at < 0 ? e[2] : (from ? '…' : '') + text.slice(from, at + 120), words);
       list.appendChild(a);
     });
-    if (!hits.length) list.textContent = window.moText.nothing;
+    if (!hits.length && window.moSearch.length) list.textContent = window.moText.nothing;
+    if (lost) { var note = document.createElement('p'); note.textContent = lost; list.appendChild(note); }
   }
   function openSearch() {
     if (!box) {
@@ -210,7 +229,7 @@
         (all[all.indexOf(document.activeElement) + step] || (step < 0 ? input : all[all.length - 1])).focus();
       });
       document.body.appendChild(box);
-      if (courses) { box.dataset.busy = 1; loadAll(0, []); } else load(index, find);
+      if (courses) { box.dataset.busy = 1; loadAll(0, []); } else load(index, function (texts) { window.moSearch = texts || []; if (!texts) lost = window.moText.lost; find(); });
     }
     if (courses) document.documentElement.classList.toggle('mo-dark', window.getComputedStyle(document.body, null).backgroundColor.match(/\d+/)[0] < 128);
     if (!box.open) box.showModal();
@@ -229,7 +248,7 @@
     swap.innerHTML = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>');
     swap.addEventListener('click', function (e) { e.stopPropagation(); window.moTheme(); });
     lens.type = 'button'; lens.id = 'mo-lens'; lens.title = window.moText.search; lens.setAttribute('aria-label', window.moText.search); lens.innerHTML = LENS;
-    bar.appendChild(lens); if (courses) bar.className = 'list'; else bar.appendChild(swap); // the list has its own
+    bar.appendChild(lens); if (courses) bar.className = 'list'; else if (window.moTheme) bar.appendChild(swap); // the list has its own
     (nav || document.body).appendChild(bar);
     var brand = nav && document.querySelector('.navbar .navbar-brand'); // the bar may be dark or light
     if (brand) bar.style.color = window.getComputedStyle(brand).color;
