@@ -14,7 +14,7 @@ const LOOK = { // state -> [icon, name of the button]
   folder: ['i-folder', t('chooseFolder')],
   login: ['i-login', t('login')], offline: ['i-wifi', t('offline')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
 };
-let ex, wake = () => {}, best = 0, name = '', place = null; // place: the folder chosen the last time
+let openMoodle, ex, wake = () => {}, best = 0, name = '', place = null; // place: the folder chosen the last time
 
 function state(s) {
   document.body.dataset.state = s;
@@ -22,10 +22,10 @@ function state(s) {
   $('glyph').setAttribute('href', '#' + icon);
   const start = s === 'idle' || s === 'folder';
   $('go').setAttribute('aria-label', label); $('go').title = start || s === 'none' ? '' : label; $('go-text').textContent = $('status').textContent = label;
-  $('go').disabled = s === 'done'; $('go').hidden = s === 'none' && !localStorage.root;
+  $('go').disabled = s === 'done'; $('connect').hidden = s !== 'none'; $('scene').toggleAttribute('hidden', s !== 'none');
   if (!start) $('courses').hidden = $('more').hidden = true;
   $('options').hidden = !start;
-  $('hint').textContent = s === 'none' ? (localStorage.root ? t('openMoodleHint') : t('openCourseHint')) : '';
+  $('hint').textContent = s === 'none' ? t('openCourseHint') : '';
   $('progress').hidden = start || s === 'none';
   tabTitle();
 }
@@ -45,12 +45,12 @@ $('theme').onclick = () => {
   document.documentElement.dataset.theme = localStorage.theme = dark ? 'light' : 'dark';
 };
 
-if (root && list.length) { state('idle'); if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; } }
+if (root && list.length) { localStorage.root = root; state('idle'); if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; } }
 else { title(t('openCourse')); state('none'); findMoodle(); }
 
-// Opened outside Moodle: go on by itself as soon as a tab shows one that was exported from before
+// Opened outside Moodle: go on by itself as soon as a tab shows one that the extension has access to
 async function findMoodle() {
-  let looking = false;
+  let looking = false, called = false; // called: the user opened Moodle from here, so bring them back
   const look = async () => {
     if (looking) return;
     looking = true;
@@ -59,12 +59,25 @@ async function findMoodle() {
       const tabs = known.length ? await chrome.tabs.query({ url: known, status: 'complete' }) : [];
       for (const tab of tabs.sort((a, b) => b.lastAccessed - a.lastAccessed)) {
         const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: detect }).catch(() => []);
-        if (r?.result?.root) { location.replace('app.html?' + new URLSearchParams(r.result)); return; }
+        if (r?.result?.root) { if (called) chrome.tabs.update((await chrome.tabs.getCurrent()).id, { active: true }); location.replace('app.html?' + new URLSearchParams(r.result)); return true; }
       }
     } finally { looking = false; }
   };
   chrome.tabs.onUpdated.addListener((id, change) => { if (change.status === 'complete') look(); });
   addEventListener('focus', look);
+  // Without access the browser does not tell which pages are open, so ask for it for this one address
+  $('address').value = (localStorage.root || '').replace(/^https:\/\//, '');
+  $('address').oninput = () => $('address').setCustomValidity('');
+  openMoodle = async () => {
+    const typed = $('address').value.trim(); let u;
+    try { u = new URL(/^https?:\/\//i.test(typed) ? typed : 'https://' + typed); } catch { /* shown below */ }
+    if (!u || !/\.|^localhost$/.test(u.hostname)) { $('address').setCustomValidity(t('badAddress')); $('address').reportValidity(); return; }
+    if (!await chrome.permissions.request({ origins: [`${u.protocol}//${u.hostname}/*`] })) return;
+    called = true; if (await look()) return;
+    $('hint').textContent = t('openMoodleHint');
+    chrome.tabs.create({ url: u.href === localStorage.root + '/' || u.href === localStorage.root ? localStorage.root + '/my/' : u.href });
+  };
+  $('connect').onsubmit = e => { e.preventDefault(); openMoodle(); };
   look();
 }
 
@@ -137,7 +150,7 @@ $('go').onclick = () => {
   else if (s === 'offline') wake();
   else if (s === 'login') chrome.tabs.create({ url: ex.rules.courseUrl });
   else if (s === 'fail') location.reload();
-  else if (s === 'none') chrome.tabs.create({ url: localStorage.root + '/my/' });
+  else if (s === 'none') openMoodle();
 };
 // While running, hovering turns the icon into Stop
 $('go').onmouseenter = $('go').onfocus = () => { if (document.body.dataset.state === 'run') $('glyph').setAttribute('href', '#i-stop'); };
@@ -201,7 +214,6 @@ async function start() {
     else { state('fail'); $('now').textContent = e.message; }
     return;
   }
-  localStorage.root = root;
   state('run');
   const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
   const ui = {

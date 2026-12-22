@@ -67,10 +67,28 @@ async function save(app, to) { // private file system -> disk
 test('opened outside Moodle, goes on by itself once a tab shows it', async () => {
   const app = await openApp({ query: { error: 'not-moodle' } });
   await state(app, 'none');
-  assert.ok(await app.locator('#go').isHidden(), 'offers to open a Moodle it does not know');
+  await app.fill('#address', 'no es'); await app.click('#go');
+  assert.ok(await app.evaluate(() => !document.getElementById('address').checkValidity()), 'accepts any text');
   const tab = await browser.newPage(); await tab.goto(`${site.root}/course/view.php?id=7`);
   await state(app, 'idle');
   assert.equal(await app.innerText('#title'), 'Curso de prueba');
+  await tab.close(); await app.close();
+});
+
+test('opens Moodle from its address, waits for the login, and comes back', async () => {
+  site.loggedIn = false;
+  const app = await openApp({ query: { error: 'not-moodle' } });
+  await state(app, 'none');
+  await app.evaluate(() => { chrome.permissions.request = async o => { localStorage.wanted = o.origins; return true; }; }); // the prompt cannot be clicked
+  await app.fill('#address', site.root);
+  const [tab] = await Promise.all([browser.waitForEvent('page'), app.keyboard.press('Enter')]);
+  await tab.waitForLoadState(); await app.waitForTimeout(500);
+  assert.equal(await app.getAttribute('body', 'data-state'), 'none', 'went on without a login');
+  site.loggedIn = true; await tab.goto(site.root + '/my/courses.php');
+  await state(app, 'idle');
+  assert.equal(await app.evaluate(() => localStorage.wanted), new URL(site.root).origin.replace(/:\d+$/, '') + '/*', 'asked for more than this site');
+  assert.equal(await app.evaluate(async () => (await chrome.tabs.getCurrent()).active), true, 'did not come back');
+  assert.equal(await app.locator('#list label').count(), 3);
   await tab.close(); await app.close();
 });
 

@@ -24,7 +24,7 @@
     "message": "Reintentar"
   },
   "openCourse": {
-    "message": "Abre tu Moodle"
+    "message": "Tu Moodle"
   },
   "images": {
     "message": "Archivos de otros sitios"
@@ -234,13 +234,13 @@
     "message": "Se ha guardado todo el curso."
   },
   "openCourseHint": {
-    "message": "Entra en un curso o en tu área personal y pulsa allí el icono de la extensión."
+    "message": "O pulsa el icono de la extensión en tu Moodle."
   },
   "openMoodle": {
     "message": "Abrir Moodle"
   },
   "openMoodleHint": {
-    "message": "Esta página sigue sola en cuanto Moodle esté abierto."
+    "message": "Inicia sesión si te lo pide. Esta página sigue sola."
   },
   "chooseCourses": {
     "message": "¿Qué cursos quieres guardar?"
@@ -286,5 +286,11 @@
   },
   "courseFolder": {
     "message": "«$1» es la copia de un curso. Elige la carpeta que la contiene."
+  },
+  "address": {
+    "message": "Dirección de tu Moodle"
+  },
+  "badAddress": {
+    "message": "Escribe la dirección de tu Moodle, por ejemplo moodle.example.com"
   }
 }
