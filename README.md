@@ -61,7 +61,9 @@ Every saved page has a search box: click the magnifying glass or press `/`. It l
 
 - Content on other sites, such as YouTube or Teams. The links stay on the pages and the report lists them. **Files on other sites** saves those that are public files.
 - H5P activities, which are saved as a picture of their first screen.
-- Anything that needs the server, such as posting or submitting.
+- Anything that needs the server, such as posting or submitting. Those buttons and the menus of the site are left out of the copy.
+
+Times such as “2 days late” stay as they were on the day of the export, which is written at the end of each page. The copy can be read in light or dark with the button next to the search.
 
 ## What it leaves in Moodle
 

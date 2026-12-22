@@ -253,5 +253,8 @@
   },
   "selectNone": {
     "message": "取消全选"
+  },
+  "copyNote": {
+    "message": "离线副本 · $1"
   }
 }

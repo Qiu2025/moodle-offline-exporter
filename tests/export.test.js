@@ -172,6 +172,14 @@ test('exports the course, and the copy works offline', async () => {
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     await content.getByText('Apuntes').click();
     assert.match(page.url(), /pages\/page-1\.html$/);
+    const words = await page.innerText('#region-main');
+    assert.ok(/Perfil/.test(words) && /Tarea del profesor/.test(words), 'content lost while cleaning');
+    assert.ok(!/Responder|Mensajes|Destacar/.test(words), 'controls that do nothing were left');
+    assert.equal(await page.getByRole('link', { name: 'Perfil' }).count(), 0, 'a link to a person that cannot open');
+    const dark = () => page.evaluate(() => document.documentElement.classList.contains('mo-dark'));
+    assert.equal(await dark(), false);
+    await page.click('#mo-theme'); assert.equal(await dark(), true);
+    await page.reload(); assert.equal(await dark(), true, 'the choice of colours was forgotten');
     assert.deepEqual(await page.$$eval('img', a => a.map(i => i.naturalWidth)), [1, 1]);
     assert.deepEqual(broken, []);
   } finally { await viewer.close(); }

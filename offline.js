@@ -166,7 +166,7 @@
         '#mo-search input{flex:1;min-width:0;border:0;outline:0;background:none;color:inherit;font:18px system-ui,sans-serif}' +
         '#mo-search div{overflow:auto;padding:8px;color:#6a737b}#mo-search div:empty{padding:0}' +
         '#mo-search a{display:flex;gap:12px;padding:10px 12px;border-radius:8px;color:#1d2125;text-decoration:none}#mo-search a:hover,#mo-search a:focus{background:#f0f2f4;outline:0}' +
-        '#mo-search a svg{flex:none;margin-top:1px;color:#6a737b}#mo-search span{min-width:0;overflow-wrap:anywhere}#mo-search small{display:block;color:#6a737b;font-size:13px}#mo-search b{font-weight:600}#mo-search i{margin-right:8px;font-style:normal;font-weight:600}#mo-search mark{padding:0;background:#ffe08a;color:inherit}';
+        '#mo-search a svg{flex:none;margin-top:1px;color:#6a737b}#mo-search span{min-width:0;overflow-wrap:anywhere}#mo-search small{display:block;color:#6a737b;font-size:13px}#mo-search b{font-weight:600}.mo-dark #mo-search{background:#232120;color:#eee}.mo-dark #mo-search label{border-color:#3a3735}.mo-dark #mo-search a{color:#eee}.mo-dark #mo-search a:hover,.mo-dark #mo-search a:focus{background:#35322f}.mo-dark :is(#mo-search div,#mo-search small,#mo-search a svg){color:#aaa}.mo-dark #mo-search mark{background:#7a5a00}#mo-search i{margin-right:8px;font-style:normal;font-weight:600}#mo-search mark{padding:0;background:#ffe08a;color:inherit}';
       document.head.appendChild(st);
       box = document.createElement('dialog'); box.id = 'mo-search'; box.setAttribute('aria-label', window.moText.search);
       box.innerHTML = '<label>' + LENS + '<input type="search" autocomplete="off"></label><div role="region" aria-live="polite"></div>';
@@ -188,11 +188,19 @@
     input.select();
   }
   if (window === window.top) {
-    var nav = document.getElementById('usernavigation'), lens = document.createElement('button');
+    var nav = document.getElementById('usernavigation'), lens = document.createElement('button'), swap = document.createElement('button'), bar = document.createElement('div');
+    var page = document.createElement('style');
+    page.textContent = '#mo-bar{display:flex;gap:4px;align-self:center;margin-left:auto}#mo-bar button{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}#mo-bar button:hover{background:rgba(127,127,127,.2)}#mo-bar button:focus-visible{outline:2px solid currentColor}' +
+      '#mo-bar.alone{position:fixed;top:12px;right:12px;z-index:9999;border-radius:20px;background:#fff;color:#1d2125;box-shadow:0 2px 8px rgba(0,0,0,.25)}#mo-note{clear:both;margin:48px 0 0;font-size:13px;opacity:.7}@media print{#mo-bar{display:none}}';
+    document.head.appendChild(page);
+    bar.id = 'mo-bar'; if (!nav) bar.className = 'alone';
+    swap.type = 'button'; swap.id = 'mo-theme'; swap.title = window.moText.theme; swap.setAttribute('aria-label', window.moText.theme);
+    swap.innerHTML = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>');
+    swap.addEventListener('click', function (e) { e.stopPropagation(); window.moTheme(); });
     lens.type = 'button'; lens.id = 'mo-lens'; lens.title = window.moText.search; lens.setAttribute('aria-label', window.moText.search); lens.innerHTML = LENS;
-    lens.style.cssText = 'border:0;background:none;color:inherit;padding:0 12px;cursor:pointer;' +
-      (nav ? 'align-self:center' : 'position:fixed;top:12px;right:12px;z-index:9999;height:40px;border-radius:20px;background:#fff;color:#1d2125;box-shadow:0 2px 8px rgba(0,0,0,.25)');
-    (nav || document.body).insertBefore(lens, nav ? nav.firstChild : null);
+    bar.appendChild(lens); bar.appendChild(swap); (nav || document.body).appendChild(bar);
+    var brand = nav && document.querySelector('.navbar .navbar-brand'); // the bar may be dark or light
+    if (brand) bar.style.color = window.getComputedStyle(brand).color;
     lens.addEventListener('click', function (e) { e.stopPropagation(); openSearch(); });
     document.addEventListener('keydown', function (e) {
       var typing = /^(input|textarea|select)$/i.test(e.target.tagName);

@@ -83,7 +83,7 @@ export async function startMoodle() {
         <a href="${site.root}/course/overview.php?id=7">Actividades</a>
         <div id="module-6"><a href="${site.root}/mod/quiz/view.php?id=6">Test</a></div></div></li></ul>`);
       case '/mod/page/view.php?id=1': return page('Apuntes', `<img src="${site.root}/pluginfile.php/1/mod_page/content/1/foto.png">
-        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
+        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><div class="singlebutton"><form><button>Responder</button></form></div><div data-region="message-drawer">Mensajes</div><a class="btn" href="">Destacar</a><p class="no-overflow"><input type="checkbox"> Tarea del profesor</p><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
       case '/mod/resource/view.php?id=2': return go('/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf');
       case '/mod/url/view.php?id=4&forceview=1': return page('Enlace', '<div class="urlworkaround"><a href="https://example.org/lectura">abrir</a></div>');
       case '/course/overview.php?id=7': return page('Actividades', `<div id="course-overview-page">${['forum', 'quiz'].map(m => `
