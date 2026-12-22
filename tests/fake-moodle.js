@@ -57,7 +57,7 @@ export async function startMoodle() {
     if (!site.loggedIn && site.sso) { res.writeHead(303, { location: site.origin.replace('127.0.0.1', 'localhost') + '/campus/login/' }); return res.end(); }
     if (!site.loggedIn) return go('/login/index.php');
     if (path.endsWith('/notas.pdf')) { // like Moodle, tagged with a hash of the content
-      const tag = `"${site.version}"`; res.setHeader('etag', tag);
+      const tag = `"${site.version}"`; res.setHeader('etag', site.compressed ? `W/${tag.slice(0, -1)}-gzip"` : tag);
       if (req.headers['if-none-match'] === tag) { res.writeHead(304); return res.end(); }
       return send('application/pdf', 'v' + site.version);
     }

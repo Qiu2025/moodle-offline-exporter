@@ -228,7 +228,7 @@
     "message": "Claro u oscuro"
   },
   "newFolder": {
-    "message": "Crea una carpeta nueva: Chrome no admite Documentos, Escritorio ni Descargas tal cual."
+    "message": "Si Chrome no aceptó la carpeta, crea otra dentro. Por ejemplo: Documentos / Moodle."
   },
   "reportSaved": {
     "message": "Se ha guardado todo el curso."
@@ -280,5 +280,11 @@
   },
   "copySearchAll": {
     "message": "Buscar en todos los cursos"
+  },
+  "kept": {
+    "message": "$1 ya guardados"
+  },
+  "courseFolder": {
+    "message": "«$1» es la copia de un curso. Elige la carpeta que la contiene."
   }
 }

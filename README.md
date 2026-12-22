@@ -17,7 +17,7 @@ To update, replace the contents of that folder with the new release and click th
 ## Use
 
 1. Log in to Moodle and open the course.
-2. Click the extension's icon, then the large button. Allow access to your Moodle and choose where to save: a new folder, because the browser does not allow Documents, Desktop or Downloads themselves. If no folder prompt follows, click the button again. The folder is remembered for the next time.
+2. Click the extension's icon, then the large button. Allow access to your Moodle and choose where to save. The browser does not accept Documents, Desktop or Downloads themselves, but it does accept a folder inside them; if yours has other things in it, the courses go into a `Moodle` folder there. If no folder prompt follows, click the button again. The folder is remembered, and the pages are read again each time, but files already saved there are not downloaded again.
 3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called Moodle: the pages are read there.
 4. Open `index.html` in the course folder.
 

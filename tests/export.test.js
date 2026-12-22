@@ -269,7 +269,7 @@ test('recovers by itself from errors, silent connections and an overloaded serve
   assert.match(await app.title(), /^⚠ /);
   await app.click('#go'); await state(app, 'done');
   assert.match(await app.title(), /^✓ /);
-  for (const box of await app.$$eval('#progress svg', all => all.map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
+  for (const box of await app.$$eval('#progress svg:not([hidden] *)', all => all.map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
   const files = await save(app, path.join(tmp, 'recovered'));
   const dir = path.join(tmp, 'recovered', 'Curso de prueba');
   assert.ok(files.includes('pages/page-1.html'));
@@ -421,6 +421,46 @@ test('downloads again only what changed, and reports what is new', async () => {
   assert.ok(notes && /href="pages\/page-12\.html">Repaso|href="pages\/page-12\.html">12/.test(report), 'the report does not say what is new');
   assert.equal(fs.readFileSync(path.join(dir, decodeURIComponent(notes[1])), 'utf8'), 'v2');
   assert.ok(!/href="files[^"]*Gu/.test(report), 'a file that did not change is said to be new');
+});
+
+test('does not download again from a server that compresses, nor when the copy itself is chosen', async () => {
+  site.compressed = true;
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done');
+  assert.ok(await app.locator('#kept').isHidden(), 'nothing was there before');
+  const pick = name => app.evaluate(async name => { const top = await navigator.storage.getDirectory(); window.showDirectoryPicker = async () => name ? top.getDirectoryHandle(name, { create: true }) : top; }, name);
+  for (const name of ['', 'Curso de prueba']) {
+    await app.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('export'); q.onsuccess = q.onblocked = r; }));
+    await app.reload(); await pick(name); site.hits.length = 0;
+    await app.click('#go'); await state(app, 'done');
+    assert.match(await app.innerText('#n-kept'), /^2 /, `chose "${name}"`);
+    assert.equal(await app.locator('.report .new').count(), 0);
+  }
+  site.compressed = false;
+  assert.deepEqual(await app.evaluate(async () => { const top = await navigator.storage.getDirectory(), out = []; for await (const n of (await top.getDirectoryHandle('Curso de prueba')).keys()) out.push(n); return out.filter(n => /curso/i.test(n)); }), [], 'a copy inside the copy');
+  await app.close();
+});
+
+test('makes a folder of its own among other things, and refuses the copy of another course', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('export'); q.onsuccess = q.onblocked = r; })); await app.reload();
+  await app.evaluate(async () => {
+    const top = await navigator.storage.getDirectory(), mine = await top.getDirectoryHandle('Cosas', { create: true });
+    await mine.getDirectoryHandle('Fotos', { create: true });
+    const w = await (await (await top.getDirectoryHandle('Otra copia', { create: true })).getFileHandle('export-data.json', { create: true })).createWritable();
+    await w.write('{"course":"https://example.com/course/view.php?id=1"}'); await w.close();
+    window.showDirectoryPicker = async () => top.getDirectoryHandle('Otra copia');
+  });
+  await app.click('#go'); await state(app, 'folder');
+  assert.match(await app.innerText('#hint'), /Otra copia/);
+  await app.evaluate(() => { window.showDirectoryPicker = async () => { throw new DOMException('', 'AbortError'); }; });
+  await app.click('#go'); await app.waitForFunction(() => /Chrome/.test(document.getElementById('hint').textContent));
+  await app.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Cosas'); });
+  await app.click('#go'); await state(app, 'done');
+  assert.equal(await app.innerText('#now'), 'Moodle / Curso de prueba / index.html');
+  assert.ok(await app.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Cosas')).getDirectoryHandle('Moodle')).getDirectoryHandle('Curso de prueba').then(() => true)));
+  await app.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('export'); q.onsuccess = q.onblocked = r; }));
+  await app.close();
 });
 
 test('a file that does not fit where it belongs is saved under a shorter path', async () => {
