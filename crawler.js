@@ -20,6 +20,7 @@ export class DiskError extends Error {}   // nothing more can be saved, so there
 
 const STALL = 60000;               // a connection silent for this long is given up
 const LOAD = 45000;                // a page still loading is captured as it is
+const NOTE = 5000;                 // how often what is already saved is written down
 const FREEZE = 90000;              // and so is a page that does not answer
 function within(ms, promise) {
   let timer;
@@ -104,7 +105,8 @@ export class Exporter {
   }
 
   // ---------- Network ----------
-  loginUrl(u) { return u.startsWith(this.rules.root + '/login/') || u.startsWith(this.rules.root + '/enrol/') || u.startsWith(this.rules.root + '/auth/'); }
+  // The pages where a login or enrolment is asked for, not the pictures kept beside them
+  loginUrl(u) { return u.startsWith(this.rules.root + '/') && /^\/(login|enrol|auth)(\/([^?#]*\/)?([^/?#]+\.php(\/[^?#]*)?)?)?([?#]|$)/.test(u.slice(this.rules.root.length)); }
 
   // => null if all is well, or why not: 'login' | 'offline' | 'closed'
   async trouble() {
@@ -271,7 +273,10 @@ export class Exporter {
       rec = this.become(rec, fin.key, 'page');
       if (!rec) return;
     }
-    if (!new RegExp(`(^|\\s)course-${this.rules.course}(\\s|$)`).test(snap.bodyClass)) throw new SkipError(t('otherCourse'));
+    if (!new RegExp(`(^|\\s)course-${this.rules.course}(\\s|$)`).test(snap.bodyClass)) {
+      if (/(^|\s)course-1(\s|$)/.test(snap.bodyClass)) { rec.path = rec.html = null; return; } // a page of the site itself, such as contact or legal notes
+      throw new SkipError(t('otherCourse'));
+    }
     rec.html = snap.html; rec.url = snap.url; rec.title = snap.title;
     rec.path = rec.key === this.rules.courseUrl ? 'index.html' : this.unique('pages/' + this.pageName(rec.key));
     const doc = new DOMParser().parseFromString(snap.html, 'text/html');
@@ -343,7 +348,9 @@ export class Exporter {
     for (const el of doc.querySelectorAll('[onclick]')) { const w = this.popup(el); if (w) this.add(abs(w, base), ctxOf(el)); }
     for (const el of doc.querySelectorAll('a[href],area[href]')) {
       if (el.closest('.commands,.usermenu')) continue;
-      const u = abs(el.getAttribute('href'), base); if (u) this.add(u, ctxOf(el));
+      const u = abs(el.getAttribute('href'), base);
+      if (!u || (el.closest('footer,#page-footer,.navbar') && this.rules.classify(u).mod)) continue; // the same on every page of the site
+      this.add(u, ctxOf(el));
     }
     for (const el of doc.querySelectorAll('video[src],audio[src],source[src],track[src],iframe[src],embed[src],object[data]')) {
       const u = abs(el.getAttribute('src') || el.getAttribute('data'), base);
@@ -416,6 +423,7 @@ export class Exporter {
       this.files[rec.key] = { path, size: n };
     }
     rec.path = path; this.count.files++; this.readText(rec);
+    if (Date.now() - this.noted > NOTE) { this.noted = Date.now(); this.saveState().catch(() => {}); } // in case the browser is closed
     this.ui.log(path.slice(6)); this.ui.item('file', path.slice(6));
   }
 
@@ -582,7 +590,7 @@ export class Exporter {
       try { saved = JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { /* no earlier export */ }
       for await (const _ of dir.keys()) { empty = false; break; }
       if (!empty && saved?.course !== this.rules.courseUrl) continue;
-      this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete;
+      this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete; this.noted = Date.now();
       return this.saveState();                                            // so that it is recognised even if this export is cut short
     }
   }
