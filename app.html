@@ -13,7 +13,6 @@
   <symbol id="i-retry" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></symbol>
   <symbol id="i-page" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.500h18"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500zM13.5 3v5.500H19"/></symbol>
-  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500v5.500M12 16.400v.1"/></symbol>
   <symbol id="i-skip" viewBox="0 0 24 24"><path d="m5 6 7 6-7 6zM13 6l6 6-6 6"/></symbol>
@@ -22,6 +21,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.500c0 4.5 3 7.8 7 9.5 4-1.7 7-5 7-9.500V6z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6.200 13a8.500 8.500 0 0 1 11.600 0M9.300 16.300a4 4 0 0 1 5.400 0M12 19.500v.1"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></symbol>
   <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 4 9 4.500-9 4.500-9-4.500zM3.500 13 12 17.200 20.500 13M3.500 17 12 21.200 20.500 17"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
 </svg>
@@ -34,10 +34,11 @@
   </button>
   <form id="options">
     <button type="button" id="more"><svg aria-hidden="true"><use href="#i-stack"/></svg><span data-text="moreCourses"></span></button>
-    <label data-title="imagesHint"><input type="checkbox" id="ext"><svg aria-hidden="true"><use href="#i-image"/></svg><span data-text="images"></span></label>
+    <label data-title="imagesHint"><input type="checkbox" id="ext"><svg aria-hidden="true"><use href="#i-link"/></svg><span data-text="images"></span></label>
     <label data-title="lessonsHint"><input type="checkbox" id="inter"><svg aria-hidden="true"><use href="#i-clock"/></svg><span data-text="lessons"></span></label>
     <label data-title="maxHint"><svg aria-hidden="true"><use href="#i-file"/></svg>≤ <input type="number" id="max" min="1" placeholder="∞" data-label="maxLabel"> MB</label>
   </form>
+  <p id="hint"><svg aria-hidden="true"><use href="#i-folder"/></svg><span data-text="newFolder"></span></p>
   <section id="progress">
     <ul id="counts">
       <li class="page" data-title="pages"><svg aria-hidden="true"><use href="#i-page"/></svg><b id="n-pages">0</b></li>
@@ -48,7 +49,10 @@
     <p id="now"></p>
     <ul id="results"></ul>
   </section>
-  <button id="info" data-title="about"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+  <div id="corner">
+    <button id="theme" data-title="theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
+    <button id="info" data-title="about"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+  </div>
   <p id="status" class="sr" role="status"></p>
 </main>
 <dialog id="about" aria-labelledby="about-title">

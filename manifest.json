@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "__MSG_appName__",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "default_locale": "en",
   "description": "__MSG_appDesc__",
-  "minimum_chrome_version": "116",
+  "minimum_chrome_version": "123",
   "permissions": [
     "activeTab",
     "scripting",

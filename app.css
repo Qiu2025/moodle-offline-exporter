@@ -1,5 +1,6 @@
-:root { color-scheme: light dark; --bg: #fbfaf8; --fg: #23211f; --dim: #77716a; --line: #e2ded8; --hot: #e8710a; --page: #b9b2a8; --ok: #2f8f5b; --bad: #cc3d2e; }
-@media (prefers-color-scheme: dark) { :root { --bg: #191817; --fg: #f1eeea; --dim: #a19a91; --line: #35322f; --hot: #ff9838; --page: #6d675f; --ok: #5cc48c; --bad: #ff7a69; } }
+:root { color-scheme: light dark; --bg: light-dark(#fbfaf8, #191817); --fg: light-dark(#23211f, #f1eeea); --dim: light-dark(#77716a, #a19a91); --line: light-dark(#e2ded8, #35322f); --hot: light-dark(#e8710a, #ff9838); --page: light-dark(#b9b2a8, #6d675f); --ok: light-dark(#2f8f5b, #5cc48c); --bad: light-dark(#cc3d2e, #ff7a69); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -43,6 +44,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #max::-webkit-inner-spin-button { display: none; }
 #max::placeholder { color: var(--dim); }
 
+#hint { display: flex; align-items: center; gap: 10px; max-width: 440px; margin: 28px 0 0; color: var(--dim); font-size: 13px; }
+#hint svg { width: 20px; height: 20px; flex: none; color: var(--hot); }
+
 #progress { width: 100%; margin-top: 40px; display: flex; flex-direction: column; align-items: center; }
 #counts { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; color: var(--dim); }
 #counts li { display: flex; align-items: center; gap: 6px; }
@@ -60,13 +64,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #results li > span { flex: 1; overflow-wrap: anywhere; }
 #results li:has(> span) { border-top: 1px solid var(--line); padding: 6px 0; }
 #results .bad { color: var(--bad); }
-.report { display: flex; gap: 20px; padding: 8px 14px; border: 0; border-radius: 20px; background: none; color: var(--dim); font: inherit; cursor: pointer; }
+.report { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; padding: 8px 14px; border: 0; border-radius: 20px; background: none; color: var(--dim); font: inherit; cursor: pointer; }
 .report:hover { background: var(--line); color: var(--fg); }
 .report span { display: flex; align-items: center; gap: 5px; }
 .report .bad { color: var(--bad); }
-#info { position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; background: none; color: var(--dim); cursor: pointer; }
-#info svg { display: block; width: 20px; height: 20px; }
-#info:hover { background: var(--line); color: var(--fg); }
+#corner { position: fixed; right: 20px; bottom: 20px; display: flex; gap: 4px; }
+#corner button { width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; background: none; color: var(--dim); cursor: pointer; }
+#corner svg { display: block; width: 20px; height: 20px; }
+#corner button:hover { background: var(--line); color: var(--fg); }
 
 dialog { max-width: 420px; padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--fg); }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
@@ -77,6 +82,6 @@ dialog li svg { width: 24px; height: 24px; flex: none; color: var(--hot); }
 dialog form { display: flex; justify-content: flex-end; gap: 10px; margin-top: 28px; }
 dialog button { height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 20px; background: none; color: var(--fg); font: inherit; cursor: pointer; }
 dialog button.main { border-color: var(--fg); background: var(--fg); color: var(--bg); }
-dialog button:focus-visible, #info:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+dialog button:focus-visible, #corner button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
