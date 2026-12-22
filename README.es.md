@@ -31,7 +31,7 @@ Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Mor
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
 
 - **Your session has expired** (la sesión ha caducado): pulsa **Log in**. Cuando hayas entrado, la página de exportación vuelve y continúa.
-- **No connection** (sin conexión), o **Moodle does not answer** (Moodle no responde): continúa por sí sola.
+- **No connection** (sin conexión), o **Moodle is not responding** (Moodle no responde): continúa por sí sola.
 - **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y al final se indica qué falta; **Continue** sigue desde ahí. Una copia completa anterior se queda como estaba.
 - **El antivirus o el navegador bloquea un archivo**: la exportación sigue sin él y lo nombra al final. Si es un archivo de la propia copia, dice qué no podrá hacer sin él, como buscar.
 
@@ -45,7 +45,7 @@ Pulsa **Options** bajo el botón. Tal como vienen sirven para la mayoría de los
 | --- | --- | --- |
 | Files from other sites | Activada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que el navegador te pide y que se retira al terminar la exportación. Si lo rechazas, la opción se desactiva y el curso se guarda sin esos archivos. |
 | Lessons and SCORM | Desactivada, se omiten | Los abre también, tras una segunda confirmación. Más abajo se explican las consecuencias. |
-| Largest file | Sin límite | Omite los archivos que superen los MB que indiques. |
+| Maximum file size | Sin límite | Omite los archivos que superen los MB que indiques. |
 
 ## Qué obtienes
 
