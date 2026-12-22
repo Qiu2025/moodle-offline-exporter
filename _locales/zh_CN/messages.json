@@ -6,10 +6,7 @@
     "message": "把整门 Moodle 课程保存成可以离线浏览的网页，文件按章节分类。"
   },
   "actionTitle": {
-    "message": "导出这门 Moodle 课程"
-  },
-  "save": {
-    "message": "选择文件夹并导出"
+    "message": "保存这门 Moodle 课程"
   },
   "stop": {
     "message": "停止"
@@ -24,19 +21,19 @@
     "message": "重试"
   },
   "images": {
-    "message": "包含外部文件"
+    "message": "其他网站的文件"
   },
   "imagesHint": {
-    "message": "来自 Google Drive、Dropbox 等网站的公开文件。需要访问所有网站的权限，仅在导出期间使用。"
+    "message": "Google Drive、Dropbox 等网站的公开文件。浏览器会请求访问所有网站的权限，仅在保存期间使用。"
   },
   "lessons": {
-    "message": "包含互动课程活动"
+    "message": "Lesson 和 SCORM"
   },
   "lessonsHint": {
-    "message": "Lesson 和 SCORM。打开它们可能会开始计时，或用掉一次作答机会。"
+    "message": "打开它们可能会用掉一次作答机会，或开始计时。"
   },
   "maxLabel": {
-    "message": "跳过大于此大小的文件"
+    "message": "文件不超过"
   },
   "pages": {
     "message": "页面"
@@ -105,13 +102,13 @@
     "message": "没有打开：不认识的活动类型"
   },
   "about": {
-    "message": "导出会留下什么"
+    "message": "保存课程会留下什么"
   },
   "aboutLog": {
-    "message": "老师能在 Moodle 日志里看到你几分钟内打开了几乎所有页面，无法撤销。"
+    "message": "老师会在日志里看到你几分钟内打开了几乎所有内容，无法撤销。"
   },
   "aboutTicks": {
-    "message": "「看过就算完成」的活动会打勾，论坛帖子可能变成已读。"
+    "message": "有些活动和消息会变成“已看过”。"
   },
   "aboutNever": {
     "message": "不会交作业、开始测验、投票或发帖。"
@@ -123,7 +120,7 @@
     "message": "知道了"
   },
   "riskTitle": {
-    "message": "要包含互动课程活动吗？"
+    "message": "要包含 Lesson 和 SCORM 吗？"
   },
   "riskTimer": {
     "message": "课程活动 Lesson 会立刻开始，有计时的也会开始计时。"
@@ -135,10 +132,10 @@
     "message": "老师看得到，你自己无法撤销。"
   },
   "riskInclude": {
-    "message": "仍然包括"
+    "message": "包含"
   },
   "riskSkip": {
-    "message": "继续跳过"
+    "message": "不包含"
   },
   "chooseFolder": {
     "message": "选择文件夹"
@@ -150,16 +147,16 @@
     "message": "服务器没有响应"
   },
   "diskFull": {
-    "message": "磁盘已满。清出空间后重新导出到同一位置即可，已保存的内容会保留。"
+    "message": "磁盘已满。清出空间后重新保存到同一位置即可，已保存的内容会保留。"
   },
   "folderLost": {
-    "message": "无法再访问该文件夹。重新导出到同一位置即可，已保存的内容会保留。"
+    "message": "无法再访问该文件夹。重新保存到同一位置即可，已保存的内容会保留。"
   },
   "finishing": {
     "message": "正在整理已保存的内容…"
   },
   "notReached": {
-    "message": "导出中途停止，还没轮到"
+    "message": "中途停止，还没轮到"
   },
   "copySearch": {
     "message": "搜索这门课"
@@ -168,7 +165,7 @@
     "message": "没有找到"
   },
   "moreCourses": {
-    "message": "选择更多课程"
+    "message": "更多课程"
   },
   "courseClosed": {
     "message": "你已无法进入这门课"
@@ -189,13 +186,10 @@
     "message": "浅色或深色"
   },
   "newFolder": {
-    "message": "如果浏览器不接受那个文件夹，在里面新建一个就行，比如：文档 / Moodle。"
+    "message": "如果浏览器不接受那个文件夹，就在里面新建一个再选它。"
   },
   "chooseCourses": {
     "message": "要保存哪些课程？"
-  },
-  "picked": {
-    "message": "已选 $1 / $2"
   },
   "selectAll": {
     "message": "全选"
@@ -217,9 +211,6 @@
   },
   "fresh": {
     "message": "新内容"
-  },
-  "export": {
-    "message": "开始导出"
   },
   "change": {
     "message": "更改"
@@ -252,7 +243,7 @@
     "message": "未完成"
   },
   "exportAgain": {
-    "message": "再次导出"
+    "message": "再次保存"
   },
   "lastSaved": {
     "message": "上次保存"
@@ -355,5 +346,35 @@
   },
   "saving": {
     "message": "正在保存…"
+  },
+  "saveCourse": {
+    "message": "保存课程"
+  },
+  "saveCourses": {
+    "message": "保存 $1 门课程"
+  },
+  "folderExample": {
+    "message": "例如：文档 / Moodle"
+  },
+  "folderGone": {
+    "message": "找不到“$1”了，请重新选择文件夹。"
+  },
+  "oneMore": {
+    "message": "浏览器还需要你确认一次，请再点一下。"
+  },
+  "oneCourse": {
+    "message": "1 门课程"
+  },
+  "yourCourses": {
+    "message": "你的课程"
+  },
+  "options": {
+    "message": "选项"
+  },
+  "upTo": {
+    "message": "不超过 $1 MB"
+  },
+  "beforeSaving": {
+    "message": "保存之前"
   }
 }

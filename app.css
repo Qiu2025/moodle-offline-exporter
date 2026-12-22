@@ -5,7 +5,7 @@
 [hidden] { display: none !important; }
 body:not([data-state]) { visibility: hidden; } /* until it is known what to show */
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
-main { min-height: 100vh; max-width: 640px; margin: auto; padding: 16vh 24px 48px; display: flex; flex-direction: column; align-items: center; }
+main { min-height: 100vh; max-width: 640px; margin: auto; display: flex; flex-direction: column; align-items: center; }
 h1 { margin: 0 0 48px; font-size: 26px; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -24,29 +24,52 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 [data-state=fail] #go { color: var(--bad); }
 @keyframes pulse { 50% { opacity: .45; } }
 
-/* Before the export everything fits in the window: only the list of courses scrolls */
-[data-state=none] main, [data-state=idle] main, [data-state=folder] main { height: 100vh; min-height: 520px; padding: 32px 24px; justify-content: center; }
-[data-state=none] h1, [data-state=idle] h1, [data-state=folder] h1 { margin-bottom: 28px; }
+/* What is saved on the left, where on the right. They have their name under them and stay in place until the end */
+#scene { flex: none; display: grid; grid-template-columns: 1fr 96px 1fr; width: 100%; text-align: center; }
+#from, #to { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.tile { width: 200px; max-width: 100%; color: var(--dim); }
+.cards { color: var(--hot); }
+.cards rect { fill: color-mix(in srgb, currentColor 12%, transparent); }
+body:not([data-many]) #stack { display: none; }
+#scene h1, #place-name { max-width: 100%; margin: 10px 0 0; font-size: 18px; font-weight: 600; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#scene small { margin-top: 12px; color: var(--dim); font-size: 14px; }
+#scene .text { margin-top: 2px; }
+#box { fill: color-mix(in srgb, currentColor 7%, transparent); }
+#plus { stroke-width: 4; }
+.tile text { fill: currentColor; stroke: none; font-size: 17px; font-weight: 500; }
+#last path { color: var(--ok); stroke-width: 2.6; }
+[data-state=folder] #to .tile { color: var(--hot); }
+[data-state=folder] #box { stroke-dasharray: 5 6; }
+body:not([data-state=folder]) #plus { display: none; }
+#flow { display: flex; align-items: center; height: 172px; }
+#flow::before { content: ""; flex: 1; height: 5px; background: radial-gradient(circle, var(--edge) 0 2px, transparent 2.5px) 0 50% / 12px 5px repeat-x; opacity: .7; }
+#flow::after { content: ""; width: 9px; height: 9px; margin: 0 4px 0 -8px; border: solid var(--edge); border-width: 2px 2px 0 0; border-radius: 1px; transform: rotate(45deg); }
+
+/* Before saving */
+main { padding: 14vh 24px 32px; }
+[data-many]:is([data-state=idle], [data-state=folder]) main:not(:has(#options[open])) { height: 100vh; min-height: 620px; } /* only the list scrolls */
 .text { padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--link); font: inherit; cursor: pointer; }
 .text:hover { text-decoration: underline; }
-#more { margin: -20px 0 24px; }
-#courses, #options { width: 100%; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-#courses { display: flex; flex-direction: column; min-height: 150px; margin-bottom: 16px; }
+#courses, #options form { width: 100%; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+#courses { display: flex; flex-direction: column; min-height: 150px; max-height: 60vh; margin-top: 24px; }
 #courses header { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--line); color: var(--dim); }
-#list { overflow: auto; scrollbar-width: thin; }
+#list { overflow: auto; scrollbar-width: thin; background: linear-gradient(var(--bg), var(--bg)) bottom / 100% 32px no-repeat local, linear-gradient(transparent, light-dark(#0002, #0009)) bottom / 100% 14px no-repeat; } /* a shade while there is more below */
 #list label { display: flex; align-items: center; gap: 14px; padding: 10px 18px; cursor: pointer; overflow-wrap: anywhere; }
 #list label + label { border-top: 1px solid var(--line); }
 #list label:hover, #options label:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
 #list input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--hot); }
 
-#options { flex: none; }
-#options label { display: flex; align-items: center; gap: 8px; padding: 10px 18px; color: var(--dim); cursor: pointer; }
-#place { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--line); }
-#place svg { width: 20px; height: 20px; flex: none; color: var(--dim); }
-#place b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#options { flex: none; width: 100%; margin-top: 14px; }
+#options > summary { justify-content: center; flex-wrap: wrap; gap: 2px 6px; width: fit-content; margin: auto; padding: 8px 12px; border-radius: 8px; color: var(--link); }
+#options > summary > * { flex: none; }
+#options > summary svg { height: 18px; margin: 0; }
+#chosen { max-width: 100%; color: var(--dim); font-weight: 400; }
+#options form { margin-top: 8px; }
+#options label { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 10px 18px; color: var(--dim); cursor: pointer; }
+#options label svg { width: 22px; height: 22px; flex: none; margin-right: 6px; }
 #options label + label { border-top: 1px solid var(--line); }
-#options label > span { flex: 1; margin-right: 16px; }
-#options b { display: block; color: var(--fg); font-weight: 500; }
+#options label > span { flex: 1; margin-right: 8px; }
+#options label b { display: block; color: var(--fg); font-weight: 500; }
 #options small { display: block; font-size: 13px; line-height: 1.4; }
 #options [type=checkbox] { position: relative; flex: none; width: 40px; height: 24px; margin: 0; appearance: none; border-radius: 12px; background: var(--edge); cursor: pointer; transition: background .15s; }
 #options [type=checkbox]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
@@ -60,8 +83,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 /* Before a Moodle is known: its address, or what is needed in it */
 #mark { display: none; flex: none; margin-bottom: 24px; }
 [data-state=none] #mark { display: block; }
-[data-state=none] main { justify-content: flex-start; padding-top: max(32px, 22vh); } /* what changes is below, so nothing moves */
-[data-step=several] main { height: auto; min-height: 100vh; }
+[data-state=none] main { padding-top: calc(14vh + 82px); } /* the headline is where the name of the course will be */
+#ask { margin-bottom: 28px; }
 #mark > * { display: block; width: 64px; height: 64px; }
 #mark svg { padding: 16px; border-radius: 50%; background: color-mix(in srgb, var(--hot) 12%, transparent); color: var(--hot); }
 [data-step=signin] #mark img, body:not([data-step=signin]) #mark svg { display: none; }
@@ -183,5 +206,7 @@ dialog button { height: 40px; padding: 0 18px; border: 1px solid var(--line); bo
 dialog button.main { border-color: var(--fg); background: var(--fg); color: var(--bg); }
 dialog button:focus-visible, #corner button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 760px) { #corner { position: static; align-self: flex-end; margin-top: auto; } }
+@media (max-height: 700px) { main { padding-top: 6vh; } [data-state=none] main { padding-top: calc(6vh + 82px); } }
+@media (max-width: 480px) { #scene { grid-template-columns: 1fr 44px 1fr; } #flow { height: 128px; } #scene h1, #place-name { font-size: 16px; } }
+@media (max-width: 760px) { main { padding-top: 6vh; } #corner { position: static; align-self: flex-end; margin-top: auto; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
