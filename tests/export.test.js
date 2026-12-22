@@ -1,7 +1,7 @@
 // Runs the real extension in a real Chromium against the fake Moodle, then opens the copy offline.
 // Two things differ from normal use, because no test can click them: the site permission is granted
 // up front, and the folder picker returns the browser's private file system.
-import test, { after, before, beforeEach } from 'node:test';
+import test, { after, afterEach, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -36,6 +36,15 @@ before(async () => {
   browser.on('page', p => p.on('crash', () => console.log(`a page crashed: ${p.url()}`)));
   worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
   id = new URL(worker.url()).host;
+});
+// A test that failed says which tabs were open, and leaves neither them nor a Moodle without a login to the next one
+afterEach(async t => {
+  if (t.passed || !browser) return;
+  const left = browser.pages().slice(1); // the first is the empty one the browser starts with
+  const tabs = await Promise.race([worker.evaluate(async () => (await chrome.tabs.query({})).map(t => `${t.active ? '>' : ' '} ${t.id} ${t.url || '(address not readable)'}`)), new Promise(r => setTimeout(r, 5000, ['the browser does not answer']))]).catch(e => [e.message]);
+  console.log(['open tabs, > in front:', ...tabs, 'pages:', ...left.map(p => p.url())].join('\n'));
+  Object.assign(site, { loggedIn: true, sso: false, guests: false });
+  await Promise.race([Promise.allSettled(left.map(p => p.close())), new Promise(r => setTimeout(r, 5000))]);
 });
 after(async () => { await browser?.close(); site?.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
@@ -125,7 +134,11 @@ async function type(app, address) {
   await app.fill('#address', address); await app.click('#go');
 }
 const step = (app, s) => app.waitForSelector(`body[data-step=${s}]`, { timeout: 15000 });
-const inFront = app => app.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].url);
+// The tab the user sees: 'exporter' for the page itself, whose address older versions of Chromium do not tell, or its address
+const inFront = app => app.evaluate(async () => {
+  const [seen] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return seen.id === (await chrome.tabs.getCurrent()).id ? 'exporter' : seen.url;
+});
 
 test('goes to the login from a front page that is open to everyone, or lets visitors in as guests', async () => {
   for (const guests of [false, true]) {
@@ -139,7 +152,7 @@ test('goes to the login from a front page that is open to everyone, or lets visi
     assert.equal(await app.innerText('#site-name'), new URL(site.root).host);
     site.loggedIn = true; await tab.goto(site.root + '/');
     await state(app, 'idle');
-    assert.equal(await inFront(app), app.url(), 'did not come back');
+    assert.equal(await inFront(app), 'exporter', 'did not come back');
     await tab.close(); await app.close();
   }
   site.guests = false;
@@ -151,7 +164,7 @@ test('asks which Moodle when the address only links to several, and goes on with
   const opened = browser.waitForEvent('page'); await type(app, site.origin);
   await step(app, 'several'); const tab = await opened;
   assert.deepEqual(await app.locator('#sites b').allInnerTexts(), ['Grados', 'Másteres']);
-  assert.equal(await inFront(app), app.url(), 'left the page with the question');
+  assert.equal(await inFront(app), 'exporter', 'left the page with the question');
   assert.ok(!site.told, 'asked every address in the name of the user');
   await app.keyboard.press('Enter'); await step(app, 'signin'); // the first one has the focus
   assert.equal(tab.url(), site.root + '/login/index.php');
