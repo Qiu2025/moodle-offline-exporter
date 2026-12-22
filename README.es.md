@@ -4,7 +4,7 @@
 
 Extensión para Chrome y Edge que guarda un curso completo de Moodle como copia sin conexión. Se ve como el original, y los archivos quedan ordenados por sección y se abren directamente.
 
-<p align="center"><img src="docs/screenshot.png" width="640" alt="La página de exportación a mitad de un curso: un anillo de progreso, el número de páginas y archivos, y una casilla por cada elemento guardado"></p>
+<p align="center"><img src="docs/screenshot.png" width="640" alt="La página de exportación a mitad de un curso: el curso a la izquierda, la carpeta a la derecha, una barra de progreso entre ambos y 57 % en grande"></p>
 
 ## Instalación
 
@@ -19,8 +19,8 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 1. Inicia sesión en Moodle y abre el curso.
 2. Pulsa el icono de la extensión. La página muestra el curso y la carpeta a la que va: la primera vez, pulsa **Elegir carpeta**. El navegador no admite Documentos, Escritorio ni Descargas tal cual, pero sí una carpeta que esté dentro; si la tuya contiene otras cosas, los cursos van a una carpeta `Moodle` dentro de ella. La carpeta se recuerda.
 3. Pulsa **Guardar curso** y permite el acceso a tu Moodle y a la carpeta. Las páginas se vuelven a leer cada vez, pero los archivos ya guardados allí no se descargan de nuevo.
-4. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado «Guardando…»: ahí se leen las páginas.
-5. Abre `index.html` en la carpeta del curso.
+4. Espera a que diga que el curso está guardado. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado «Guardando…»: ahí se leen las páginas.
+5. Abre `index.html` en la carpeta del curso. La página muestra dónde está, qué hay de nuevo desde la última vez y qué falta, con su motivo.
 
 Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensión busca ahí tus cursos y solo te muestra Moodle si tienes que iniciar sesión; después vuelve sola. Si la dirección es una página con enlaces a varios Moodle, te pregunta cuál es el tuyo.
 
@@ -30,10 +30,10 @@ Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Má
 
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
 
-- **Candado**: la sesión ha caducado. Púlsalo, inicia sesión y vuelve a la página de exportación para continuar.
-- **Señal**: no hay conexión o el servidor está saturado. Continúa por sí sola.
-- **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y al final se indica qué falta. Una copia completa anterior se queda como estaba.
-- **El antivirus o el navegador bloquea un archivo**: la exportación sigue sin él y lo nombra al final.
+- **Tu sesión ha caducado**: pulsa **Iniciar sesión**. Cuando hayas entrado, la página de exportación vuelve y continúa.
+- **Sin conexión**, o **Moodle no responde**: continúa por sí sola.
+- **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y al final se indica qué falta; **Continuar** sigue desde ahí. Una copia completa anterior se queda como estaba.
+- **El antivirus o el navegador bloquea un archivo**: la exportación sigue sin él y lo nombra al final. Si es un archivo de la propia copia, dice qué no podrá hacer sin él, como buscar.
 
 Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten o hayan cambiado, y al final se indican las novedades desde la última vez.
 

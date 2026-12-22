@@ -90,7 +90,7 @@ export class Exporter {
     this.cms = new Map();        // cmid -> { name, section }
     this.sections = new Map();   // section id -> folder name
     this.sectionOrder = 0;
-    this.guards = []; this.report = { external: new Map(), failed: [], skipped: [], fresh: [] };
+    this.guards = []; this.report = { external: new Map(), failed: [], skipped: [], fresh: [], lost: [] }; // lost: [file, why, what the copy cannot do without it]
     this.net = limiter(6); this.save = limiter(4);
     this.read = limiter(2); this.reading = new Map(); // file being read for the search -> Promise
     this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {}; this.pending = {};
@@ -138,7 +138,7 @@ export class Exporter {
   // A file of the copy itself, without which it still works, less what `lost` says. => whether it was saved
   async own(path, data, lost) {
     try { await this.write(path, data); return true; }
-    catch (e) { if (e instanceof StopError || e instanceof DiskError) throw e; this.report.failed.push([path, '', `${e.message} · ${lost}`]); return false; }
+    catch (e) { if (e instanceof StopError || e instanceof DiskError) throw e; this.report.lost.push([path, e.message, lost]); return false; }
   }
   // Tells a file that cannot be saved from a disk that is full or gone
   async disk(work) {
@@ -856,7 +856,7 @@ ${rows.join('\n')}
       try { for await (const name of (await this.getDir('assets')).keys()) if (INDEXES.test(name) && 'assets/' + name !== this.written) texts.push('assets/' + name); } catch { /* nothing was saved there */ }
       for (const path of texts) await this.remove(path);
       this.finished = !this.partial;
-      await this.saveState().catch(e => { this.report.failed.push([STATE, '', `${e.message} · ${t('lostState')}`]); });
+      await this.saveState().catch(e => { this.report.lost.push([STATE, e.message, t('lostState')]); });
       this.noted = Infinity; // nothing more to note down
       return { partial: this.partial, folder: this.folder, since: this.since, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {

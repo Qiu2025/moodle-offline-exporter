@@ -63,8 +63,15 @@ const ready = app => app.waitForSelector('body:is([data-state=idle], [data-state
 const folder = async app => { if (await app.getAttribute('body', 'data-state') === 'folder') { await app.click('#go'); await state(app, 'idle'); } };
 const begin = async app => { await folder(app); await app.click('#go'); };
 
-// What the end of the export says: the text of the card, and the addresses it links to
-const outcome = async app => (await app.locator('#results').evaluate(e => [e.textContent, ...[...e.querySelectorAll('a')].map(a => a.href)])).join('\n');
+// What the end of the export says: the headline, what is under the course and the folder, the list, and the addresses it links to
+const outcome = async app => (await app.evaluate(() => [...['head', 'from-note', 'to-note', 'now', 'results'].map(id => document.getElementById(id).textContent), ...[...document.querySelectorAll('#results a')].map(a => a.href)])).join('\n').replaceAll('\u00a0', ' ');
+const opens = app => app.innerText('#to-note');
+// Waits until so many pages, and new files, are said to be saved
+const saved = (app, pages, files = 0) => app.waitForFunction(([pages, files]) => {
+  const count = (id, what) => +(document.getElementById(id).textContent.match(what)?.[1] || 0);
+  return count('from-note', /(\d+)\spages?/) >= pages && count('to-note', /(\d+)\s(?:files?|new)/) >= files;
+}, [pages, files]);
+const latest = app => app.evaluate(() => JSON.parse(localStorage.history)[0]); // of the last export: files, those that were there already, MB
 const clear = app => app.evaluate(async () => { const top = await navigator.storage.getDirectory(); for await (const n of top.keys()) await top.removeEntry(n, { recursive: true }); });
 
 // Refuses to save some files, as Chromium does. The antivirus deletes a file that was already in its place; Safe
@@ -283,7 +290,7 @@ test('the folder is remembered, and asked for again once it is gone', async () =
   await app.reload(); await state(app, 'idle');
   assert.equal(await app.innerText('#place-name'), 'Mis cursos');
   await app.click('#go'); await state(app, 'done');
-  assert.equal(await app.innerText('#results b >> nth=0'), 'Mis cursos / Curso de prueba');
+  assert.equal(await opens(app), 'Open Curso de prueba / index.html');
   assert.equal(await asked(), 1, 'asked for a folder it knows');
   await clear(app); await app.reload(); await state(app, 'idle');
   await app.click('#go'); await state(app, 'folder');
@@ -316,13 +323,17 @@ test('lessons and SCORM are opened only after a second confirmation', async () =
 
 test('exports the course, and the copy works offline', async () => {
   const app = await openApp();
-  await clear(app);
-  await begin(app); await state(app, 'done');
+  await clear(app); await folder(app);
+  const top = () => app.locator('#title').evaluate(e => e.getBoundingClientRect().top), before = await top();
+  await app.click('#go'); await state(app, 'run'); assert.equal(await top(), before, 'the picture moves when it starts');
+  await state(app, 'done'); assert.equal(await top(), before, 'the picture moves at the end');
   const out = path.join(tmp, 'copy'), report = await outcome(app);
   assert.match(report, /falta\.pdfIt is no longer there/);
-  assert.match(await app.locator('#results .row').first().innerText(), /Curso de prueba\n+Open index\.html/);
-  assert.ok(!await app.locator('#results li').first().isVisible(), 'the details are not folded');
-  await app.locator('#results summary').first().click(); assert.ok(await app.locator('#results li').first().isVisible());
+  assert.equal(await opens(app), 'Open Curso de prueba / index.html'); assert.match(report, /^4 items are missing\n\d+ pages · 2 files/);
+  assert.ok(await app.locator('#go').isHidden(), 'a button with nothing to do'); assert.equal(await app.evaluate(() => document.activeElement.id), 'head');
+  const [missing, online] = await app.locator('#results > details').all();
+  assert.ok(await missing.locator('li').first().isVisible(), 'does not show what is missing'); assert.ok(!await online.locator('li').first().isVisible(), 'the rest is not folded');
+  await online.locator('summary').click(); assert.ok(await online.locator('li').first().isVisible());
   const files = await save(app, out);
   await app.close();
   const dir = path.join(out, 'Curso de prueba');
@@ -433,16 +444,18 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
     window.told = []; document.hasFocus = () => false;
     window.Notification = class { static permission = 'granted'; constructor(title, o) { told.push(`${title}: ${o.body}`); } };
   });
+  await app.evaluate(() => { window.said = []; new MutationObserver(() => said.push(document.getElementById('to-note').textContent)).observe(document.getElementById('to-note'), { childList: true }); });
   await begin(app); await state(app, 'login');
-  assert.match(await app.innerText('#hint'), /Log in/, 'does not say what it waits for');
+  assert.equal(await app.innerText('#head'), 'Your session has expired'); assert.equal(await app.innerText('#go'), 'Log in');
   const [tab] = await Promise.all([browser.waitForEvent('page'), app.click('#go')]); await tab.waitForLoadState();
   site.loggedIn = true; await tab.goto(site.root + '/course/view.php?id=7');
   await app.waitForFunction(async () => (await chrome.tabs.getCurrent()).active, null, { timeout: 8000 });
   await state(app, 'done'); await tab.close();
   const told = await app.evaluate(() => told);
-  assert.equal(told.length, 2); assert.match(told[0], /Log in/); assert.match(told[1], /Done: \d+ pages · 2 files$/);
-  assert.equal(await app.innerText('#n-files'), '0', 'counts as new what was already there'); assert.match(await app.innerText('#n-kept'), /^2 /);
-  assert.equal(await app.innerText('#n-bytes'), '0');
+  assert.equal(told.length, 2); assert.match(told[0], /session has expired/); assert.match(told[1], /: 4 items are missing$/);
+  const said = (await app.evaluate(() => said)).filter(x => x && !x.startsWith('Open'));
+  assert.equal(said.at(-1).replaceAll('\u00a0', ' '), '2 already saved'); assert.ok(!said.some(x => /new|files/.test(x)), `counts as new what was already there: ${said}`);
+  const { files, reused, mb } = await latest(app); assert.deepEqual([files, reused, mb], [2, 2, 0]);
   await app.close();
 });
 
@@ -465,7 +478,7 @@ test('leaves a folder alone that is not its own', async () => {
     await w.write('mine'); await w.close();
   });
   await begin(app); await state(app, 'done');
-  assert.match(await app.innerText('#results b >> nth=0'), /Curso de prueba \(2\)$/);
+  assert.equal(await opens(app), 'Open Curso de prueba (2) / index.html');
   assert.equal(await app.evaluate(async () => (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('index.html')).getFile()).text()), 'mine');
   await app.close();
 });
@@ -484,7 +497,7 @@ test('recovers by itself from errors, silent connections and an overloaded serve
   assert.match(await app.title(), /^⚠ /);
   await app.click('#go'); await state(app, 'done');
   assert.match(await app.title(), /^✓ /);
-  for (const box of await app.$$eval('#progress svg', all => all.filter(i => i.checkVisibility()).map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
+  for (const box of await app.$$eval('main svg:not(.tile, #corner svg)', all => all.filter(i => i.checkVisibility()).map(i => i.getBoundingClientRect().width))) assert.ok(box > 0 && box < 30, `an icon ${box} px wide`);
   const files = await save(app, path.join(tmp, 'recovered'));
   const dir = path.join(tmp, 'recovered', 'Curso de prueba'), report = await outcome(app);
   for (const f of ['pages/quiz-6.html', 'files/01 - Tema 1/Guía.pdf']) assert.ok(files.includes(f), `${f} is missing: ${report}\n${files.join('\n')}`);
@@ -514,7 +527,7 @@ test('stops when the disk is full instead of failing file by file', async () => 
     FileSystemFileHandle.prototype.createWritable = function () { if (left-- > 0) return real.call(this); throw new DOMException('x', 'QuotaExceededError'); };
   });
   await begin(app); await state(app, 'fail');
-  assert.match(await app.innerText('#now'), /disk|disco|磁盘/);
+  assert.match(await app.innerText('#now'), /disk|disco|磁盘/); assert.equal(await app.innerText('#go'), 'Try again');
   await app.close();
 });
 
@@ -537,11 +550,11 @@ test('stopping leaves a copy that works, and never replaces a complete one', asy
   const app = await openApp(); await clear(app);
   site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
   await begin(app); await state(app, 'run');
-  await app.waitForFunction(() => +document.getElementById('n-pages').textContent > 2);
+  await saved(app, 3);
   await app.click('#go'); await state(app, 'fail');
   const files = await save(app, path.join(tmp, 'partial'));
   assert.ok(files.includes('index.html') && files.includes('assets/offline.js'), `got ${files}`);
-  assert.match(await outcome(app), /quiz\/view\.php\?id=6/); assert.match(await outcome(app), /^Incomplete/);
+  assert.match(await outcome(app), /quiz\/view\.php\?id=6/); assert.match(await outcome(app), /^Incomplete copy\n/); assert.equal(await app.innerText('#go'), 'Continue');
   await app.close();
 
   site.trouble = {};
@@ -552,8 +565,8 @@ test('stopping leaves a copy that works, and never replaces a complete one', asy
   await again.reload();
   site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
   await begin(again); await state(again, 'run');
-  await again.waitForFunction(() => +document.getElementById('n-pages').textContent > 2);
-  await again.click('#go'); await state(again, 'fail');
+  await saved(again, 3);
+  await again.click('#go'); await state(again, 'fail'); assert.match(await outcome(again), /^Stopped\n/);
   assert.equal(await index(), before);
   site.trouble = {};
   await again.close();
@@ -574,7 +587,8 @@ test('exports several courses, goes on after one that is closed, and lists them'
   assert.equal(await app.locator('#courses input:checked').count(), 3);
   await begin(app); await state(app, 'fail');
   const rows = await app.locator('#results > *').allInnerTexts();
-  assert.equal(rows.length, 4); assert.match(rows[0], /Open Moodle\.html/); assert.match(rows[1], /^Curso de prueba\n/); assert.match(rows[3], /^Curso cerrado\n+You no longer/);
+  assert.equal(await opens(app), 'Open Moodle.html'); assert.equal(await app.innerText('#head'), '1 course is not finished');
+  assert.equal(rows.length, 3); assert.match(rows[0], /^Curso de prueba\n/); assert.match(rows[2], /^Curso cerrado\n+You no longer/);
   assert.match(app.url(), /pick=9/);
   site.hits.length = 0; await app.click('#go'); await app.waitForFunction(() => document.querySelectorAll('#results > *').length === 0 && document.body.dataset.state === 'fail');
   assert.ok(!site.hits.some(h => h.startsWith('/mod/')), 'tried again what was already saved'); assert.match(await app.innerText('#now'), /no longer/);
@@ -625,15 +639,14 @@ test('exports a course that opens straight on its only activity', async () => {
 test('remembers the files already saved when its page is closed halfway', async () => {
   const app = await openApp(); await clear(app);
   site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
-  await begin(app); await app.waitForFunction(() => +document.getElementById('n-files').textContent > 1 && +document.getElementById('n-pages').textContent > 2);
+  await begin(app); await saved(app, 3, 2);
   await app.waitForTimeout(500);
   await app.close({ runBeforeUnload: false });
   site.trouble = {};
   for (let i = 0; (await worker.evaluate(() => chrome.tabGroups.query({}))).length; i++) { assert.ok(i < 20, 'the tabs of the export stay open'); await new Promise(r => setTimeout(r, 250)); }
   const again = await openApp();
   await begin(again); await state(again, 'done');
-  assert.match(await again.innerText('#n-kept'), /^2 /);
-  assert.equal(await again.innerText('#n-bytes'), '0');
+  const { files, reused, mb } = await latest(again); assert.deepEqual([files, reused, mb], [2, 2, 0]);
   const got = await again.evaluate(async () => JSON.parse(await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('export-data.json')).getFile()).text()).complete);
   assert.equal(got, true);
   await again.close();
@@ -648,7 +661,7 @@ test('downloads again only what changed, and reports what is new', async () => {
   site.version = 1;
   assert.match(await app.locator('#results .new').innerText(), /2$/);
   const news = await app.locator('.part:has(.new) li').allTextContents();
-  assert.ok(news.length === 2 && news.some(n => /notas\.pdf.*Updated/.test(n)) && news.some(n => /^(Repaso|12)/.test(n)), `new: ${news}`);
+  assert.ok(news.length === 2 && news.some(n => /^notas\.pdfUpdated · Tema 1 \/ Apuntes$/.test(n)) && news.some(n => /^(Repaso|12)/.test(n)), `new: ${news}`);
   const out = path.join(tmp, 'again'), files = await save(app, out); await app.close();
   assert.equal(fs.readFileSync(path.join(out, 'Curso de prueba', files.find(f => /notas\.pdf$/.test(f))), 'utf8'), 'v2');
 });
@@ -657,14 +670,14 @@ test('does not download again from a server that compresses, nor when the copy i
   site.compressed = true;
   const app = await openApp(); await clear(app);
   await begin(app); await state(app, 'done');
-  assert.ok(await app.locator('#kept').isHidden(), 'nothing was there before');
+  assert.equal((await latest(app)).reused, 0, 'nothing was there before');
   const pick = name => app.evaluate(async name => { const top = await navigator.storage.getDirectory(); window.showDirectoryPicker = async () => name ? top.getDirectoryHandle(name, { create: true }) : top; }, name);
   for (const name of ['', 'Curso de prueba']) {
     await app.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('export'); q.onsuccess = q.onblocked = r; }));
     await app.reload(); await pick(name); site.hits.length = 0;
     await begin(app); await state(app, 'done');
-    assert.match(await app.innerText('#n-kept'), /^2 /, `chose "${name}"`);
-    assert.equal(await app.innerText('#n-files'), '0');
+    const { files, reused } = await latest(app); assert.deepEqual([files, reused], [2, 2], `chose "${name}"`);
+    assert.equal(await opens(app), name ? 'Open index.html' : 'Open Curso de prueba / index.html');
     assert.equal(await app.locator('#results .new').count(), 0); assert.match(await outcome(app), /Nothing new since/);
   }
   site.compressed = false;
@@ -687,7 +700,7 @@ test('makes a folder of its own among other things, and refuses the copy of anot
   await app.click('#go'); await app.waitForFunction(() => /browser/.test(document.getElementById('hint').textContent));
   await app.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Cosas'); });
   await begin(app); await state(app, 'done');
-  assert.equal(await app.innerText('#results b >> nth=0'), 'Moodle / Curso de prueba');
+  assert.equal(await app.innerText('#place-name'), 'Moodle'); assert.equal(await opens(app), 'Open Curso de prueba / index.html');
   assert.ok(await app.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Cosas')).getDirectoryHandle('Moodle')).getDirectoryHandle('Curso de prueba').then(() => true)));
   await app.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('export'); q.onsuccess = q.onblocked = r; }));
   await app.close();
@@ -715,6 +728,26 @@ test('says so when the browser is not allowed to read the course or to save in t
   await app.click('#go'); await app.waitForFunction(() => /Click again/.test(document.getElementById('hint').textContent));
   assert.equal(await app.getAttribute('body', 'data-state'), 'idle'); assert.ok(await app.locator('#go').isEnabled());
   await app.close();
+});
+
+test('what is missing can be tried again from the end, and a course that has it all just says that it is saved', async () => {
+  const list = [['7', 'Curso de prueba'], ['8', 'Otro & curso']];
+  const app = await openApp({ query: { root: site.root, pick: '7,8', list } }); await clear(app);
+  await begin(app); await state(app, 'done');
+  assert.equal(await app.innerText('#head'), '4 items are missing'); assert.equal(await app.innerText('#title'), '2 courses');
+  const [seven, eight] = await app.locator('#results > *').all();
+  assert.match(await seven.locator('summary').first().innerText(), /4 items are missing · 9\spages/); assert.doesNotMatch(await eight.innerText(), /missing/);
+  await seven.locator('summary').first().click(); site.hits.length = 0;
+  await seven.locator('li button').click(); await state(app, 'run'); await state(app, 'done');
+  assert.ok(!site.hits.some(h => h.includes('course/view.php?id=8')), 'saved the other course too');
+  assert.equal(await app.innerText('#title'), 'Curso de prueba');
+  await app.close();
+  const other = await openApp({ query: { root: site.root, course: '8', name: 'Otro & curso' } });
+  await other.evaluate(() => localStorage.removeItem('history')); await clear(other);
+  await begin(other); await state(other, 'done'); assert.equal(await other.innerText('#head'), 'Course saved');
+  assert.ok(await other.locator('#go').isHidden()); await other.reload();
+  await begin(other); await state(other, 'done'); assert.match(await other.innerText('#head'), /^Nothing new since/);
+  await other.close();
 });
 
 test('gives back access to every site however the export ends', async () => {
@@ -794,13 +827,13 @@ test('exporting again keeps apart two files with one name, and an unchanged web 
   site.web = 1; const app = await openApp(); await clear(app);
   await begin(app); await state(app, 'done');
   site.twin = true; await app.reload(); await begin(app); await state(app, 'done');
-  assert.deepEqual(await app.locator('.part:has(.new) li').allTextContents(), ['01 - Tema 1/Guía (2).pdf'], 'said to be new');
+  assert.deepEqual(await app.locator('.part:has(.new) li').allTextContents(), ['Guía (2).pdfTema 1'], 'said to be new');
   assert.equal(await text(app, 'Curso de prueba/files/01 - Tema 1/Guía (2).pdf'), 'otra');
   assert.ok((await text(app, 'Curso de prueba/files/01 - Tema 1/Guía.pdf')).startsWith('%PDF'));
   const index = await text(app, 'Curso de prueba/index.html');
   assert.ok(index.includes('Gu%C3%ADa.pdf"') && index.includes('Gu%C3%ADa%20(2).pdf"'), 'two links open the same file');
   site.web = 2; await app.reload(); await begin(app); await state(app, 'done');
-  assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /web\.htmlUpdated$/);
+  assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /web\.htmlUpdated( ·|$)/);
   site.web = site.twin = 0; await app.close();
 });
 
@@ -809,11 +842,11 @@ test('an export that was stopped does not hide what was new', async () => {
   await begin(app); await state(app, 'done');
   await app.reload(); site.version = 2; site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
   await begin(app); await state(app, 'run');
-  await app.waitForFunction(() => +document.getElementById('n-files').textContent > 0 && +document.getElementById('n-pages').textContent > 2); await app.waitForTimeout(700);
+  await saved(app, 3, 1); await app.waitForTimeout(700);
   await app.click('#go'); await state(app, 'fail');
   site.trouble = {}; await app.reload(); await begin(app); await state(app, 'done'); site.version = 1;
   assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /notas\.pdf\s*Updated/);
-  assert.equal(await app.innerText('#n-files'), '0', 'downloaded again what the stopped export had saved');
+  const { files, reused } = await latest(app); assert.equal(files - reused, 0, 'downloaded again what the stopped export had saved');
   await app.close();
 });
 
@@ -844,7 +877,7 @@ test('a double click starts one export and does not stop it', async () => {
   const app = await openApp(); await clear(app); site.hits.length = 0;
   await folder(app); await app.dblclick('#go', { delay: 40 }); await state(app, 'done');
   assert.equal(site.hits.filter(h => h === '/mod/quiz/view.php?id=6').length, 1);
-  assert.equal(await app.locator('#results > .row').count(), 2);
+  assert.equal(await app.locator('#results > *').count(), 2);
   await app.close();
 });
 
@@ -852,7 +885,7 @@ test('when every course fails each says why, and the ones to try again are shown
   const list = [['7', 'Curso de prueba'], ['9', 'Curso cerrado'], ['20', 'Herramienta']];
   const app = await openApp({ query: { root: site.root, course: '7', name: 'Curso de prueba', pick: '9,20', list } }); await clear(app);
   await begin(app); await state(app, 'fail');
-  assert.equal(await app.locator('#results > .row').count(), 2); assert.match(await outcome(app), /no longer/);
+  assert.equal(await app.locator('#results > .row').count(), 2); assert.match(await outcome(app), /^2 courses are not finished\n[^]*no longer/);
   await app.close();
   const one = await openApp({ query: { root: site.root, course: '7', name: 'Curso de prueba', pick: '9', list } });
   assert.ok(await one.locator('#list input').nth(1).isChecked() && await one.locator('#list').isVisible(), 'shows the name of another course');
@@ -865,7 +898,7 @@ test('the copy of the course itself can be chosen with Change, only for that cou
   await app.evaluate(async () => { const top = await navigator.storage.getDirectory(); window.showDirectoryPicker = () => top.getDirectoryHandle('Curso de prueba'); });
   await app.click('#change'); await app.waitForFunction(() => document.getElementById('place-name').textContent === 'Curso de prueba');
   await begin(app); await state(app, 'done');
-  assert.match(await app.locator('#results .row').first().innerText(), /^Curso de prueba\n/);
+  assert.equal(await opens(app), 'Open index.html');
   await assert.rejects(text(app, 'Curso de prueba/Curso de prueba/index.html'));
   await app.reload(); await ready(app); assert.notEqual(await app.innerText('#place-name'), 'Curso de prueba', 'kept as the folder for every course');
   await app.close();
@@ -886,6 +919,7 @@ test('a search refused by the antivirus costs only the search, and the next expo
   const [name, ...more] = await refused(app), report = await outcome(app);
   assert.deepEqual(more, [], 'tried again, which only raises another alert');
   assert.ok(report.includes(`assets/${name}`) && /Blocked by this computer/.test(report) && /its search does not/.test(report), report);
+  assert.match(report, /^4 items are missing\n/, 'counts a file of the copy as one of the course'); assert.equal(await app.locator('#results > .limit').count(), 1);
   const out = path.join(tmp, 'refused'), files = await save(app, out), dir = path.join(out, 'Curso de prueba');
   assert.ok(files.includes('index.html') && files.includes('pages/page-1.html') && files.includes('assets/offline.js'));
   const viewer = await chromium.launch();
@@ -921,7 +955,9 @@ test('files refused by the antivirus or the browser are listed, and one it takes
   await begin(app); await state(app, 'done');
   assert.deepEqual((await refused(app)).sort(), ['notas.pdf', 'offline.js', 'theme.js'], 'tried again');
   const report = await app.locator('#results .part', { has: app.locator('.bad') }).locator('li').evaluateAll(all => all.map(l => l.textContent));
-  for (const name of ['notas.pdf', 'assets/offline.js', 'assets/theme.js']) assert.ok(report.some(l => l.startsWith(name + 'Blocked by')), `${name}: ${report}`);
+  assert.ok(report.some(l => l.startsWith('notas.pdfBlocked by')), report); assert.equal(await app.locator('#results .part li button').innerText(), 'Try again');
+  const limits = await app.locator('#results > .limit').allInnerTexts(); assert.equal(limits.length, 2);
+  for (const [what, file] of [[/^In the copy, the menus/, 'assets/offline.js'], [/^The copy cannot switch/, 'assets/theme.js']]) assert.ok(limits.some(l => what.test(l) && l.includes('Blocked by') && l.endsWith(' · ' + file)), `${file}: ${limits}`);
   const files = await save(app, path.join(tmp, 'blocked')), guide = files.find(f => f.endsWith('Guía.pdf'));
   assert.ok(guide && files.includes('pages/page-1.html') && !files.some(f => /notas\.pdf|offline\.js|theme\.js/.test(f)), 'something was left of what was refused');
   await app.reload();
@@ -941,7 +977,7 @@ test('a refused list of what is saved does not cost the export, nor makes one ba
   await begin(app); await state(app, 'done');
   assert.deepEqual(await refused(app), ['export-data.json']);
   const report = await outcome(app);
-  assert.match(report, /export-data\.jsonBlocked by.*will not recognise this copy/); assert.match(report, /page\/view\.php\?id=1$/m);
+  assert.match(report, /this copy will not be recognised.*Blocked by.* · export-data\.json/); assert.match(report, /page\/view\.php\?id=1$/m);
   assert.ok((await save(app, path.join(tmp, 'stateless'))).includes('pages/quiz-6.html'));
   await app.close();
 });
@@ -949,7 +985,8 @@ test('a refused list of what is saved does not cost the export, nor makes one ba
 test('a refused list of courses is said at the end and leaves nothing in its place', async () => {
   const app = await openApp({ query: { root: site.root, pick: '7,8', list: [['7', 'Curso de prueba'], ['8', 'Otro & curso']] } }); await clear(app); await refuse(app, '^Moodle', true);
   await begin(app); await state(app, 'done');
-  assert.match(await app.locator('#results > *').last().innerText(), /^Moodle\.html\n+Blocked by/);
+  assert.match(await app.locator('#results > *').first().innerText(), /all your courses is missing\n+Blocked by.* · Moodle\.html$/);
+  assert.match(await opens(app), /index\.html in the folder of each course/);
   assert.deepEqual(await app.evaluate(async () => { const all = []; for await (const n of (await navigator.storage.getDirectory()).keys()) all.push(n); return all.sort(); }), ['Curso de prueba', 'Otro & curso']);
   await app.close();
 });

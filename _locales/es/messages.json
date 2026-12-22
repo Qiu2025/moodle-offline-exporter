@@ -12,10 +12,7 @@
     "message": "Detener"
   },
   "login": {
-    "message": "Inicia sesión en Moodle para continuar"
-  },
-  "done": {
-    "message": "Listo"
+    "message": "Iniciar sesión"
   },
   "retry": {
     "message": "Reintentar"
@@ -35,20 +32,8 @@
   "maxLabel": {
     "message": "Archivos de hasta"
   },
-  "pages": {
-    "message": "Páginas"
-  },
-  "files": {
-    "message": "Archivos nuevos"
-  },
-  "downloaded": {
-    "message": "Descargado"
-  },
   "failed": {
     "message": "Sin guardar"
-  },
-  "skipped": {
-    "message": "Omitidos"
   },
   "external": {
     "message": "Solo en línea"
@@ -139,9 +124,6 @@
   },
   "chooseFolder": {
     "message": "Elegir carpeta"
-  },
-  "offline": {
-    "message": "Esperando la conexión. Pulsa para probar ahora."
   },
   "stalled": {
     "message": "El servidor dejó de responder"
@@ -263,17 +245,8 @@
   "oneKept": {
     "message": "1 ya guardado"
   },
-  "downloadedMB": {
-    "message": "$1 MB descargados"
-  },
-  "openIt": {
-    "message": "Abre $1 en esta carpeta"
-  },
   "nothingNew": {
     "message": "Sin novedades desde el $1"
-  },
-  "retryNote": {
-    "message": "Exporta de nuevo en el mismo sitio para reintentarlo. Lo ya guardado se conserva."
   },
   "mayChange": {
     "message": "No se ha abierto: podría crear o cambiar algo en Moodle"
@@ -291,7 +264,7 @@
     "message": "La copia no puede cambiar entre claro y oscuro"
   },
   "lostState": {
-    "message": "La próxima exportación no reconocerá esta copia y hará otra nueva"
+    "message": "La próxima vez no se reconocerá esta copia y se hará otra nueva"
   },
   "copyNoSearch": {
     "message": "No se guardó el texto para el buscador"
@@ -376,5 +349,80 @@
   },
   "beforeSaving": {
     "message": "Antes de guardar"
+  },
+  "expired": {
+    "message": "Tu sesión ha caducado"
+  },
+  "noConnection": {
+    "message": "Sin conexión"
+  },
+  "noReply": {
+    "message": "Moodle no responde"
+  },
+  "tryNow": {
+    "message": "Probar ahora"
+  },
+  "goesOn": {
+    "message": "Después continúa solo."
+  },
+  "progress": {
+    "message": "Progreso"
+  },
+  "nth": {
+    "message": "Curso $1 de $2"
+  },
+  "oneNew": {
+    "message": "1 nuevo"
+  },
+  "manyNew": {
+    "message": "$1 nuevos"
+  },
+  "courseSaved": {
+    "message": "Curso guardado"
+  },
+  "coursesSaved": {
+    "message": "$1 cursos guardados"
+  },
+  "oneFresh": {
+    "message": "1 novedad"
+  },
+  "manyFresh": {
+    "message": "$1 novedades"
+  },
+  "oneMissing": {
+    "message": "Falta 1 elemento"
+  },
+  "manyMissing": {
+    "message": "Faltan $1 elementos"
+  },
+  "notFinished": {
+    "message": "Copia incompleta"
+  },
+  "oneUnfinished": {
+    "message": "1 curso sin terminar"
+  },
+  "manyUnfinished": {
+    "message": "$1 cursos sin terminar"
+  },
+  "notSaved": {
+    "message": "No se ha podido guardar"
+  },
+  "goOn": {
+    "message": "Continuar"
+  },
+  "open": {
+    "message": "Abre"
+  },
+  "openEach": {
+    "message": "Abre index.html en la carpeta de cada curso"
+  },
+  "lostList": {
+    "message": "Falta la página con todos tus cursos"
+  },
+  "goesOnOnline": {
+    "message": "Continúa solo cuando vuelva la conexión."
+  },
+  "folder": {
+    "message": "Carpeta"
   }
 }

@@ -4,7 +4,7 @@
 
 A Chrome and Edge extension that saves a whole Moodle course as an offline copy. It looks like the original, and its files are sorted by section and open directly.
 
-<p align="center"><img src="docs/screenshot.png" width="640" alt="The export page halfway through a course: a progress ring, page and file counts, and one tile per saved item"></p>
+<p align="center"><img src="docs/screenshot.png" width="640" alt="The export page halfway through a course: the course on the left, the folder on the right, a progress bar between them, and 57% in large type"></p>
 
 ## Install
 
@@ -19,8 +19,8 @@ To update, replace the contents of that folder with the new release and click th
 1. Log in to Moodle and open the course.
 2. Click the extension's icon. The page shows the course and the folder it goes to: the first time, click **Choose folder**. The browser does not accept Documents, Desktop or Downloads themselves, but it does accept a folder inside them; if yours has other things in it, the courses go into a `Moodle` folder there. The folder is remembered.
 3. Click **Save course** and allow access to your Moodle and to the folder. The pages are read again each time, but files already saved there are not downloaded again.
-4. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called “Saving…”: the pages are read there.
-5. Open `index.html` in the course folder.
+4. Wait until it says that the course is saved. Until then, keep the export page and the folded group of tabs called “Saving…”: the pages are read there.
+5. Open `index.html` in the course folder. The page shows where it is, what is new since the last time, and what is missing, with its reason.
 
 If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.
 
@@ -30,10 +30,10 @@ For several courses, click the icon on your Moodle dashboard, or choose **More c
 
 The tab's title shows the progress, so you can do something else meanwhile. A notification tells you when it ends or needs you to log in. If something gets in the way:
 
-- **Lock**: the session expired. Click it, log in, and return to the export page to continue.
-- **Signal**: no connection, or the server is overloaded. It continues by itself.
-- **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the export says what is missing. A complete copy from before is left as it was.
-- **The antivirus or the browser blocks a file**: the export goes on without it and names it at the end.
+- **Your session has expired**: click **Log in**. Once you are in, the export page comes back and continues.
+- **No connection**, or **Moodle does not answer**: it continues by itself.
+- **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the export says what is missing; **Continue** goes on from there. A complete copy from before is left as it was.
+- **The antivirus or the browser blocks a file**: the export goes on without it and names it at the end. If it is a file of the copy itself, it says what the copy cannot do without it, such as the search.
 
 Exporting again to the same place downloads only the files that are missing or have changed, and says what is new since the last time.
 

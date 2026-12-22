@@ -12,10 +12,7 @@
     "message": "Stop"
   },
   "login": {
-    "message": "Log in to Moodle to continue"
-  },
-  "done": {
-    "message": "Done"
+    "message": "Log in"
   },
   "retry": {
     "message": "Try again"
@@ -35,20 +32,8 @@
   "maxLabel": {
     "message": "Files up to"
   },
-  "pages": {
-    "message": "Pages"
-  },
-  "files": {
-    "message": "New files"
-  },
-  "downloaded": {
-    "message": "Downloaded"
-  },
   "failed": {
     "message": "Not saved"
-  },
-  "skipped": {
-    "message": "Skipped"
   },
   "external": {
     "message": "Online only"
@@ -139,9 +124,6 @@
   },
   "chooseFolder": {
     "message": "Choose folder"
-  },
-  "offline": {
-    "message": "Waiting for the connection. Click to try now."
   },
   "stalled": {
     "message": "The server stopped answering"
@@ -263,17 +245,8 @@
   "oneKept": {
     "message": "1 already saved"
   },
-  "downloadedMB": {
-    "message": "$1 MB downloaded"
-  },
-  "openIt": {
-    "message": "Open $1 in this folder"
-  },
   "nothingNew": {
     "message": "Nothing new since $1"
-  },
-  "retryNote": {
-    "message": "Export again to the same place to try once more. What is already saved is kept."
   },
   "mayChange": {
     "message": "Not opened: it could create or change something in Moodle"
@@ -291,7 +264,7 @@
     "message": "The copy cannot switch between light and dark"
   },
   "lostState": {
-    "message": "The next export will not recognise this copy, and will make a new one"
+    "message": "The next time this copy will not be recognised, and a new one will be made"
   },
   "copyNoSearch": {
     "message": "The text for the search was not saved"
@@ -376,5 +349,80 @@
   },
   "beforeSaving": {
     "message": "Before saving"
+  },
+  "expired": {
+    "message": "Your session has expired"
+  },
+  "noConnection": {
+    "message": "No connection"
+  },
+  "noReply": {
+    "message": "Moodle does not answer"
+  },
+  "tryNow": {
+    "message": "Try now"
+  },
+  "goesOn": {
+    "message": "Then it goes on by itself."
+  },
+  "progress": {
+    "message": "Progress"
+  },
+  "nth": {
+    "message": "Course $1 of $2"
+  },
+  "oneNew": {
+    "message": "1 new"
+  },
+  "manyNew": {
+    "message": "$1 new"
+  },
+  "courseSaved": {
+    "message": "Course saved"
+  },
+  "coursesSaved": {
+    "message": "$1 courses saved"
+  },
+  "oneFresh": {
+    "message": "1 new item"
+  },
+  "manyFresh": {
+    "message": "$1 new items"
+  },
+  "oneMissing": {
+    "message": "1 item is missing"
+  },
+  "manyMissing": {
+    "message": "$1 items are missing"
+  },
+  "notFinished": {
+    "message": "Incomplete copy"
+  },
+  "oneUnfinished": {
+    "message": "1 course is not finished"
+  },
+  "manyUnfinished": {
+    "message": "$1 courses are not finished"
+  },
+  "notSaved": {
+    "message": "It could not be saved"
+  },
+  "goOn": {
+    "message": "Continue"
+  },
+  "open": {
+    "message": "Open"
+  },
+  "openEach": {
+    "message": "Open index.html in the folder of each course"
+  },
+  "lostList": {
+    "message": "The page with all your courses is missing"
+  },
+  "goesOnOnline": {
+    "message": "It goes on by itself when the connection is back."
+  },
+  "folder": {
+    "message": "Folder"
   }
 }

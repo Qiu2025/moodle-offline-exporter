@@ -12,10 +12,7 @@
     "message": "停止"
   },
   "login": {
-    "message": "登录 Moodle 后继续"
-  },
-  "done": {
-    "message": "完成"
+    "message": "登录"
   },
   "retry": {
     "message": "重试"
@@ -35,20 +32,8 @@
   "maxLabel": {
     "message": "文件不超过"
   },
-  "pages": {
-    "message": "页面"
-  },
-  "files": {
-    "message": "新文件"
-  },
-  "downloaded": {
-    "message": "已下载"
-  },
   "failed": {
     "message": "未保存"
-  },
-  "skipped": {
-    "message": "跳过"
   },
   "external": {
     "message": "只能联网打开"
@@ -139,9 +124,6 @@
   },
   "chooseFolder": {
     "message": "选择文件夹"
-  },
-  "offline": {
-    "message": "等待网络恢复，点击立即重试"
   },
   "stalled": {
     "message": "服务器没有响应"
@@ -263,17 +245,8 @@
   "oneKept": {
     "message": "1 个之前已保存"
   },
-  "downloadedMB": {
-    "message": "下载了 $1 MB"
-  },
-  "openIt": {
-    "message": "打开这个文件夹里的 $1"
-  },
   "nothingNew": {
     "message": "自 $1 以来没有新内容"
-  },
-  "retryNote": {
-    "message": "再次导出到同一位置即可重试，已保存的内容会保留。"
   },
   "mayChange": {
     "message": "未打开：可能会在 Moodle 中新建或更改内容"
@@ -291,7 +264,7 @@
     "message": "副本无法切换浅色和深色"
   },
   "lostState": {
-    "message": "下次导出将无法识别此副本，会另建一份"
+    "message": "下次将无法识别此副本，会另建一份"
   },
   "copyNoSearch": {
     "message": "未能保存用于搜索的文本"
@@ -376,5 +349,80 @@
   },
   "beforeSaving": {
     "message": "保存之前"
+  },
+  "expired": {
+    "message": "登录已过期"
+  },
+  "noConnection": {
+    "message": "没有网络"
+  },
+  "noReply": {
+    "message": "Moodle 没有响应"
+  },
+  "tryNow": {
+    "message": "立即重试"
+  },
+  "goesOn": {
+    "message": "登录后会自动继续。"
+  },
+  "progress": {
+    "message": "进度"
+  },
+  "nth": {
+    "message": "第 $1 / $2 门课程"
+  },
+  "oneNew": {
+    "message": "1 个新文件"
+  },
+  "manyNew": {
+    "message": "$1 个新文件"
+  },
+  "courseSaved": {
+    "message": "课程已保存"
+  },
+  "coursesSaved": {
+    "message": "$1 门课程已保存"
+  },
+  "oneFresh": {
+    "message": "1 项新内容"
+  },
+  "manyFresh": {
+    "message": "$1 项新内容"
+  },
+  "oneMissing": {
+    "message": "缺少 1 项内容"
+  },
+  "manyMissing": {
+    "message": "缺少 $1 项内容"
+  },
+  "notFinished": {
+    "message": "副本不完整"
+  },
+  "oneUnfinished": {
+    "message": "1 门课程未完成"
+  },
+  "manyUnfinished": {
+    "message": "$1 门课程未完成"
+  },
+  "notSaved": {
+    "message": "无法保存"
+  },
+  "goOn": {
+    "message": "继续"
+  },
+  "open": {
+    "message": "打开"
+  },
+  "openEach": {
+    "message": "打开各课程文件夹里的 index.html"
+  },
+  "lostList": {
+    "message": "缺少汇总所有课程的页面"
+  },
+  "goesOnOnline": {
+    "message": "恢复连接后会自动继续。"
+  },
+  "folder": {
+    "message": "文件夹"
   }
 }
