@@ -57,7 +57,7 @@
     "message": "Abrir el informe"
   },
   "failed": {
-    "message": "Con errores"
+    "message": "Sin guardar"
   },
   "skipped": {
     "message": "Omitidos"
@@ -120,7 +120,7 @@
     "message": "En otros sitios"
   },
   "reportExternalNote": {
-    "message": "Los vídeos y documentos alojados en otros sitios, como YouTube o Drive, no están en la copia. Descárgalos aparte si los necesitas."
+    "message": "Solo se abren con conexión."
   },
   "copyMissing": {
     "message": "Esta página no está en la copia sin conexión."
@@ -226,5 +226,14 @@
   },
   "notPublic": {
     "message": "No se pudo descargar: no es un archivo o no es público"
+  },
+  "theme": {
+    "message": "Claro u oscuro"
+  },
+  "newFolder": {
+    "message": "Guarda en una carpeta nueva. El navegador no permite usar directamente Documentos, Escritorio ni Descargas."
+  },
+  "reportSaved": {
+    "message": "Se ha guardado todo el curso."
   }
 }

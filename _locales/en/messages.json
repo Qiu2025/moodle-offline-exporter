@@ -57,7 +57,7 @@
     "message": "Open the report"
   },
   "failed": {
-    "message": "Failed"
+    "message": "Not saved"
   },
   "skipped": {
     "message": "Skipped"
@@ -120,7 +120,7 @@
     "message": "On other sites"
   },
   "reportExternalNote": {
-    "message": "Videos and documents hosted elsewhere, such as YouTube or Drive, are not in the copy. Download them separately if you need them."
+    "message": "These open only online."
   },
   "copyMissing": {
     "message": "This page is not in the offline copy."
@@ -226,5 +226,14 @@
   },
   "notPublic": {
     "message": "It could not be downloaded: it is not a file, or it is not public"
+  },
+  "theme": {
+    "message": "Light or dark"
+  },
+  "newFolder": {
+    "message": "Save in a new folder. The browser does not allow Documents, Desktop or Downloads themselves."
+  },
+  "reportSaved": {
+    "message": "Everything in the course was saved."
   }
 }

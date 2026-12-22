@@ -686,16 +686,33 @@ export class Exporter {
     }
   }
   reportHtml(inCopy = true) {
-    const e = esc;
-    const link = u => (/^https?:/.test(u) ? `<a href="${e(u)}">${e(u)}</a>` : e(u));
-    const list = (heading, note, rows) => `<h2>${heading} (${rows.length})</h2><p>${note}</p>` + (rows.length ? `<ul>${rows.map(([n, u, why]) => `<li>${n && n !== u ? `<b>${e(n)}</b><br>` : ''}${link(u)}${why ? `<br><small>${e(why)}</small>` : ''}</li>`).join('')}</ul>` : '');
-    return `<!DOCTYPE html><html lang="${chrome.i18n.getUILanguage()}"><meta charset="utf-8"><title>${t('reportTitle')}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#1d2125}li{margin:8px 0;overflow-wrap:anywhere}small{color:#5a6570}</style>
-<h1>${e(this.title)}</h1><p>${inCopy ? `<a href="index.html">${t('reportOpen')}</a> · ` : ''}${e(t('reportSummary', new Date().toLocaleString(chrome.i18n.getUILanguage()), this.count.pages, this.count.files))}</p>
-${list(t('reportFailed'), t('reportFailedNote'), this.report.failed)}
-${list(t('reportSkipped'), '', this.report.skipped)}
-${list(t('reportExternal'), t('reportExternalNote'), [...this.report.external].map(([u, [w, why]]) => [w, u, why]))}</html>`;
+    const lang = chrome.i18n.getUILanguage(), site = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+    const row = ([name, u, why]) => {
+      const label = esc(name || u);
+      return `<li>${/^https?:/.test(u) ? `<a href="${esc(u)}" title="${esc(u)}">${label}</a>` : label}${why ? `<small>${esc(why)}</small>` : ''}</li>`;
+    };
+    const part = (cls, heading, note, rows) => rows.length ? `<section class="${cls}"><h2>${heading}<b>${rows.length}</b></h2>${note ? `<p>${note}</p>` : ''}<ul>${rows.map(row).join('')}</ul></section>` : '';
+    const sites = new Map();
+    for (const [u, [name, why]] of this.report.external) sites.set(site(u), [...(sites.get(site(u)) || []), [name, u, why]]);
+    const groups = [...sites].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+    return `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${t('reportTitle')}</title><style>${pageStyle()}
+header p,h2+p{margin:6px 0 0;color:var(--dim)}section,details{margin-top:40px}h2,summary{margin:0;font-size:18px;font-weight:600}h2 b,summary b,h3 b{margin-left:8px;color:var(--dim);font-weight:400}.bad h2{color:var(--bad)}.ok{margin-top:40px;color:var(--ok)}summary{cursor:pointer}h3{margin:28px 0 4px;font-size:14px;color:var(--dim);font-weight:600}ul{margin-top:8px}li{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}small{display:block;color:var(--dim)}</style>
+${themeSwitch()}<header><h1>${esc(this.title)}</h1><p>${inCopy ? `<a class="open" href="index.html">${t('reportOpen')}</a> · ` : ''}${esc(t('reportSummary', new Date().toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }), this.count.pages, this.count.files))}</p></header>
+${this.report.failed.length + this.report.skipped.length ? '' : `<p class="ok">${t('reportSaved')}</p>`}
+${part('bad', t('reportFailed'), t('reportFailedNote'), this.report.failed)}
+${part('', t('reportSkipped'), '', this.report.skipped)}
+${groups.length ? `<details><summary>${t('reportExternal')}<b>${this.report.external.size}</b></summary><p>${t('reportExternalNote')}</p>${groups.map(([host, rows]) => `<h3>${esc(host)}<b>${rows.length}</b></h3><ul>${rows.map(row).join('')}</ul>`).join('')}</details>` : ''}</html>`;
   }
 }
+
+// The look of the report and of the list of courses. They hold no script, so a checkbox swaps light and dark
+function pageStyle() {
+  const saved = localStorage.theme, other = { light: 'dark', dark: 'light' };
+  const scheme = saved ? `:root{color-scheme:${saved}}:root:has(#theme:checked){color-scheme:${other[saved]}}`
+    : ':root{color-scheme:light dark}:root:has(#theme:checked){color-scheme:dark}@media(prefers-color-scheme:dark){:root:has(#theme:checked){color-scheme:light}}';
+  return `${scheme}:root{--bg:light-dark(#fbfaf8,#191817);--fg:light-dark(#23211f,#f1eeea);--dim:light-dark(#77716a,#a19a91);--line:light-dark(#e2ded8,#35322f);--hot:light-dark(#e8710a,#ff9838);--ok:light-dark(#2f8f5b,#5cc48c);--bad:light-dark(#cc3d2e,#ff7a69)}body{margin:0 auto;padding:10vh 24px 48px;max-width:720px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}h1{margin:0 0 32px;font-size:26px;overflow-wrap:anywhere}header h1{margin:0}ul{margin:0;padding:0;list-style:none}a{color:inherit;text-decoration:none}a:hover{color:var(--hot)}.open{color:var(--hot)}#theme{position:fixed;top:20px;right:20px;width:22px;height:22px;margin:0;appearance:none;cursor:pointer;border:1.6px solid var(--dim);border-radius:50%;background:linear-gradient(90deg,transparent 50%,var(--dim) 50%)}#theme:focus-visible{outline:2px solid var(--hot);outline-offset:3px}@media print{#theme{display:none}}`;
+}
+const themeSwitch = () => `<input type="checkbox" id="theme" title="${t('theme')}" aria-label="${t('theme')}">`;
 
 // A page that lists every course exported to the folder, once there are several. A file of that name that
 // the exporter did not write is left alone. => its name, or null
@@ -714,8 +731,8 @@ export async function writeLibrary(dir) {
   const lang = chrome.i18n.getUILanguage();
   rows.sort((a, b) => a[0].localeCompare(b[0], lang));
   const w = await (await dir.getFileHandle(LIBRARY, { create: true })).createWritable();
-  await w.write(`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>:root{color-scheme:light dark;--bg:#fbfaf8;--fg:#23211f;--dim:#77716a;--line:#e2ded8;--hot:#e8710a}@media(prefers-color-scheme:dark){:root{--bg:#191817;--fg:#f1eeea;--dim:#a19a91;--line:#35322f;--hot:#ff9838}}body{margin:0 auto;padding:10vh 24px 48px;max-width:720px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}h1{margin:0 0 32px;font-size:26px}ul{margin:0;padding:0;list-style:none}a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;overflow-wrap:anywhere}a:hover{color:var(--hot)}time{flex:none;color:var(--dim);font-size:13px}</style>
-<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul></html>`);
+  await w.write(`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
+${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul></html>`);
   await w.close();
   return LIBRARY;
 }

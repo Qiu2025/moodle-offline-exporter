@@ -57,7 +57,7 @@
     "message": "查看报告"
   },
   "failed": {
-    "message": "失败"
+    "message": "未保存"
   },
   "skipped": {
     "message": "跳过"
@@ -120,7 +120,7 @@
     "message": "外部内容"
   },
   "reportExternalNote": {
-    "message": "这些在别的网站上（YouTube、Drive 等），离线看不到，需要的话请单独下载。"
+    "message": "需要联网才能打开。"
   },
   "copyMissing": {
     "message": "这个页面没有保存在离线副本里。"
@@ -226,5 +226,14 @@
   },
   "notPublic": {
     "message": "无法下载：不是文件，或没有公开分享"
+  },
+  "theme": {
+    "message": "浅色或深色"
+  },
+  "newFolder": {
+    "message": "请新建一个文件夹来保存。浏览器不允许直接选「文档」「桌面」或「下载」。"
+  },
+  "reportSaved": {
+    "message": "课程内容已全部保存。"
   }
 }

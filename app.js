@@ -23,6 +23,7 @@ function state(s) {
   $('go').disabled = s === 'none' || s === 'done';
   if (s !== 'idle' && s !== 'folder') $('courses').hidden = true;
   $('options').hidden = s !== 'idle' && s !== 'folder';
+  $('hint').hidden = $('options').hidden || !!localStorage.folder; // only until a folder has been chosen once
   $('progress').hidden = s === 'idle' || s === 'folder' || s === 'none';
   tabTitle();
 }
@@ -35,6 +36,13 @@ function tabTitle() {
 }
 
 translatePage();
+
+// Light or dark: as the system says, until the user chooses
+if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme;
+$('theme').onclick = () => {
+  const dark = (localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  document.documentElement.dataset.theme = localStorage.theme = dark ? 'light' : 'dark';
+};
 
 if (root && list.length) { state('idle'); if (!course || chosen.size > 1) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; } }
 else { title(t('openCourse')); state('none'); }
@@ -69,8 +77,8 @@ function finish(results, library) {
       const b = document.createElement('button'); b.className = 'report'; b.title = t('openReport');
       for (const [n, icon, label, cls] of [[r.failed, 'i-alert', t('failed'), 'bad'], [r.skipped, 'i-skip', t('skipped'), ''], [r.external, 'i-link', t('external'), '']]) {
         if (!n) continue;
-        const s = document.createElement('span'); s.className = cls; s.title = label;
-        s.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg><span class="sr">${label}</span>${n}`; b.append(s);
+        const s = document.createElement('span'); s.className = cls;
+        s.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>${n} ${label}`; b.append(s);
       }
       b.onclick = () => open(URL.createObjectURL(new Blob([r.ex.reportHtml(false)], { type: 'text/html' })));
       row.append(b);
@@ -120,6 +128,7 @@ async function start() {
     else if (e.name !== 'AbortError') { state('fail'); $('now').textContent = e.message; }
     return;
   }
+  localStorage.folder = 1;
   state('run');
   const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0 };
   const ui = {

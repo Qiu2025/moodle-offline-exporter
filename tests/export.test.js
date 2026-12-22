@@ -339,3 +339,22 @@ test('remembers the files already saved when its page is closed halfway', async 
   assert.equal(got, true);
   await again.close();
 });
+
+test('light and dark can be swapped, and the report follows without scripts', async () => {
+  const app = await openApp();
+  await app.emulateMedia({ colorScheme: 'dark' });
+  const back = p => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const dark = await back(app);
+  await app.click('#theme');
+  const light = await back(app);
+  assert.notEqual(light, dark);
+  await app.reload(); assert.equal(await back(app), light, 'the choice was forgotten');
+  const html = await app.evaluate(async () => (await import('./crawler.js')).Exporter.prototype.reportHtml.call({ title: '<b>', count: { pages: 1, files: 1 }, report: { failed: [], skipped: [], external: new Map([['https://example.com/a', ['A', '']]]) } }));
+  assert.ok(!/<script|<b><\/h1>/.test(html));
+  await app.evaluate(() => localStorage.removeItem('theme'));
+  await app.close();
+  const page = await browser.newPage(); await page.setContent(html);
+  assert.equal(await back(page), light);
+  await page.click('#theme'); assert.equal(await back(page), dark);
+  await page.close();
+});
