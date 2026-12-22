@@ -83,24 +83,26 @@ External tools and activity types the extension does not know are never opened. 
 ## Privacy
 
 - The extension uses the session already open in your browser. It does not read your password, and has no server of its own or tracking.
+- On this computer it remembers only your options, the last folder and the address of your Moodle.
 - Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites.
 - Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle.
 - The copy contains your teachers' material, your grades and classmates' names in forums. Do not share it.
 
 ## Compatibility
 
-Tested on Moodle 4.5 and 5.1 with the default theme (Boost). Other versions and themes may need adjustments. The interface is in English, Spanish and Chinese, following the browser.
+Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Classic. Other versions and themes may need adjustments. The interface is in English, Spanish and Chinese, following the browser.
 
 ## Code
 
 | File | Purpose |
 | --- | --- |
-| `background.js` | Finds the open course and the user's list when the icon is clicked |
+| `background.js` `detect.js` | Finds the open course and the user's list when the icon is clicked |
 | `app.html` `app.css` `app.js` | The export page |
 | `rules.js` | Which links may be opened, and file names |
 | `crawler.js` | Opens pages, downloads files, rewrites links |
 | `capture.js` | Waits for a Moodle page to load and captures it |
-| `offline.js` | Sections, menus and search in the offline copy |
+| `clean.js` | Takes out of a page what only works online |
+| `offline.js` `theme-copy.js` | Sections, menus, search and colours in the offline copy |
 | `texts.js` | Reads the text inside documents for the search |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), which reads PDFs |
 | `i18n.js` `_locales/` | Translations |

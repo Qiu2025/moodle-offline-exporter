@@ -83,24 +83,26 @@ Las herramientas externas y los tipos de actividad que la extensión no conoce n
 ## Privacidad
 
 - La extensión usa la sesión que ya tienes abierta en el navegador. No lee tu contraseña, y no tiene servidor propio ni rastreo.
+- En este ordenador solo recuerda tus opciones, la última carpeta y la dirección de tu Moodle.
 - Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios.
 - Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle.
 - La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la compartas.
 
 ## Compatibilidad
 
-Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost). Otras versiones y temas pueden necesitar ajustes. La interfaz está en inglés, español y chino, según el idioma del navegador.
+Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost), y en 4.5 con Classic. Otras versiones y temas pueden necesitar ajustes. La interfaz está en inglés, español y chino, según el idioma del navegador.
 
 ## Código
 
 | Archivo | Función |
 | --- | --- |
-| `background.js` | Encuentra el curso abierto y la lista de cursos al pulsar el icono |
+| `background.js` `detect.js` | Encuentra el curso abierto y la lista de cursos al pulsar el icono |
 | `app.html` `app.css` `app.js` | La página de exportación |
 | `rules.js` | Qué enlaces se pueden abrir, y los nombres de archivo |
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |
 | `capture.js` | Espera a que cargue una página de Moodle y la captura |
-| `offline.js` | Secciones, menús y búsqueda en la copia sin conexión |
+| `clean.js` | Quita de una página lo que solo funciona con conexión |
+| `offline.js` `theme-copy.js` | Secciones, menús, búsqueda y colores en la copia sin conexión |
 | `texts.js` | Lee el texto de los documentos para el buscador |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), que lee los PDF |
 | `i18n.js` `_locales/` | Traducciones |
