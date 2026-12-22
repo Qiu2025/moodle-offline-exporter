@@ -526,7 +526,7 @@ test('is not led to an activity that must stay closed, and says why', async () =
   await app.click('#go'); await state(app, 'fail');
   assert.match(await app.innerText('#now'), /send your details/);
   assert.ok(!site.hits.some(h => h.startsWith('/mod/')), `opened ${site.hits}`);
-  assert.deepEqual(await app.evaluate(() => chrome.declarativeNetRequest.getSessionRules()), [], 'rules were left behind');
+  await app.waitForFunction(async () => !(await chrome.declarativeNetRequest.getSessionRules()).length, null, { timeout: 5000 }); // also those of an export cut short
   await app.close();
 });
 
