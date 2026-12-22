@@ -23,7 +23,7 @@ before(async () => {
   manifest.host_permissions = ['http://127.0.0.1/*', 'http://127.0.0.2/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
   // Shorter patience with a silent connection and with a panel that never loads
-  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['crawler.js', 'NOTE = 5000', 'NOTE = 0'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
+  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'HUSH = 15000', 'HUSH = 1000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['crawler.js', 'NOTE = 5000', 'NOTE = 0'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
     const code = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(code.includes(from), f);
     fs.writeFileSync(path.join(ext, f), code.replace(from, to));
   }
@@ -316,6 +316,7 @@ test('exports a course that opens straight on its only activity', async () => {
   await app.click('#go'); await state(app, 'done');
   const files = await save(app, path.join(tmp, 'single'));
   assert.ok(files.includes('index.html') && !files.some(f => f.startsWith('pages/forum')), `got ${files}`);
+  assert.equal(site.fetched.filter(h => h.startsWith('/callado/')).length, 6, 'kept asking a site that does not answer');
   const at = path.join(tmp, 'single', 'Curso de un foro'), index = () => fs.readFileSync(path.join(at, 'index.html'), 'utf8');
   assert.match(index(), /href="index\.html">Foro/);
   assert.ok(index().includes(`href="${site.other}/fuera/apuntes.pdf"`), 'the link to another site was lost');

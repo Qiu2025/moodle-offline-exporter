@@ -259,5 +259,8 @@
   },
   "writing": {
     "message": "Escribiendo $1"
+  },
+  "waiting": {
+    "message": "Esperando a $1"
   }
 }

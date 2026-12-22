@@ -22,7 +22,7 @@ export function quicken() {
 
 // MAIN world: wait until Moodle's own scripts (course index, players, formulas) have finished.
 // Returns the session key, so that it can be kept out of the copy
-export async function waitReady() {
+export async function waitReady(whole) { // whole: false if a picture never arrives, which would keep it waiting
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const end = Date.now() + 15000;
   let calm = 0, size = -1;
@@ -33,7 +33,7 @@ export async function waitReady() {
     const index = document.querySelector('#courseindex-content, #courseindex');
     const indexReady = !index || index.querySelector('.courseindex-section');
     const n = document.getElementsByTagName('*').length;
-    calm = document.readyState === 'complete' && !p.length && indexReady && n === size ? calm + 1 : 0;
+    calm = (document.readyState === 'complete' || !whole) && !p.length && indexReady && n === size ? calm + 1 : 0;
     size = n;
     await sleep(75);
   }
