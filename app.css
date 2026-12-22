@@ -48,7 +48,7 @@ body:not([data-many]) #stack { display: none; }
 #plus { stroke-width: 4; }
 .tile text { fill: currentColor; stroke: none; font-size: 17px; font-weight: 500; }
 #last path { color: var(--ok); stroke-width: 2.6; }
-#scene .note { min-height: 42px; margin-top: 4px; text-wrap: balance; overflow-wrap: anywhere; }
+#scene .note { min-height: 42px; margin-top: 4px; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
 :is([data-state=idle], [data-state=folder]) .note { display: none; }
 /* The folder itself is the button to choose another */
 #change { position: absolute; inset: -8px 0; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
@@ -158,8 +158,9 @@ main { padding: 14vh 24px 32px; }
 .row, summary { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
 #results svg { width: 22px; height: 22px; flex: none; color: var(--dim); }
 #results b { font-weight: 500; overflow-wrap: anywhere; }
-#results span > b { display: block; }
-#results small { display: block; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+/* What it is on the left, one fact about it on the right */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); align-items: baseline; gap: 0 20px; overflow-wrap: anywhere; line-height: 1.5; }
+#results small { color: var(--dim); font-size: 13px; text-align: right; text-wrap: balance; }
 .row > span, summary > span { flex: 1; min-width: 0; }
 summary { list-style: none; cursor: pointer; }
 summary:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
@@ -168,12 +169,12 @@ summary:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; bor
 summary i { color: var(--dim); font-style: normal; font-variant-numeric: tabular-nums; }
 summary svg:last-child { width: 18px !important; margin-left: auto; transition: transform .15s; }
 details[open] > summary svg:last-child { transform: rotate(180deg); }
-#results summary.bad :is(b, svg:first-child), #results svg:has(+ .bad), #results em, #results svg:has(+ span em) { color: var(--bad); font-style: normal; }
+#results summary.bad :is(b, svg:first-child), #results svg:has(+ .bad), #results .wrong small, #results svg:has(+ .wrong) { color: var(--bad); }
 #results .limit svg { color: var(--hot); }
 #results summary.new svg:first-child { color: var(--hot); }
 #results svg:has(+ .good) { color: var(--ok); }
 .part ul { max-height: 40vh; margin: 0; padding: 0 18px 10px 54px; overflow: auto; scrollbar-width: thin; list-style: none; }
-.part li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding: 7px 0; overflow-wrap: anywhere; line-height: 1.5; }
+.part li { padding: 7px 0; }
 .part li > :is(a, span) { padding: 1px 0; }
 .part li .text { margin-left: -8px; }
 .part a { color: inherit; text-decoration: none; }
