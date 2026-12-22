@@ -589,7 +589,21 @@ test('exports several courses, goes on after one that is closed, and lists them'
   await folder(app); assert.ok(await app.locator('#go').isDisabled(), 'nothing is chosen yet');
   await app.click('#all');
   assert.equal(await app.locator('#courses input:checked').count(), 3);
-  await begin(app); await state(app, 'fail');
+  await folder(app);
+  await app.evaluate(() => { // every change of the headline, and of the bars in the row of each course
+    window.heads = new Set(); window.bars = {};
+    new MutationObserver(() => {
+      const row = document.querySelector('.live'); if (!row) return;
+      heads.add(document.getElementById('head').textContent);
+      (bars[row.querySelector('b').textContent] ||= []).push([...row.querySelectorAll('#steps li')].map(li => parseFloat(li.style.getPropertyValue('--p')) || 0));
+    }).observe(document.querySelector('main'), { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+  });
+  await app.click('#go'); await state(app, 'fail');
+  const { heads, bars } = await app.evaluate(() => ({ heads: [...window.heads], bars: window.bars }));
+  assert.deepEqual(heads, ['Course 1 of 3', 'Course 2 of 3', 'Course 3 of 3']);
+  assert.deepEqual(Object.keys(bars), ['Curso de prueba', 'Otro & curso', 'Curso cerrado']);
+  for (const [name, all] of Object.entries(bars)) assert.ok(all.every((b, i) => !i || b.every((p, n) => p >= all[i - 1][n])), `a bar of ${name} goes back: ${JSON.stringify(all)}`);
+  assert.equal(await app.locator('#results #steps').count(), 0, 'the stages stay in the list at the end');
   const rows = await app.locator('#results > *').allInnerTexts();
   assert.equal(await opens(app), 'My courses'); assert.equal(await app.innerText('#head'), '2 courses are incomplete');
   assert.equal(rows.length, 3); assert.match(rows[0], /^Curso de prueba\n/); assert.match(rows[2], /^Curso cerrado\n+You no longer/);

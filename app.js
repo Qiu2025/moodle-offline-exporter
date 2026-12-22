@@ -36,12 +36,14 @@ function state(s) {
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = '';
   $('now').hidden = true; $('head').hidden = start || s === 'none';
-  if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || percent());
+  if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || how()); if (going) $('results').hidden = s !== 'run' || jobs.length < 2;
   $('status').textContent = s === 'login' || s === 'offline' ? $('head').textContent : '';
   tabTitle();
 }
 const headline = text => { $('head').textContent = text; };
-const percent = () => (Math.floor(best) / 100).toLocaleString(document.documentElement.lang, { style: 'percent' });
+const percent = () => (Math.floor(part) / 100).toLocaleString(document.documentElement.lang, { style: 'percent' });
+// Of one course, how far its stage is. Of several, which one it is, since each starts from 0 again
+const how = () => jobs.length > 1 ? t('nth', nth + 1, jobs.length) : percent();
 const title = text => { $(document.body.dataset.state === 'none' ? 'ask' : 'title').textContent = name = text; $('title').title = text; tabTitle(); };
 // What there is to save, and where; the button asks for the folder first, so that each click leads to one question
 function prepare() {
@@ -60,7 +62,8 @@ const savesText = () => chosen.size < 2 ? t('saveCourse') : t('saveCourses', cho
 // The tab shows how it is going, since the user is probably in another one
 function tabTitle() {
   const s = document.body.dataset.state;
-  document.title = ({ run: `${Math.floor(best)}% · `, login: '⚠ ', offline: '⚠ ', fail: '⚠ ', done: '✓ ' }[s] || '') + name;
+  if (s === 'run' && jobs.length > 1) { document.title = `${nth + 1}/${jobs.length} · ${jobs[nth][1]}`; return; }
+  document.title = ({ run: `${Math.floor(part)}% · `, login: '⚠ ', offline: '⚠ ', fail: '⚠ ', done: '✓ ' }[s] || '') + name;
 }
 
 translatePage();
@@ -307,6 +310,13 @@ function parts(r) {
 // Something the copy cannot do because a file of its own was blocked. Nothing of the course is missing
 const limit = (effect, why, file) => { const row = make('div', 'row limit', ...line('i-alert', effect, why)); row.title = file; return row; };
 
+// How a course of several ended
+function summary(r) {
+  if (!r.ex) return line('i-alert', r.label, r.error, 'wrong');
+  const wrong = r.partial ? t('notFinished') : r.failed ? missingOf(r.failed) : '';
+  return line(wrong ? 'i-alert' : 'i-done', r.folder, wrong || filesOf(r.ex.count.files), wrong ? 'wrong' : 'good');
+}
+
 function finish(results, kept) {
   const bad = results.filter(r => r.error || r.partial), one = results.length === 1 && results[0];
   const sum = f => results.reduce((n, r) => n + (r.ex ? f(r) : 0), 0), missing = sum(r => r.failed);
@@ -335,12 +345,11 @@ function finish(results, kept) {
   $('to-note').textContent = !one && !kept?.page && sum(() => 1) ? t('openEach') : ''; // only without a list of courses to open
   if (one?.ex && place.name !== one.folder) $('place-name').title = `${placeName()} / ${one.folder}`;
 
+  $('now').before($('steps')); $('results').replaceChildren(); // the stages may be needed again
   if (kept?.lost) $('results').append(limit(t('lostList'), kept.lost, 'Moodle.html'));
   if (one) $('results').append(...one.ex ? parts(one) : []);
   else for (const r of results) {
-    if (!r.ex) { $('results').append(make('div', 'row', ...line('i-alert', r.label, r.error, 'wrong'))); continue; }
-    const more = parts(r), wrong = r.partial ? t('notFinished') : r.failed ? missingOf(r.failed) : '';
-    const row = line(wrong ? 'i-alert' : 'i-done', r.folder, wrong || filesOf(r.ex.count.files), wrong ? 'wrong' : 'good');
+    const more = r.ex ? parts(r) : [], row = summary(r);
     $('results').append(more.length ? make('details', 'course', make('summary', '', ...row, glyph('i-more')), ...more) : make('div', 'row', ...row));
   }
   $('results').hidden = !$('results').hasChildNodes();
@@ -419,27 +428,31 @@ async function access() {
   return allowed();
 }
 
-// How far it is: nth courses are finished, and part (0 to 100) of the next one
-let jobs = [];
-const FIRST = 80; // how much of it the first stage is
-function progress(nth, part) {
-  best = Math.max(best, (100 * nth + part) / jobs.length); meter(); tabTitle();
-  bar(at, 100 * (at ? (part - FIRST) / (100 - FIRST) : part / FIRST));
+// Each course is first downloaded and then made into pages that work offline: each stage goes from 0 to 100.
+// jobs[nth] is the course, at its stage, and part how far that is. best: how far all of it got, for the bar at the end
+let jobs = [], nth = 0, at = 0, part = 0;
+function progress(p) {
+  part = Math.max(part, p); best = Math.max(best, (100 * nth + (at ? 80 + part / 5 : part * .8)) / jobs.length);
+  $('steps').children[at].style.setProperty('--p', part + '%'); meter(); tabTitle();
 }
 function meter() {
-  $('flow').style.setProperty('--p', best + '%'); $('flow').ariaValueNow = Math.floor(best);
-  if (document.body.dataset.state === 'run') headline(percent());
+  $('flow').style.setProperty('--p', best + '%'); $('flow').ariaValueNow = Math.floor(part);
+  if (document.body.dataset.state === 'run') headline(how());
+  const row = $('results').querySelector('.live small'); if (row) row.textContent = percent();
 }
-// Each course is first downloaded and then made into pages that work offline
-let at = 0;
-function bar(i, p) { const s = $('steps').children[i].style; s.setProperty('--p', Math.max(parseFloat(s.getPropertyValue('--p')) || 0, p) + '%'); }
+// Of several courses there is a row for each, as at the end, and the stages are in that of the one being saved
+function rows(results) {
+  $('now').before($('steps')); // where it is for one course
+  $('results').replaceChildren(...jobs.length < 2 ? [] : jobs.map(([, label], i) => i < results.length ? make('div', 'row', ...summary(results[i])) : make('div', i === nth ? 'live' : '', make('div', 'row', ...line('i-ring', label, i === nth && ' ')))));
+  $('results').querySelector('.live')?.append($('steps'));
+}
 function phase(n) {
-  at = n - 1;
+  at = n - 1; part = 0;
   [...$('steps').children].forEach((li, i) => { li.className = i < at ? 'past' : ''; li.ariaCurrent = i === at ? 'step' : null; li.style.setProperty('--p', i < at ? '100%' : '0%'); li.querySelector('small').textContent = ''; });
 }
-// The pages are those of the course by its name, the files those that are in the folder by now
-function counts(nth, pages, { files, bytes, reused }) {
-  $('from-note').textContent = lines(jobs.length > 1 && t('nth', nth + 1, jobs.length), pages && pagesOf(pages));
+// Of all the courses: the pages read, and the files that are in the folder by now
+function counts({ pages, files, bytes, reused }) {
+  $('from-note').textContent = pages ? pagesOf(pages) : '';
   const news = files - reused;
   $('to-note').textContent = reused ? lines(filesOf(files), news && newOf(news)) : files ? lines(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
 }
@@ -469,18 +482,19 @@ async function run() {
     else { state('fail'); document.body.dataset.end = 'bad'; headline(t('notSaved')); say(e.message); $('now').hidden = false; }
     return;
   }
-  jobs = list.filter(c => chosen.has(c[0])); best = 0; meter(); $('results').replaceChildren(); $('results').hidden = true; say('');
+  jobs = list.filter(c => chosen.has(c[0])); best = nth = part = 0; meter(); rows([]); say('');
   $('from-note').textContent = $('to-note').textContent = ''; document.body.toggleAttribute('data-many', jobs.length > 1);
+  if (jobs.length > 1) title(coursesOf(jobs.length));
   state('run'); phase(1); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was used is gone
-  const results = [], total = { files: 0, bytes: 0, reused: 0 };
+  const results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
   const ui = {
-    title, log: say,
+    title: text => { if (jobs.length < 2) title(text); }, log: say,
     stats(s) {
-      counts(results.length, s.pages, { files: total.files + s.files, bytes: total.bytes + s.bytes, reused: total.reused + s.reused });
+      counts({ pages: total.pages + s.pages, files: total.files + s.files, bytes: total.bytes + s.bytes, reused: total.reused + s.reused });
       const n = s.pages + s.files; // the total is discovered along the way, so the bar only moves forward
-      progress(results.length, n > 1 ? FIRST * n / (n + s.left) * Math.min(1, n / 10) : 2);
+      progress(n > 1 ? 100 * n / (n + s.left) * Math.min(1, n / 10) : 0);
     },
-    preparing: part => { if (part === 0) { phase(2); say(''); } progress(results.length, FIRST + (100 - FIRST) * part); },
+    preparing: done => { if (done === 0) { phase(2); say(''); } progress(100 * done); },
     // Ends when the user is back or clicks, and by itself now and then
     pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('expired')); } const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); if (away) { away = false; comeBack(); } },
@@ -490,7 +504,7 @@ async function run() {
   let halted = false;
   for (const [id, label] of jobs) {
     if (halted) { results.push({ id, label, error: t('notReached') }); continue; }
-    ui.title(label); phase(1);
+    nth = results.length; ui.title(label); rows(results); phase(1); meter(); tabTitle();
     ex = new Exporter({ root, course: id, dir, maxMB: +$('max').value || 0, interactive: $('inter').checked, linked: $('ext').checked, ui });
     try { const r = await ex.run(); halted = r.partial; results.push({ id, label, ex, ...r }); }
     catch (e) { console.error(e); halted = e instanceof StopError || e instanceof DiskError; results.push({ id, label, error: e.message }); }
