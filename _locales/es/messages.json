@@ -6,52 +6,34 @@
     "message": "Guarda un curso completo de Moodle como copia navegable sin conexión, con los archivos ordenados por sección."
   },
   "actionTitle": {
-    "message": "Exportar este curso de Moodle"
-  },
-  "save": {
-    "message": "Elegir carpeta y exportar"
+    "message": "Guardar este curso de Moodle"
   },
   "stop": {
     "message": "Detener"
   },
   "login": {
-    "message": "Inicia sesión en Moodle para continuar"
-  },
-  "done": {
-    "message": "Listo"
+    "message": "Iniciar sesión"
   },
   "retry": {
     "message": "Reintentar"
   },
   "images": {
-    "message": "Incluir archivos externos"
+    "message": "Archivos de otros sitios"
   },
   "imagesHint": {
-    "message": "De Google Drive, Dropbox y otros sitios, si son públicos. Pide acceso a todos los sitios, solo mientras exporta."
+    "message": "Google Drive, Dropbox… si son públicos."
   },
   "lessons": {
-    "message": "Incluir actividades interactivas"
+    "message": "Lecciones y SCORM"
   },
   "lessonsHint": {
-    "message": "Lecciones y SCORM. Pueden iniciar un temporizador o gastar un intento."
+    "message": "Al abrirse pueden gastar un intento o iniciar un temporizador."
   },
   "maxLabel": {
-    "message": "Omitir archivos de más de"
-  },
-  "pages": {
-    "message": "Páginas"
-  },
-  "files": {
-    "message": "Archivos nuevos"
-  },
-  "downloaded": {
-    "message": "Descargado"
+    "message": "Archivos de hasta"
   },
   "failed": {
     "message": "Sin guardar"
-  },
-  "skipped": {
-    "message": "Omitidos"
   },
   "external": {
     "message": "Solo en línea"
@@ -105,13 +87,13 @@
     "message": "No se ha abierto: tipo de actividad desconocido"
   },
   "about": {
-    "message": "Qué rastro deja una exportación"
+    "message": "Qué rastro deja guardar un curso"
   },
   "aboutLog": {
-    "message": "Tus profesores pueden ver en el registro de Moodle que has abierto casi todas las páginas en pocos minutos. No se puede deshacer."
+    "message": "Tus profesores verán en el registro que has abierto casi todo en pocos minutos. No se puede deshacer."
   },
   "aboutTicks": {
-    "message": "Las actividades que se completan al verlas quedan marcadas, y los mensajes de los foros pueden aparecer como leídos."
+    "message": "Algunas actividades y mensajes quedarán como vistos."
   },
   "aboutNever": {
     "message": "Nunca entrega tareas, empieza cuestionarios, vota ni publica."
@@ -123,7 +105,7 @@
     "message": "Entendido"
   },
   "riskTitle": {
-    "message": "¿Incluir actividades interactivas?"
+    "message": "¿Incluir lecciones y SCORM?"
   },
   "riskTimer": {
     "message": "Una lección empieza al instante, con su temporizador si lo tiene."
@@ -135,31 +117,28 @@
     "message": "Tus profesores pueden verlo y tú no puedes deshacerlo."
   },
   "riskInclude": {
-    "message": "Incluirlos"
+    "message": "Incluir"
   },
   "riskSkip": {
-    "message": "Seguir omitiéndolos"
+    "message": "No incluir"
   },
   "chooseFolder": {
-    "message": "Elige una carpeta"
-  },
-  "offline": {
-    "message": "Esperando la conexión. Pulsa para probar ahora."
+    "message": "Elegir carpeta"
   },
   "stalled": {
     "message": "El servidor dejó de responder"
   },
   "diskFull": {
-    "message": "El disco está lleno. Libera espacio y vuelve a exportar en el mismo sitio: lo ya guardado se conserva."
+    "message": "El disco está lleno. Libera espacio y vuelve a guardar en el mismo sitio: lo ya guardado se conserva."
   },
   "folderLost": {
-    "message": "La carpeta ya no está disponible. Vuelve a exportar en el mismo sitio: lo ya guardado se conserva."
+    "message": "La carpeta ya no está disponible. Vuelve a guardar en el mismo sitio: lo ya guardado se conserva."
   },
   "finishing": {
     "message": "Terminando lo que ya está guardado…"
   },
   "notReached": {
-    "message": "No se llegó: se detuvo la exportación"
+    "message": "No se llegó: se detuvo antes"
   },
   "copySearch": {
     "message": "Buscar en este curso"
@@ -167,11 +146,8 @@
   "copyNothing": {
     "message": "No se ha encontrado nada"
   },
-  "courses": {
-    "message": "Cursos: $1"
-  },
   "moreCourses": {
-    "message": "Elegir más cursos"
+    "message": "Más cursos"
   },
   "courseClosed": {
     "message": "Ya no tienes acceso a este curso"
@@ -192,13 +168,10 @@
     "message": "Claro u oscuro"
   },
   "newFolder": {
-    "message": "Si Chrome no aceptó la carpeta, crea otra dentro. Por ejemplo: Documentos / Moodle."
+    "message": "Si el navegador no aceptó la carpeta, crea otra dentro y elige esa."
   },
   "chooseCourses": {
     "message": "¿Qué cursos quieres guardar?"
-  },
-  "picked": {
-    "message": "$1 de $2"
   },
   "selectAll": {
     "message": "Seleccionar todos"
@@ -220,9 +193,6 @@
   },
   "fresh": {
     "message": "Novedades"
-  },
-  "export": {
-    "message": "Exportar"
   },
   "change": {
     "message": "Cambiar"
@@ -255,7 +225,7 @@
     "message": "Incompleta"
   },
   "exportAgain": {
-    "message": "Exportar de nuevo"
+    "message": "Guardar de nuevo"
   },
   "lastSaved": {
     "message": "Guardado por última vez"
@@ -275,17 +245,8 @@
   "oneKept": {
     "message": "1 ya guardado"
   },
-  "downloadedMB": {
-    "message": "$1 MB descargados"
-  },
-  "openIt": {
-    "message": "Abre $1 en esta carpeta"
-  },
   "nothingNew": {
     "message": "Sin novedades desde el $1"
-  },
-  "retryNote": {
-    "message": "Exporta de nuevo en el mismo sitio para reintentarlo. Lo ya guardado se conserva."
   },
   "mayChange": {
     "message": "No se ha abierto: podría crear o cambiar algo en Moodle"
@@ -303,7 +264,7 @@
     "message": "La copia no puede cambiar entre claro y oscuro"
   },
   "lostState": {
-    "message": "La próxima exportación no reconocerá esta copia y hará otra nueva"
+    "message": "La próxima vez no se reconocerá esta copia y se hará otra nueva"
   },
   "copyNoSearch": {
     "message": "No se guardó el texto para el buscador"
@@ -336,7 +297,7 @@
     "message": "Abre uno de tus cursos en Moodle"
   },
   "notMoodle": {
-    "message": "En $1 no hay ningún Moodle. Abre el tuyo y copia su dirección."
+    "message": "En $1 no hay ningún Moodle."
   },
   "noAnswer": {
     "message": "$1 no responde. Revisa la dirección."
@@ -352,5 +313,122 @@
   },
   "copyGone": {
     "message": "La copia ya no está donde se guardó. Si la has movido, abre index.html en su carpeta."
+  },
+  "manyCourses": {
+    "message": "$1 cursos"
+  },
+  "needFolder": {
+    "message": "Sin ese permiso no se puede guardar nada en la carpeta."
+  },
+  "notThere": {
+    "message": "Ya no existe"
+  },
+  "serverError": {
+    "message": "El servidor respondió con un error ($1)"
+  },
+  "saving": {
+    "message": "Guardando…"
+  },
+  "saveCourse": {
+    "message": "Guardar curso"
+  },
+  "saveCourses": {
+    "message": "Guardar $1 cursos"
+  },
+  "folderExample": {
+    "message": "Por ejemplo: Documentos / Moodle"
+  },
+  "folderGone": {
+    "message": "«$1» ya no está. Elige la carpeta otra vez."
+  },
+  "oneMore": {
+    "message": "El navegador tiene que preguntarte algo más. Pulsa otra vez."
+  },
+  "oneCourse": {
+    "message": "1 curso"
+  },
+  "yourCourses": {
+    "message": "Tus cursos"
+  },
+  "options": {
+    "message": "Opciones"
+  },
+  "upTo": {
+    "message": "hasta $1 MB"
+  },
+  "beforeSaving": {
+    "message": "Antes de guardar"
+  },
+  "expired": {
+    "message": "Tu sesión ha caducado"
+  },
+  "noConnection": {
+    "message": "Sin conexión"
+  },
+  "noReply": {
+    "message": "Moodle no responde"
+  },
+  "tryNow": {
+    "message": "Probar ahora"
+  },
+  "goesOn": {
+    "message": "Después continúa solo."
+  },
+  "progress": {
+    "message": "Progreso"
+  },
+  "nth": {
+    "message": "Curso $1 de $2"
+  },
+  "oneNew": {
+    "message": "1 nuevo"
+  },
+  "manyNew": {
+    "message": "$1 nuevos"
+  },
+  "courseSaved": {
+    "message": "Curso guardado"
+  },
+  "coursesSaved": {
+    "message": "$1 cursos guardados"
+  },
+  "oneFresh": {
+    "message": "1 novedad"
+  },
+  "manyFresh": {
+    "message": "$1 novedades"
+  },
+  "oneMissing": {
+    "message": "Falta 1 elemento"
+  },
+  "manyMissing": {
+    "message": "Faltan $1 elementos"
+  },
+  "notFinished": {
+    "message": "Copia incompleta"
+  },
+  "oneUnfinished": {
+    "message": "1 curso sin terminar"
+  },
+  "manyUnfinished": {
+    "message": "$1 cursos sin terminar"
+  },
+  "notSaved": {
+    "message": "No se ha podido guardar"
+  },
+  "goOn": {
+    "message": "Continuar"
+  },
+  "openEach": {
+    "message": "Abre index.html en la carpeta de cada curso"
+  },
+  "lostList": {
+    "message": "Falta la página con todos tus cursos"
+  },
+  "goesOnOnline": {
+    "message": "Continúa solo cuando vuelva la conexión."
+  },
+  "folder": {
+    "message": "Carpeta"
   }
 }

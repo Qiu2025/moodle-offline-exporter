@@ -1,4 +1,4 @@
-// Access to every site, which only "Include external files" needs, and only while exporting
+// Access to every site, which only "Files from other sites" needs, and only while exporting
 export const EVERYWHERE = ['http://*/*', 'https://*/*'];
 
 // Gives it back, and takes away the rules for the tabs of an export and the tabs, unless one is running: the last
