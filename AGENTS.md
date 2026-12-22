@@ -35,6 +35,26 @@ carried out.
 - The project is written in English: code, comments, docs, commits. Text a user
   sees lives in `_locales`, in every language there, never in the code.
 
+## Design
+
+Minimal, and no unneeded explanation. The best design says what it means through
+visual elements, not through a pile of text.
+
+- Show it before writing it: an icon, a shape, a colour or a position first, and
+  words only for what those cannot say.
+- One main action per screen. What is secondary is folded or left out.
+- Say things in the user's words, short, and name the result rather than the
+  mechanism. An option says what it includes or skips, and what it risks.
+- Text stays where a wrong guess would cost the user something, such as a
+  permission or a step that cannot be undone.
+- Never ask, or make the user wait or click, for what the program can work out.
+- Motion only to show that something is going on, never as decoration.
+- Nothing flashes, jumps or changes under the user's eyes while a page opens.
+- An empty state is hidden or useful, not a sentence saying that it is empty.
+- A number means one thing: do not show as new what was already there.
+- Everything fits the window, is readable in light and dark, and works with the
+  keyboard.
+
 ## Safety of the exporter
 
 - Links are opened by allowlist only. Never open one that could submit, delete,
