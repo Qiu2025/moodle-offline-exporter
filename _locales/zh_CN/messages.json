@@ -259,5 +259,8 @@
   },
   "writing": {
     "message": "正在写入 $1"
+  },
+  "waiting": {
+    "message": "正在等待 $1"
   }
 }

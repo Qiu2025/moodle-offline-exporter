@@ -173,6 +173,9 @@ async function start() {
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); },
   };
   const leave = e => e.preventDefault(); addEventListener('beforeunload', leave);
+  // The browser may freeze or drop a tab left in the background, but not one that holds a lock
+  let release; navigator.locks.request('export', { mode: 'shared' }, () => new Promise(r => { release = r; }));
+  const me = await chrome.tabs.getCurrent(); await chrome.tabs.update(me.id, { autoDiscardable: false }).catch(() => {});
   let halted = false;
   for (const [id, label] of jobs) {
     if (halted) { results.push({ id, label, error: t('notReached') }); continue; }
@@ -183,7 +186,7 @@ async function start() {
     for (const k in total) total[k] += ex.count[k];
   }
   finish(results, await writeLibrary(dir).catch(console.error));
-  removeEventListener('beforeunload', leave);
+  removeEventListener('beforeunload', leave); release?.(); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
   // Access to every site is only for this export; access to Moodle stays, for the next course
   if (await chrome.permissions.contains({ origins: EVERYWHERE })) await chrome.permissions.remove({ origins: EVERYWHERE }).catch(console.error);
 }

@@ -20,12 +20,13 @@ export class StopError extends Error {}
 export class DiskError extends Error {}   // nothing more can be saved, so there is no point in going on
 
 const STALL = 60000;               // a connection silent for this long is given up
-const LOAD = 45000;                // a page still loading is captured as it is
+const HUSH = 15000;                // the same for the pictures of other sites, which may be long gone
+const LOAD = 45000;                // a page that has not begun by then is given up
 const NOTE = 5000;                 // how often what is already saved is written down
-const FREEZE = 90000;              // and so is a page that does not answer
+const FREEZE = 90000;              // so is a page that does not answer
 function within(ms, promise) {
   let timer;
-  return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error(t('stalled'))), ms); })]).finally(() => clearTimeout(timer));
+  return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error(t('stalled')), { stalled: true })), ms); })]).finally(() => clearTimeout(timer));
 }
 
 function limiter(n) {
@@ -47,6 +48,7 @@ export class Exporter {
     this.queue = []; this.running = 0;
     this.later = [];             // failed once: tried again when everything else is done
     this.assets = new Map();     // url -> Promise<path|null>
+    this.silent = new Set();     // other sites that do not answer
     this.sheets = [];            // stylesheets being finished
     this.taken = new Set();      // paths in use, lower case because Windows and macOS ignore case
     this.dirs = new Map();
@@ -139,14 +141,14 @@ export class Exporter {
     })().finally(() => { this.checking = null; });
     return this.checking;
   }
-  async get(url) {
+  async get(url, patience = STALL) {
     const own = url.startsWith(this.rules.root + '/');
     for (let i = 0; ; i++) {
       this.check();
       let err;
       try {
         const ctl = new AbortController();
-        const r = await within(STALL, fetch(url, { credentials: own ? 'include' : 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([ctl.signal, this.halt.signal]) })).catch(e => { ctl.abort(); throw e; });
+        const r = await within(patience, fetch(url, { credentials: own ? 'include' : 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([ctl.signal, this.halt.signal]) })).catch(e => { ctl.abort(); throw e; });
         r.giveUp = () => ctl.abort(new Error(t('stalled')));
         if (own && this.loginUrl(r.url)) { r.body?.cancel(); err = new Error(t('noAccess')); }
         else if (r.ok) return r;
@@ -297,21 +299,21 @@ export class Exporter {
   }
   async render(tabId, url) {
     this.check();
-    await new Promise((resolve, reject) => {
+    const whole = await new Promise((resolve, reject) => {
       let started = false;
-      const done = f => { chrome.tabs.onUpdated.removeListener(on); chrome.tabs.onRemoved.removeListener(gone); clearTimeout(timer); f(); };
-      const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') { started = true; chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', injectImmediately: true, func: quicken }).catch(() => {}); } if (ch.status === 'complete' && started) done(resolve); };
+      const done = f => { chrome.tabs.onUpdated.removeListener(on); chrome.tabs.onRemoved.removeListener(gone); clearTimeout(timer); clearTimeout(early); f(); };
+      const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') { started = true; chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', injectImmediately: true, func: quicken }).catch(() => {}); } if (ch.status === 'complete' && started) done(() => resolve(true)); };
       const gone = id => { if (id === tabId) { this.stopped = true; done(() => reject(new StopError(t('tabClosed')))); } };
-      const timer = setTimeout(async () => { // capture anyway when an external resource hangs, but not if the tab still shows the page before
-        const tab = await chrome.tabs.get(tabId).catch(() => null);
-        done(tab?.pendingUrl ? () => reject(new Error(t('stalled'))) : resolve);
-      }, LOAD);
+      // Capture it anyway when a picture hangs, but not if the tab still shows the page before
+      const shown = async () => { const tab = await chrome.tabs.get(tabId).catch(() => null); return started && tab && !tab.pendingUrl; };
+      const early = setTimeout(async () => { if (await shown()) done(() => resolve(false)); }, LOAD / 3);
+      const timer = setTimeout(async () => { done(await shown() ? () => resolve(false) : () => reject(new Error(t('stalled')))); }, LOAD);
       chrome.tabs.onUpdated.addListener(on); chrome.tabs.onRemoved.addListener(gone);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
     const thaw = setTimeout(() => chrome.tabGroups.update(this.group, { collapsed: false }).catch(() => {}), 20000); // in case it was frozen all the same
     try {
-      const [ready] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady }));
+      const [ready] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady, args: [whole] }));
       const [r] = await within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot }));
       if (!r?.result) throw new Error(t('captureFailed'));
       if (ready?.result?.length > 5) r.result.html = r.result.html.replaceAll(ready.result, '');
@@ -473,7 +475,14 @@ export class Exporter {
   }
   async fetchAsset(url) {
     if (!this.rules.isAsset(url)) throw new Error(t('notAsset'));
-    const { type, buf } = await this.net(async () => { const r = await this.get(url); return { type: (r.headers.get('content-type') || '').split(';')[0], buf: await this.bytes(r) }; });
+    const { host } = new URL(url), own = url.startsWith(this.rules.root + '/');
+    const { type, buf } = await this.net(async () => {
+      if (this.silent.has(host)) throw new Error(t('stalled')); // it did not answer for another picture either
+      const slow = setTimeout(() => this.ui.log(t('waiting', host)), 5000);
+      try { const r = await this.get(url, own ? STALL : HUSH); return { type: (r.headers.get('content-type') || '').split(';')[0], buf: await this.bytes(r) }; }
+      catch (e) { if (!own && e.stalled) this.silent.add(host); throw e; }
+      finally { clearTimeout(slow); }
+    });
     if (isHtml(type)) throw new Error(t('notAsset'));
     let name = safeName(decodeURIComponent(new URL(url).pathname.split('/').pop() || 'x'), 50);
     const ext = EXT[type]; if (ext && !(ext === '.jpg' && /\.jpe?g$/i.test(name)) && !name.toLowerCase().endsWith(ext)) name += ext;
