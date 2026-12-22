@@ -56,7 +56,7 @@ export async function startMoodle() {
     if (path === '/' && !site.loggedIn) return visitor('Portada', site.guests ? '' : 'notloggedin'); // for everyone, like that of many sites
     if (path.startsWith('/login/')) return visitor('Login', 'notloggedin');
     if (path === '/theme/image.php/otra.css') return send('text/css', '@import url(/campus/theme/styles.php/1/all);');
-    if (path.startsWith('/theme/styles.php')) return send('text/css', '@import url(/campus/theme/image.php/otra.css); .collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)}');
+    if (path.startsWith('/theme/styles.php')) return send('text/css', '@import url(/campus/theme/image.php/otra.css); .collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)} h1{filter:url(\'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><filter id="r"><feOffset/></filter></svg>#r\')}');
     if (path.startsWith('/theme/image.php')) return send('image/png', PNG);
     if (path.startsWith('/theme/font.php')) return send('font/woff2', 'font');
     if (req.headers.host.startsWith('127.0.0.2')) { // another site

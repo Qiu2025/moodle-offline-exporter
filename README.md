@@ -19,7 +19,7 @@ To update, replace the contents of that folder with the new release and click th
 1. Log in to Moodle and open the course.
 2. Click the extension's icon, then the large button. Allow access to your Moodle and choose where to save. The browser does not accept Documents, Desktop or Downloads themselves, but it does accept a folder inside them; if yours has other things in it, the courses go into a `Moodle` folder there. If no folder prompt follows, click the button again. The folder is remembered, and the pages are read again each time, but files already saved there are not downloaded again.
 3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called Moodle: the pages are read there.
-4. Open `index.html` in the course folder.
+4. Click **Open the copy**, or open `index.html` in the course folder whenever you like.
 
 If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.
 
@@ -90,7 +90,8 @@ External tools and activity types the extension does not know are never opened. 
 - The extension uses the session already open in your browser. It does not read your password, and has no server of its own or tracking.
 - On this computer it remembers only your options, the last folder, the address of your Moodle and a history of your exports: course, date, folder and counts. **Clear history** deletes it, and the copies stay.
 - Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites.
-- Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle.
+- Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle, but **Open the copy** shows them without scripts, so some look incomplete there. Open those from the folder if you trust them.
+- **Open the copy** shows the pages shut in a frame that can use neither the extension nor the network. Nothing leaves your computer unless you click a link to another site.
 - The copy contains your teachers' material, your grades and classmates' names in forums. Do not share it.
 
 ## Compatibility
@@ -107,6 +108,8 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Cla
 | `crawler.js` | Opens pages, downloads files, rewrites links |
 | `capture.js` | Waits for a Moodle page to load and captures it |
 | `clean.js` | Takes out of a page what only works online |
+| `open.js` `copy.html` `copy.js` | Show a copy from the extension |
+| `frame.html` `frame.js` | The sandbox where its pages are drawn |
 | `offline.js` `theme-copy.js` | Sections, menus, search and colours in the offline copy |
 | `texts.js` | Reads the text inside documents for the search |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), which reads PDFs |

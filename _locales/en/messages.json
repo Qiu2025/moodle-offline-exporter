@@ -343,5 +343,14 @@
   },
   "needAccess": {
     "message": "Without that permission your courses cannot be read."
+  },
+  "openCopy": {
+    "message": "Open the copy"
+  },
+  "copyAsk": {
+    "message": "The browser asks again whether this folder may be read."
+  },
+  "copyGone": {
+    "message": "The copy is no longer where it was saved. If you moved it, open index.html in its folder."
   }
 }
