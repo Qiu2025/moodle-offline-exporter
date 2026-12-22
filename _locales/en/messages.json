@@ -23,9 +23,6 @@
   "retry": {
     "message": "Try again"
   },
-  "openCourse": {
-    "message": "Your Moodle"
-  },
   "images": {
     "message": "Include external files"
   },
@@ -197,15 +194,6 @@
   "newFolder": {
     "message": "If Chrome refused the folder, make one inside it. For example: Documents / Moodle."
   },
-  "openCourseHint": {
-    "message": "Or click the extension’s icon on your Moodle."
-  },
-  "openMoodle": {
-    "message": "Open Moodle"
-  },
-  "openMoodleHint": {
-    "message": "Log in if it asks you to. This page goes on by itself."
-  },
   "chooseCourses": {
     "message": "Which courses do you want to save?"
   },
@@ -319,5 +307,41 @@
   },
   "copyNoSearch": {
     "message": "The text for the search was not saved"
+  },
+  "startTitle": {
+    "message": "Save your Moodle courses to your computer"
+  },
+  "showCourses": {
+    "message": "Show my courses"
+  },
+  "looking": {
+    "message": "Looking for your courses…"
+  },
+  "whichMoodle": {
+    "message": "Which Moodle is yours?"
+  },
+  "logInFirst": {
+    "message": "Log in to your Moodle"
+  },
+  "comesBack": {
+    "message": "Your courses will then appear here."
+  },
+  "orIcon": {
+    "message": "Already logged in? Click the extension’s icon on your Moodle."
+  },
+  "goToMoodle": {
+    "message": "Go to Moodle"
+  },
+  "openACourse": {
+    "message": "Open one of your courses in Moodle"
+  },
+  "notMoodle": {
+    "message": "There is no Moodle at $1. Open yours and copy its address."
+  },
+  "noAnswer": {
+    "message": "$1 does not answer. Check the address."
+  },
+  "needAccess": {
+    "message": "Without that permission your courses cannot be read."
   }
 }
