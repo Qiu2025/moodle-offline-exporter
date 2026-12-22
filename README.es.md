@@ -19,7 +19,7 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 1. Inicia sesión en Moodle y abre el curso.
 2. Pulsa el icono de la extensión. La página muestra el curso y la carpeta a la que va: la primera vez, pulsa **Choose folder**; después, pulsa la propia carpeta para cambiarla. El navegador no admite Documentos, Escritorio ni Descargas tal cual, pero sí una carpeta que esté dentro; si la tuya contiene otras cosas, los cursos van a una carpeta `Moodle` dentro de ella. La carpeta se recuerda.
 3. Pulsa **Save course** y permite el acceso a tu Moodle y a la carpeta. Las páginas se vuelven a leer cada vez, pero los archivos ya guardados allí no se descargan de nuevo.
-4. Espera mientras descarga el curso y hace que funcione sin conexión, hasta que diga que está guardado. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado «Saving…»: ahí se leen las páginas.
+4. Espera mientras descarga el curso y crea la copia sin conexión, hasta que diga que está guardado. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado «Saving…»: ahí se leen las páginas.
 5. Pulsa **Open** (**Open my courses** si has guardado varios), o abre `index.html` en la carpeta del curso cuando quieras. La página muestra también qué hay de nuevo desde la última vez y qué falta, con su motivo.
 
 Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensión busca ahí tus cursos y solo te muestra Moodle si tienes que iniciar sesión; después vuelve sola. Si la dirección es una página con enlaces a varios Moodle, te pregunta cuál es el tuyo.
