@@ -35,13 +35,13 @@ Exporting again to the same place downloads only the files that are missing or h
 
 ### Options
 
-All are off by default, which suits most courses. Your choices are remembered, except **Lessons and SCORM**, which is off again every time.
+All are off by default, which suits most courses. Your choices are remembered, except **Include interactive activities**, which is off again every time.
 
 | Option | Default | When on |
 | --- | --- | --- |
-| Files on other sites | Off | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which is given back when the export ends. |
-| Lessons and SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
-| Largest file | No limit | Skips files larger than the number of MB you enter. |
+| Include external files | Off | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which is given back when the export ends. |
+| Include interactive activities | Off, skipped | Opens lessons and SCORM packages too, after a second confirmation. See below for the consequences. |
+| Skip files larger than | No limit | Skips files larger than the number of MB you enter. |
 
 ## What you get
 
@@ -59,7 +59,7 @@ Every saved page has a search box: click the magnifying glass or press `/`. It l
 
 ## What does not work offline
 
-- Content on other sites, such as YouTube or Teams. The links stay on the pages and the report lists them. **Files on other sites** saves those that are public files.
+- Content on other sites, such as YouTube or Teams. The links stay on the pages and the report lists them. **Include external files** saves those that are public files.
 - H5P activities, which are saved as a picture of their first screen.
 - Anything that needs the server, such as posting or submitting. Those buttons and the menus of the site are left out of the copy.
 

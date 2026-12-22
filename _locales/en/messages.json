@@ -27,22 +27,22 @@
     "message": "Your Moodle"
   },
   "images": {
-    "message": "Files on other sites"
+    "message": "Include external files"
   },
   "imagesHint": {
-    "message": "Public files on Google Drive, Dropbox and the like, and images. Asks for access to all sites, only while exporting."
+    "message": "Files and images on Google Drive, Dropbox and other sites that the course links to, if they are public. Needs access to all sites, only while exporting."
   },
   "lessons": {
-    "message": "Lessons and SCORM"
+    "message": "Include interactive activities"
   },
   "lessonsHint": {
-    "message": "Opening them can start a timer or use up an attempt."
+    "message": "Lessons and SCORM packages. Careful: opening them can start a timer or use up an attempt."
   },
   "maxHint": {
-    "message": "Larger files are skipped. Empty means no limit."
+    "message": "Leave it empty to download them all."
   },
   "maxLabel": {
-    "message": "Largest file"
+    "message": "Skip files larger than"
   },
   "pages": {
     "message": "Pages"
@@ -156,7 +156,7 @@
     "message": "Got it"
   },
   "riskTitle": {
-    "message": "Include lessons and SCORM?"
+    "message": "Include interactive activities?"
   },
   "riskTimer": {
     "message": "A lesson starts at once, with its timer if it has one."

@@ -27,22 +27,22 @@
     "message": "Tu Moodle"
   },
   "images": {
-    "message": "Archivos de otros sitios"
+    "message": "Incluir archivos externos"
   },
   "imagesHint": {
-    "message": "Archivos públicos de Google Drive, Dropbox y similares, e imágenes. Pide acceso a todos los sitios, solo mientras exporta."
+    "message": "Archivos e imágenes de Google Drive, Dropbox y otros sitios que enlaza el curso, si son públicos. Necesita acceso a todos los sitios, solo mientras exporta."
   },
   "lessons": {
-    "message": "Lecciones y SCORM"
+    "message": "Incluir actividades interactivas"
   },
   "lessonsHint": {
-    "message": "Abrirlas puede iniciar un temporizador o gastar un intento."
+    "message": "Lecciones y paquetes SCORM. Cuidado: abrirlas puede iniciar un temporizador o gastar un intento."
   },
   "maxHint": {
-    "message": "Los más grandes se omiten. Vacío: sin límite."
+    "message": "Déjalo vacío para descargarlos todos."
   },
   "maxLabel": {
-    "message": "Tamaño máximo por archivo"
+    "message": "Omitir archivos de más de"
   },
   "pages": {
     "message": "Páginas"
@@ -156,7 +156,7 @@
     "message": "Entendido"
   },
   "riskTitle": {
-    "message": "¿Incluir lecciones y SCORM?"
+    "message": "¿Incluir actividades interactivas?"
   },
   "riskTimer": {
     "message": "Una lección empieza al instante, con su temporizador si lo tiene."
