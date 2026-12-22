@@ -18,8 +18,8 @@ test('every language has the same messages with the same values to fill in', () 
 test('every message used exists, and every message is used', () => {
   const used = new Set(['lti', 'lesson', 'someplugin'].map(mod => whyNot(mod, false)));
   used.add(new Rules('https://example.com', 7).whyBlocked('https://example.com/mod/wiki/create.php?wid=1', false));
-  for (const f of ['app.js', 'crawler.js']) for (const m of read(f).matchAll(/\bt\('(\w+)'/g)) used.add(m[1]);
-  for (const m of read('app.html').matchAll(/data-(?:text|title|label)="(\w+)"/g)) used.add(m[1]);
+  for (const f of ['app.js', 'crawler.js', 'copy.js']) for (const m of read(f).matchAll(/\bt\('(\w+)'/g)) used.add(m[1]);
+  for (const f of ['app.html', 'copy.html']) for (const m of read(f).matchAll(/data-(?:text|title|label)="(\w+)"/g)) used.add(m[1]);
   for (const m of read('manifest.json').matchAll(/__MSG_(\w+)__/g)) used.add(m[1]);
   assert.deepEqual([...used].sort(), Object.keys(locales.en).sort());
 });

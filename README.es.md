@@ -19,7 +19,7 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 1. Inicia sesión en Moodle y abre el curso.
 2. Pulsa el icono de la extensión y después el botón grande. Permite el acceso a tu Moodle y elige dónde guardar. El navegador no admite Documentos, Escritorio ni Descargas tal cual, pero sí una carpeta que esté dentro; si la tuya contiene otras cosas, los cursos van a una carpeta `Moodle` dentro de ella. Si no aparece la ventana para elegir carpeta, pulsa el botón otra vez. La carpeta se recuerda, y las páginas se vuelven a leer cada vez, pero los archivos ya guardados allí no se descargan de nuevo.
 3. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado Moodle: ahí se leen las páginas.
-4. Abre `index.html` en la carpeta del curso.
+4. Pulsa **Abrir la copia**, o abre `index.html` en la carpeta del curso cuando quieras.
 
 Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensión busca ahí tus cursos y solo te muestra Moodle si tienes que iniciar sesión; después vuelve sola. Si la dirección es una página con enlaces a varios Moodle, te pregunta cuál es el tuyo.
 
@@ -90,7 +90,8 @@ Las herramientas externas y los tipos de actividad que la extensión no conoce n
 - La extensión usa la sesión que ya tienes abierta en el navegador. No lee tu contraseña, y no tiene servidor propio ni rastreo.
 - En este ordenador solo recuerda tus opciones, la última carpeta, la dirección de tu Moodle y un historial de tus exportaciones: curso, fecha, carpeta y cantidades. **Borrar historial** lo elimina, y las copias se conservan.
 - Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios.
-- Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle.
+- Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle, pero **Abrir la copia** los muestra sin scripts, así que algunos se ven incompletos ahí. Ábrelos desde la carpeta si te fías de ellos.
+- **Abrir la copia** muestra las páginas encerradas en un marco que no puede usar la extensión ni la red. Nada sale de tu ordenador salvo que pulses un enlace a otro sitio.
 - La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la compartas.
 
 ## Compatibilidad
@@ -107,6 +108,8 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost), y en 4.5 con Cla
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |
 | `capture.js` | Espera a que cargue una página de Moodle y la captura |
 | `clean.js` | Quita de una página lo que solo funciona con conexión |
+| `open.js` `copy.html` `copy.js` | Muestran una copia desde la extensión |
+| `frame.html` `frame.js` | El marco aislado donde se dibujan sus páginas |
 | `offline.js` `theme-copy.js` | Secciones, menús, búsqueda y colores en la copia sin conexión |
 | `texts.js` | Lee el texto de los documentos para el buscador |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), que lee los PDF |

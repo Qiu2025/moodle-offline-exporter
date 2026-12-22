@@ -343,5 +343,14 @@
   },
   "needAccess": {
     "message": "没有这个权限就无法读取你的课程。"
+  },
+  "openCopy": {
+    "message": "打开副本"
+  },
+  "copyAsk": {
+    "message": "浏览器需要你再次允许读取这个文件夹。"
+  },
+  "copyGone": {
+    "message": "副本已不在原来的位置。如果你移动过它，请打开其文件夹里的 index.html。"
   }
 }

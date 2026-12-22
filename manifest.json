@@ -21,6 +21,14 @@
     "service_worker": "background.js",
     "type": "module"
   },
+  "sandbox": {
+    "pages": [
+      "frame.html"
+    ]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src blob: data: 'unsafe-inline'; img-src blob: data:; media-src blob: data:; font-src blob: data:; base-uri 'none'; form-action 'none'"
+  },
   "action": {
     "default_title": "__MSG_actionTitle__",
     "default_icon": {

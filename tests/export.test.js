@@ -580,7 +580,7 @@ test('exports several courses, goes on after one that is closed, and lists them'
     await page.click('#theme'); assert.notEqual(await back(), before, 'light and dark do not swap in the list of courses');
     await page.locator('#mo-lens').click(); await page.keyboard.type('gradiente');
     await page.waitForSelector('#mo-search a');
-    assert.match(await page.locator('#mo-search a').first().getAttribute('href'), /\/Curso%20de%20prueba\/files\/.*#page=2$/);
+    assert.match(await page.locator('#mo-search a').first().getAttribute('href'), /^Curso%20de%20prueba\/files\/.*#page=2$/);
     assert.match(await page.locator('#mo-search a').first().innerText(), /Guía\.pdf/);
     await page.keyboard.press('Escape');
     await page.locator('li a', { hasText: 'Otro & curso' }).click();
@@ -928,4 +928,207 @@ test('a refused list of courses is said at the end and leaves nothing in its pla
   assert.match(await app.locator('#results > *').last().innerText(), /^Moodle\.html\n+Blocked by/);
   assert.deepEqual(await app.evaluate(async () => { const all = []; for await (const n of (await navigator.storage.getDirectory()).keys()) all.push(n); return all.sort(); }), ['Curso de prueba', 'Otro & curso']);
   await app.close();
+});
+
+// ---------- The copy opened from the extension ----------
+// Writes files into the folder of the test. files: path -> text
+const put = (app, files) => app.evaluate(async files => {
+  for (const [path, text] of Object.entries(files)) {
+    const names = path.split('/'), last = names.pop(); let dir = await navigator.storage.getDirectory();
+    for (const n of names) dir = await dir.getDirectoryHandle(n, { create: true });
+    const w = await (await dir.getFileHandle(last, { create: true })).createWritable(); await w.write(text); await w.close();
+  }
+}, files);
+// The page of the copy that a tab shows: where it is in the copy, and its frame once it is the only one left
+async function shown(tab, at) {
+  await tab.waitForFunction(at => decodeURIComponent(location.hash).startsWith('#' + at) || (!location.hash && at === 'index.html'), at);
+  await tab.waitForFunction(() => { const f = document.querySelectorAll('iframe'); return f.length === 1 && !f[0].style.visibility && !f[0].seen && (f[0].seen = true); }); // seen: not the page from before
+  const frame = await (await tab.$('iframe')).contentFrame(); await frame.waitForLoadState(); return frame;
+}
+const openTab = async (app, click) => (await Promise.all([browser.waitForEvent('page'), click()]))[0];
+
+test('the copy opens at once from the end of the export, and works as from its folder', async () => {
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done');
+  const tab = await openTab(app, () => app.getByRole('button', { name: 'Open the copy' }).click());
+  const wrong = []; tab.on('pageerror', e => wrong.push(e.message)); tab.on('console', m => { if (m.type() === 'error') wrong.push(m.text()); });
+  let page = await shown(tab, 'index.html');
+  assert.equal(await tab.title(), 'Curso de prueba');
+  const content = page.locator('#c1');
+  await page.locator('[data-for=sectiontoggler]').click(); assert.ok(!await content.isVisible(), 'section did not collapse');
+  await page.locator('[data-for=sectiontoggler]').click();
+  await content.getByText('Apuntes').click(); page = await shown(tab, 'pages/page-1.html');
+  await page.waitForLoadState('load'); assert.deepEqual(await page.$$eval('img', a => a.map(i => i.naturalWidth)), [1, 1], 'a picture is missing');
+  const dark = () => page.evaluate(() => document.documentElement.classList.contains('mo-dark'));
+  assert.equal(await dark(), false); await page.click('#mo-theme'); assert.equal(await dark(), true);
+  await tab.reload(); page = await shown(tab, 'pages/page-1.html'); assert.equal(await dark(), true, 'the choice of colours was forgotten');
+  await page.click('#mo-theme');
+  await tab.goBack(); page = await shown(tab, 'index.html');
+
+  await page.click('#mo-lens'); await tab.keyboard.type('gradiente'); await page.waitForSelector('#mo-search a'); // inside the PDF, on its second page
+  await tab.keyboard.press('Enter');
+  await tab.waitForFunction(() => /^#files\/.*\.pdf#page=2$/.test(location.hash) && /^blob:.*#page=2$/.test(document.querySelector('iframe').src));
+  assert.equal(await tab.title(), 'Guía.pdf');
+  await tab.goBack(); page = await shown(tab, 'index.html');
+  await tab.evaluate(() => { location.hash = 'pages/assign-14.html'; }); page = await shown(tab, 'pages/assign-14.html');
+  assert.equal(await page.frameLocator('iframe.h5p-player').getByText('Ejercicio interactivo').count(), 1, 'an H5P exercise cannot be seen');
+  await tab.evaluate(() => { location.hash = 'pages/no-existe.html'; }); await tab.getByText('not in the offline copy').waitFor();
+  await tab.getByRole('button').click(); await shown(tab, 'index.html');
+  assert.deepEqual(wrong, []);
+  await tab.close(); await app.close();
+});
+
+// A course written by hand. prepare: runs first in the tab that shows it, and in its frames
+async function openFolder(files, folder = 'Curso', prepare = () => {}) {
+  const app = await openApp(); await clear(app);
+  await put(app, { 'Curso/index.html': '<title>Curso</title><h1>Curso</h1>', 'Curso/export-data.json': '{"title":"Curso","course":"https://example.com/course/view.php?id=1"}', ...files });
+  await app.evaluate(async () => { const dir = await navigator.storage.getDirectory(); await (await import('./open.js')).store('readwrite', s => s.put(dir, 'copy')); });
+  const tab = await browser.newPage(); await tab.addInitScript(prepare); await tab.goto(`chrome-extension://${id}/copy.html?${new URLSearchParams({ folder })}`);
+  return [tab, app];
+}
+// Everything a page can try, each telling the server and leaving a mark if it gets through
+const hostile = () => {
+  const out = `${site.other}/fuga-`, run = name => `document.documentElement.dataset.ran = '${name}'; new Image().src = '${out}${name}'; top.postMessage('${name}', '*'); top.document.title = 'ran'`;
+  const doc = name => `<script>parent.document.documentElement.dataset.ran = '${name}'; ${run(name)}</script>`;
+  return `<!DOCTYPE html><html onclick="${run('raiz')}"><head><title>Entrega</title><base href="${out}base/"><meta http-equiv="refresh" content="0;url=${out}refresh"><meta http-equiv="refresh" content="1;url=javascript:${run('refreshjs')}">
+    <link rel="prefetch" href="${out}prefetch"><link rel="preconnect" href="${site.other}"><link rel="stylesheet" href="${out}css"><link rel="stylesheet" href="mal.css"><link rel="modulepreload" href="${out}modulo">
+    <style>@import url("${out}import"); @import '${out}import2'; body { background: url(${out}fondo) } h1 { background: u\\72l(${out}escape) }</style>
+    <script>${run('script')}</script><script src="mal.js"></script><script src="${out}js"></script><script type="module">import '${out}modulo2'</script><script type="speculationrules">{"prefetch":[{"source":"list","urls":["${out}especula"]}]}</script></head>
+    <body onload="${run('onload')}" background="${out}background"><h1>Trabajo de clase</h1>
+    <img src="x" onerror="${run('onerror')}"><img src="${out}img"><img srcset="${out}srcset 1x"><picture><source srcset="${out}picture"><img></picture><img src="dibujo.svg" alt="svg">
+    <svg onload="${run('svgload')}"><script>${run('svgscript')}</script><use href="${out}use#a"/><image href="${out}image"/><animate onbegin="${run('animate')}" attributeName="x" dur="1s"/><foreignObject><iframe src="${out}foreign"></iframe></foreignObject></svg>
+    <iframe src="javascript:${run('framejs')}"></iframe><iframe src="${out}frame"></iframe><iframe src="data:text/html,<script>top.postMessage('data','*')</script>"></iframe><iframe src="otra.html"></iframe><iframe src="../../index.html"></iframe>
+    <iframe srcdoc="${esc(doc('srcdoc') + `<img src=x onerror="${run('srcdocerror')}"><iframe src="${out}srcdocframe"></iframe>`)}"></iframe>
+    <object data="${out}object"></object><object data="otra.html"></object><embed src="${out}embed"><embed src="dibujo.svg"><video src="${out}video" poster="${out}poster" autoplay></video><audio src="${out}audio" autoplay></audio>
+    <form action="${out}form" id="f"><input name="clave" value="1" autofocus onfocus="${run('onfocus')}"><button formaction="${out}formaction">Entrar</button></form><details open ontoggle="${run('ontoggle')}"></details>
+    <noscript><p title="</noscript><img src=x onerror=${run('noscript').replaceAll(' ', '')}>"></p></noscript><template><script>${run('template')}</script></template><div><template shadowrootmode="open"><img src=x onerror="${run('shadow')}"></template></div>
+    <a id="js" href="javascript:${run('enlace')}">javascript</a><a id="ping" href="#nada" ping="${out}ping">ping</a><a id="otro" href="../../../Otro/index.html">otro</a><a id="puntos" href="..%2f..%2f..%2fOtro%2findex.html">puntos</a><a id="barras" href="..%5c..%5c..%5cOtro%5cindex.html">barras</a>
+    <img class="ajena" src="../../../Otro/foto.svg"><img class="ajena" src="..%2f..%2f..%2fOtro%2ffoto.svg"></body></html>`;
+};
+const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const dibujo = ran => `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" onload="top.postMessage('svg','*')"><script>top.postMessage('svg','*');new Image().src='${site.other}/fuga-${ran}'</script><image href="${site.other}/fuga-svgimage"/><rect width="20" height="20"/></svg>`;
+const evil = () => ({
+  'Curso/files/01 - Tema/entrega.html': hostile(), 'Curso/files/01 - Tema/otra.html': '<script>top.postMessage("otra","*")</script>', 'Curso/files/01 - Tema/mal.js': 'document.documentElement.dataset.ran = "archivo"',
+  'Curso/files/01 - Tema/mal.css': `@import url("${site.other}/fuga-css2"); h1 { color: rgb(1, 2, 3); background: url(${site.other}/fuga-css3) }`, 'Curso/files/01 - Tema/dibujo.svg': dibujo('svg'),
+  'Otro/index.html': '<title>Otro</title>NOTAS DE OTRO', 'Otro/export-data.json': '{"title":"Otro","course":"https://example.com/course/view.php?id=2"}', 'Otro/foto.svg': dibujo('ajena'),
+});
+const leaks = () => site.hits.filter(h => /fuga/.test(h));
+// Nothing ran in any frame, nor told the page around them, nor reached the server
+async function nothing(tab, why) {
+  await tab.waitForTimeout(1500);
+  for (const f of tab.frames()) { // one that the browser refused to open may never answer
+    const ran = await Promise.race([f.evaluate(() => document.documentElement?.dataset.ran).catch(() => {}), new Promise(r => setTimeout(r, 1000))]);
+    assert.equal(ran, undefined, `${why}: ran in ${f.url()}`);
+  }
+  assert.deepEqual(await tab.evaluate(() => window.heard), [], `${why}: something ran`); assert.deepEqual(leaks(), [], `${why}: something left`);
+}
+const hear = () => { if (window === top) { window.heard = []; addEventListener('message', e => heard.push(String(e.data))); } };
+
+test('nothing in an uploaded page runs, leaves or reaches another course when shown from the copy', async () => {
+  site.hits.length = 0;
+  const [tab, app] = await openFolder(evil(), 'Curso', hear), pages = browser.pages().length;
+  await shown(tab, 'index.html');
+  const open = async at => { await tab.evaluate(at => { location.hash = at; }, encodeURI(at)); return shown(tab, at); };
+  let page = await open('files/01 - Tema/entrega.html');
+  await nothing(tab, 'opened');
+  assert.equal(await page.locator('h1').evaluate(e => getComputedStyle(e).color), 'rgb(1, 2, 3)', 'the page lost its looks');
+  assert.equal(await page.locator('img[alt=svg]').evaluate(i => i.naturalWidth), 20, 'a picture beside it is missing');
+  assert.deepEqual(await page.$$eval('.ajena', a => a.map(i => i.naturalWidth)), [0, 0], 'shows a picture of another course');
+  for (const id of ['#js', '#ping', '#f button']) await page.click(id);
+  await page.press('#f input', 'Enter'); await nothing(tab, 'clicked');
+  for (const id of ['#otro', '#puntos', '#barras']) {
+    await page.click(id); await tab.getByText('not in the offline copy').waitFor(); await nothing(tab, id);
+    page = await open('files/01 - Tema/entrega.html');
+  }
+  await open('files/01 - Tema/dibujo.svg'); await nothing(tab, 'svg');
+  assert.equal(browser.pages().length, pages, 'a window was opened');
+  assert.equal(await tab.evaluate(() => location.pathname), '/copy.html');
+  await tab.close(); await app.close();
+});
+
+test('the sandbox alone holds a page that was not cleaned, and a program running in it', async () => {
+  site.hits.length = 0;
+  const [tab, app] = await openFolder(evil(), 'Curso', hear); await shown(tab, 'index.html');
+  await tab.evaluate(html => new Promise(ready => {
+    const f = document.querySelector('iframe'); f.onload = () => {
+      f.onload = null; const { port1, port2 } = new MessageChannel(); port1.onmessage = () => ready();
+      f.contentWindow.postMessage({ html, files: [], key: 'x', kept: {} }, '*', [port2]);
+    }; f.src = 'frame.html';
+  }), hostile().replace(/<meta http-equiv="refresh"[^>]*>/g, ''));
+  await nothing(tab, 'not cleaned');
+  const got = await (await (await tab.$('iframe')).contentFrame()).evaluate(async out => {
+    const got = {}, attempt = async (name, work) => { try { got[name] = await Promise.race([work(), new Promise((_, no) => setTimeout(no, 1000))]); } catch { /* refused */ } };
+    await attempt('chrome', () => chrome.runtime?.id || chrome.tabs || chrome.scripting || chrome.permissions);
+    await attempt('storage', () => localStorage.length); await attempt('session', () => sessionStorage.length); await attempt('cookie', () => { document.cookie = 'a=1'; return document.cookie; });
+    await attempt('database', () => new Promise((ok, no) => { const o = indexedDB.open('export'); o.onsuccess = () => ok('open'); o.onerror = no; }));
+    await attempt('folder', () => navigator.storage.getDirectory().then(() => 'open')); await attempt('worker', () => navigator.serviceWorker.controller || 'there');
+    await attempt('parent', () => parent.document.title); await attempt('file', () => fetch('file:///etc/hostname').then(() => 'read'));
+    await attempt('fetch', () => fetch(out + 'fetch').then(r => r.status)); await attempt('blind', () => fetch(out + 'blind', { mode: 'no-cors' }).then(r => r.type));
+    navigator.sendBeacon(out + 'beacon', 'x'); new WebSocket(out.replace('http', 'ws') + 'ws'); window.open(out + 'open'); try { top.location = out + 'top'; } catch { /* refused */ }
+    document.body.insertAdjacentHTML('beforeend', `<img src="${out}img2"><iframe src="${out}frame2"></iframe><form id="g" action="${out}form2"></form>`); document.getElementById('g').submit();
+    location.href = out + 'own'; return got;
+  }, `${site.other}/fuga-`);
+  assert.equal(JSON.stringify(got), '{}');
+  await tab.waitForTimeout(1500); assert.deepEqual(leaks(), []);
+  assert.equal(await tab.evaluate(() => location.pathname), '/copy.html');
+  await tab.close(); await app.close();
+});
+
+test('the page that shows the copy does not do what a program in it asks without a click', async () => {
+  site.hits.length = 0;
+  const [tab, app] = await openFolder({ ...evil(), 'Curso/assets/search-1.html': '<article><h2><a href="../index.html">Notas</a></h2><small></small><p>MIS NOTAS</p></article>', 'Otro/assets/search-2.html': '<article><h2><a href="../index.html">Notas</a></h2><small></small><p>OTRAS NOTAS</p></article>' }, 'Curso', () => {
+    window.heard = []; const post = MessagePort.prototype.postMessage; // a program that got hold of the way to ask
+    if (window !== top) MessagePort.prototype.postMessage = function (m, ...rest) { if (m.ready) { window.port = this; const got = this.onmessage; this.onmessage = e => { heard.push(JSON.stringify(e.data)); try { got(e); } catch { /* it did not ask */ } }; } return post.call(this, m, ...rest); };
+  });
+  await shown(tab, 'index.html'); const pages = browser.pages().length;
+  await tab.evaluate(() => { localStorage.removeItem('mo-theme'); localStorage.removeItem('theme'); });
+  const ask = async (at, ...asks) => {
+    await tab.evaluate(at => { location.hash = at; }, at); const page = await shown(tab, decodeURIComponent(at));
+    await page.evaluate(asks => { setTimeout(() => asks.forEach(a => port.postMessage(a)), 6000); }, asks); // by then nobody has clicked
+    await new Promise(r => setTimeout(r, 7000)); return (await page.evaluate(() => heard)).sort();
+  };
+  const out = `${site.other}/fuga-`;
+  assert.deepEqual(await ask('%66iles/01 - Tema/entrega.html', { go: out + 'go' }, { go: out + 'tab', tab: true }, { go: `javascript:fetch('${out}js')` }, { go: 'mal.js' }, { go: 'otra.html', tab: true }, { keep: ['theme', 'dark'] }, { keep: ['mo-theme', '<b>'] }, { keep: ['__proto__', 'x'] }, { texts: '../../assets/search-1.html', n: 0 }), [], 'an uploaded page was given the text of the course');
+  assert.deepEqual(await ask('index.html#x', { texts: '../Otro/assets/search-2.html', n: 0 }, { texts: '%2e%2e/Otro/assets/search-2.html', n: 0 }, { texts: 'export-data.json', n: 0 }, { texts: 'assets/search-1.html', n: 0 }), ['[0,[["Notas","index.html","","MIS NOTAS"]]]', '[0,null]', '[0,null]', '[0,null]']);
+  assert.deepEqual(await tab.evaluate(() => [localStorage.theme, localStorage['mo-theme']]), [undefined, undefined]);
+  assert.deepEqual(leaks(), []); assert.equal(browser.pages().length, pages, 'a window was opened'); assert.equal(await tab.evaluate(() => location.pathname), '/copy.html');
+  await tab.close(); await app.close();
+});
+
+test('the list of courses opens too, searches all of them and leads to each', async () => {
+  const course = (n, more = {}) => ({ [`Curso ${n}/index.html`]: `<title>Curso ${n}</title><h1>Curso ${n}</h1>`, [`Curso ${n}/export-data.json`]: JSON.stringify({ title: `Curso ${n}`, course: `https://example.com/course/view.php?id=${n}`, ...more }) });
+  const app = await openApp(); await clear(app);
+  await put(app, { ...course(1, { search: 'assets/search-1.html' }), 'Curso 1/assets/search-1.html': '<article><h2><a href="../pages/%C3%B1u.html">Página ñu</a></h2><small>Tema</small><p>raíces</p></article>', 'Curso 1/pages/ñu.html': '<title>ñu</title>Raíces cuadradas',
+    ...course(2), 'Curso 2/assets/search.js': 'window.moSearch = [["Vieja","index.html","","raíces de antes"]];' }); // as versions before 1.13.1 left it
+  const tab = await openTab(app, () => app.evaluate(async () => { const dir = await navigator.storage.getDirectory(); await (await import('./crawler.js')).writeLibrary(dir); await (await import('./open.js')).openCopy(dir); }));
+  let page = await shown(tab, 'index.html');
+  assert.deepEqual(await page.locator('li a').evaluateAll(a => a.map(x => x.firstChild.textContent)), ['Curso 1', 'Curso 2']);
+  await page.click('#mo-lens'); await page.fill('#mo-search input', 'raices');
+  await page.waitForFunction(() => document.querySelectorAll('#mo-search a').length === 2);
+  await page.locator('#mo-search a', { hasText: 'Página ñu' }).click();
+  await tab.waitForURL(/folder=Curso\+1#pages/); page = await shown(tab, 'pages/ñu.html'); assert.equal(await tab.title(), 'ñu');
+  await tab.goBack(); page = await shown(tab, 'index.html');
+  await page.locator('li a', { hasText: 'Curso 2' }).click(); await tab.waitForURL(/folder=Curso\+2#index/); page = await shown(tab, 'index.html');
+  assert.equal(await page.innerText('h1'), 'Curso 2');
+  await tab.close(); await app.close();
+});
+
+test('a copy that cannot be opened says why, and asks again when the browser forgot the permission', async () => {
+  const files = { 'Curso/files/tarea.docx': 'tarea', 'Curso/index.html': '<title>Curso</title><iframe srcdoc="<a href=index.html#dentro>Dentro</a>"></iframe><a href="files/tarea.docx">Tarea</a><a id="fuera" href="https://example.com/x">Fuera</a>' };
+  const [tab, app] = await openFolder(files, 'Curso', () => {
+    if (!window.chrome?.tabs) return; let may = sessionStorage.may || 'prompt';
+    FileSystemHandle.prototype.queryPermission = async () => may; FileSystemHandle.prototype.requestPermission = async () => { may = sessionStorage.may = navigator.userActivation.isActive ? 'granted' : 'denied'; return may; };
+  });
+  await tab.getByText('asks again').waitFor(); await tab.getByRole('button', { name: 'Open the copy' }).click();
+  const page = await shown(tab, 'index.html');
+  assert.equal(await page.frameLocator('iframe').getByText('Dentro').getAttribute('href'), null, 'a link that leads to nothing');
+  const [got] = await Promise.all([tab.waitForEvent('download'), page.getByText('Tarea').click()]); // what the browser cannot show
+  assert.equal(got.suggestedFilename(), 'tarea.docx'); assert.equal(fs.readFileSync(await got.path(), 'utf8'), 'tarea');
+  const other = await openTab(app, () => page.click('#fuera')); assert.equal(await other.evaluate(() => window.opener), null); await other.close();
+  await clear(app); await tab.reload(); await tab.getByText('no longer where it was saved').waitFor();
+  assert.ok(!await tab.getByRole('button').isVisible());
+  await app.evaluate(async () => (await import('./open.js')).openCopy(await (await navigator.storage.getDirectory()).getDirectoryHandle('Solo', { create: true }), 'Solo'));
+  await put(app, { 'Solo/index.html': '<title>Solo</title>' }); // the folder of the course itself was the one chosen
+  await tab.goto(`chrome-extension://${id}/copy.html?folder=Solo`); await shown(tab, 'index.html'); assert.equal(await tab.title(), 'Solo');
+  await Promise.all(browser.pages().filter(p => /copy\.html/.test(p.url())).map(p => p.close())); await app.close();
 });

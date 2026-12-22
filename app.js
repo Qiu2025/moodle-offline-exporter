@@ -2,6 +2,7 @@ import { Exporter, StopError, DiskError, writeLibrary, homeFor } from './crawler
 import { t, translatePage } from './i18n.js';
 import { detect, moodlesIn, loggedIn } from './detect.js';
 import { EVERYWHERE, giveBack } from './access.js';
+import { store, openCopy } from './open.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -289,7 +290,8 @@ function finish(results, library) {
     q.set('pick', [...chosen].join()); history.replaceState(null, '', '?' + q);
   } else { ring(100); state('done'); }
   if (!one) title(t('courses', results.length));
-  const where = (parts, file) => make('div', 'row', ...line('i-folder', parts.filter(Boolean).join(' / '), t('openIt', file)));
+  const open = make('button', 'open', t('openCopy')); open.onclick = () => openCopy(place, one ? one.folder : '');
+  const where = (parts, file) => make('div', 'row', ...line('i-folder', parts.filter(Boolean).join(' / '), t('openIt', file)), open);
   say(one && one.error || '');
   if (!one || one.ex) {
     $('results').hidden = false;
@@ -337,12 +339,6 @@ addEventListener('online', () => wake());
 chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === 'complete' && root && tab.url?.startsWith(root + '/')) wake(); });
 
 // The folder is remembered, so that exporting again takes one click
-const store = (mode, work) => new Promise((ok, no) => {
-  const open = indexedDB.open('export', 1);
-  open.onupgradeneeded = () => open.result.createObjectStore('kept');
-  open.onerror = () => no(open.error);
-  open.onsuccess = () => { const r = work(open.result.transaction('kept', mode).objectStore('kept')); r.onsuccess = () => { ok(r.result); open.result.close(); }; r.onerror = () => no(r.error); };
-});
 function setPlace(dir) {
   place = dir || null; $('place').hidden = !place;
   if (place && document.body.dataset.state === 'folder') state('idle');
