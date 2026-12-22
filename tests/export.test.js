@@ -85,6 +85,26 @@ test('the first export explains its traces and starts only once they are accepte
   await app.close();
 });
 
+test('the folder is remembered, and asked for again once it is gone', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(async () => {
+    localStorage.asked = 0; const top = await navigator.storage.getDirectory();
+    window.showDirectoryPicker = async () => { localStorage.asked++; return top.getDirectoryHandle('Mis cursos', { create: true }); };
+  });
+  const asked = () => app.evaluate(() => +localStorage.asked);
+  if (await app.locator('#place').isVisible()) await app.click('#change'); else { await app.click('#go'); await state(app, 'done'); }
+  assert.equal(await asked(), 1);
+  await app.reload(); await app.waitForSelector('#place:not([hidden])');
+  assert.equal(await app.innerText('#place-name'), 'Mis cursos');
+  await app.click('#go'); await state(app, 'done');
+  assert.equal(await asked(), 1, 'asked for a folder it knows');
+  await clear(app); await app.reload(); await app.waitForSelector('#place:not([hidden])');
+  await app.click('#go'); await state(app, 'folder');
+  assert.ok(await app.locator('#place').isHidden());
+  await app.evaluate(() => new Promise(r => { indexedDB.deleteDatabase('export').onsuccess = r; }));
+  await app.close();
+});
+
 test('lessons and SCORM are opened only after a second confirmation', async () => {
   const app = await openApp();
   const toggle = app.locator('label:has(#inter)');
@@ -330,6 +350,8 @@ test('exports a course that opens straight on its only activity', async () => {
   assert.ok(now.some(f => /^files\/.+\/Tema- repaso\.pdf$/.test(f)), `got ${now.filter(f => f.startsWith('files'))}`);
   assert.match(index(), /href="files\/[^"]+\/Tema-%20repaso\.pdf"/);
   const report = fs.readFileSync(path.join(at, 'report.html'), 'utf8');
+  assert.equal(await more.evaluate(() => localStorage.ext), '1');
+  await more.evaluate(() => localStorage.removeItem('ext'));
   assert.ok(report.includes('privado.pdf') && !report.includes('apuntes.pdf'), 'the report does not match what was saved');
   await more.close();
 });

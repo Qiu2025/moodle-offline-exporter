@@ -17,7 +17,7 @@ To update, replace the contents of that folder with the new release and click th
 ## Use
 
 1. Log in to Moodle and open the course.
-2. Click the extension's icon, then the large button. Allow access to your Moodle and choose where to save: a new folder, because the browser does not allow Documents, Desktop or Downloads themselves. If no folder prompt follows, click the button again.
+2. Click the extension's icon, then the large button. Allow access to your Moodle and choose where to save: a new folder, because the browser does not allow Documents, Desktop or Downloads themselves. If no folder prompt follows, click the button again. The folder is remembered for the next time.
 3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called Moodle: the pages are read there.
 4. Open `index.html` in the course folder.
 
@@ -33,7 +33,7 @@ Exporting again to the same place downloads only the files that are missing or h
 
 ### Options
 
-All are off by default, which suits most courses.
+All are off by default, which suits most courses. Your choices are remembered, except **Lessons and SCORM**, which is off again every time.
 
 | Option | Default | When on |
 | --- | --- | --- |

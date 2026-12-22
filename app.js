@@ -14,7 +14,7 @@ const LOOK = { // state -> [icon, name of the button]
   folder: ['i-folder', t('chooseFolder')],
   login: ['i-login', t('login')], offline: ['i-wifi', t('offline')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
 };
-let ex, wake = () => {}, best = 0, name = '';
+let ex, wake = () => {}, best = 0, name = '', place = null; // place: the folder chosen the last time
 
 function state(s) {
   document.body.dataset.state = s;
@@ -116,6 +116,10 @@ function ask(id) {
 }
 $('info').onclick = () => ask('about');
 $('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } };
+// Remembered, except lessons and SCORM: those are agreed to each time
+$('ext').checked = !!localStorage.ext; $('max').value = localStorage.max || '';
+$('ext').onchange = () => { localStorage.ext = $('ext').checked ? 1 : ''; };
+$('max').onchange = () => { localStorage.max = $('max').value; };
 $('options').onsubmit = e => e.preventDefault();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
@@ -134,6 +138,33 @@ addEventListener('focus', () => wake());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 addEventListener('online', () => wake());
 
+// The folder is remembered, so that exporting again takes one click
+const store = (mode, work) => new Promise((ok, no) => {
+  const open = indexedDB.open('export', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('kept');
+  open.onerror = () => no(open.error);
+  open.onsuccess = () => { const r = work(open.result.transaction('kept', mode).objectStore('kept')); r.onsuccess = () => { ok(r.result); open.result.close(); }; r.onerror = () => no(r.error); };
+});
+function setPlace(dir) {
+  place = dir || null; $('place').hidden = !place;
+  if (place) $('place-name').textContent = $('place-name').title = place.name;
+  if (document.body.dataset.state === 'idle') { const label = place ? t('export') : t('save'); $('go').setAttribute('aria-label', label); $('go-text').textContent = label; }
+}
+async function choosePlace() {
+  const dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' });
+  localStorage.folder = 1; setPlace(dir);
+  await store('readwrite', s => s.put(dir, 'folder')).catch(console.error);
+  return dir;
+}
+// The folder of the last time, if it is still there and the user lets it be used; otherwise a new one
+async function findPlace() {
+  if (!place) return choosePlace();
+  if (await place.requestPermission({ mode: 'readwrite' }) !== 'granted') return null;
+  try { await place.keys().next(); return place; } catch { setPlace(null); throw new DOMException('', 'SecurityError'); } // moved or deleted: ask for another click
+}
+$('change').onclick = () => choosePlace().catch(() => {});
+const ready = store('readonly', s => s.get('folder')).then(setPlace).catch(() => {});
+
 const EVERYWHERE = ['http://*/*', 'https://*/*'];
 function origins() {
   if ($('ext').checked) return EVERYWHERE;
@@ -143,15 +174,17 @@ function origins() {
 async function start() {
   let dir;
   try {
+    await ready;
     if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) return;
-    dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' });
+    dir = await findPlace();
+    if (!dir) return;
   } catch (e) {
     // The permission prompt was open too long, so the browser wants another click
     if (e.name === 'SecurityError') state('folder');
     else if (e.name !== 'AbortError') { state('fail'); $('now').textContent = e.message; }
     return;
   }
-  localStorage.folder = 1; localStorage.root = root;
+  localStorage.root = root;
   state('run');
   const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0 };
   const ui = {
