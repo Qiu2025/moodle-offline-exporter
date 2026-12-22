@@ -15,7 +15,7 @@ const BLOCKS = 'calendar_month,calendar_upcoming,online_users,timeline,recentlya
 const kinds = ['collapse', 'toggleall', 'dropdown', 'tab', 'pill'];
 const LIVE = [...kinds.flatMap(k => [`[data-toggle="${k}"]`, `[data-bs-toggle="${k}"]`]), '[data-toggler="drawers"]', '#collapsesections', '.collapseexpand', '[class*="expand_"]', '[class*="contract_"]', '.ygtvitem *'].join();
 // Where a control is part of what the teacher wrote or the student answered
-const CONTENT = '.que,.choices,.mform,.no-overflow';
+const CONTENT = '.que,.choices,.choicegroups,.mform,.no-overflow';
 
 const words = el => el.textContent.replace(/\s+/g, '');
 const withoutLabels = el => { const c = el.cloneNode(true); c.querySelectorAll('.sr-only,.visually-hidden,.accesshide,label').forEach(e => e.remove()); return c; };
@@ -34,6 +34,7 @@ export function clean(doc, home, self) {
   const target = el => { const ref = el.getAttribute('data-bs-target') || el.getAttribute('data-target') || el.getAttribute('href') || ''; return !/^#./.test(ref) || doc.getElementById(decodeURIComponent(ref.slice(1))); };
   $(GONE).forEach(e => e.remove());
   $(BLOCKS).forEach(e => e.remove());
+  $('.choicegroups-membersnames.hidden,.choicegroups-descriptions.hidden').forEach(e => e.classList.remove('hidden')); // their buttons do not work here
   $('.navbar-brand,.navbar a[data-mo-online]').forEach(e => { e.setAttribute('href', home); e.removeAttribute('data-mo-online'); });
 
   for (const el of $('button,input[type="submit"],input[type="button"],input[type="image"],input[type="reset"]')) if (!(el.matches(LIVE) && target(el)) && !el.closest('.no-overflow')) el.remove();

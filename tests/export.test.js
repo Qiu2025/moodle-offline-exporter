@@ -209,6 +209,10 @@ test('exports the course, and the copy works offline', async () => {
     await page.locator('[href="#forum_overview"]').click(); assert.ok(await forum.isVisible(), 'panel without its content');
     assert.equal(await page.getByText('Cargando').count(), 0, 'panel that loads forever');
     assert.match(report, /Actividades \(quiz\)/);
+    await page.goto(pathToFileURL(path.join(dir, 'pages/choicegroup-13.html')).href);
+    assert.ok(await page.getByText('Compañera de equipo').isVisible(), 'the members of a group cannot be seen');
+    assert.ok(await page.locator('input[type=radio]:checked:disabled').isVisible(), 'the chosen group is lost');
+    assert.equal(await page.getByText('Mostrar miembros').count() + await page.locator('[type=submit]').count(), 0);
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     await content.getByText('Apuntes').click();
     assert.match(page.url(), /pages\/page-1\.html$/);

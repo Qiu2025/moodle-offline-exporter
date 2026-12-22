@@ -21,9 +21,9 @@ test('never opens a link that could change something', () => {
 });
 
 test('leaves activities with consequences closed', () => {
-  for (const mod of ['page', 'forum', 'quiz', 'assign']) assert.equal(whyNot(mod, false), null, mod);
+  for (const mod of ['page', 'forum', 'quiz', 'assign', 'choicegroup']) assert.equal(whyNot(mod, false), null, mod);
   for (const mod of ['lesson', 'scorm']) { assert.equal(whyNot(mod, false), 'mayStart', mod); assert.equal(whyNot(mod, true), null, mod); }
-  for (const [mod, why] of [['lti', 'sendsData'], ['someplugin', 'unknownType']]) for (const opted of [false, true]) assert.equal(whyNot(mod, opted), why, mod);
+  for (const [mod, why] of [['lti', 'sendsData'], ['someplugin', 'unknownType'], ['vpl', 'unknownType'], ['zoom', 'unknownType']]) for (const opted of [false, true]) assert.equal(whyNot(mod, opted), why, mod);
 });
 
 test('tells files, external sites and other sites under the same host apart', () => {
