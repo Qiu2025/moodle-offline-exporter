@@ -622,6 +622,11 @@ test('exports a course that opens straight on its only activity', async () => {
   const at = path.join(tmp, 'single', 'Curso de un foro'), index = () => fs.readFileSync(path.join(at, 'index.html'), 'utf8');
   assert.match(index(), /href="index\.html">Foro/);
   assert.ok(index().includes(`href="${site.other}/fuera/apuntes.pdf"`), 'the link to another site was lost');
+  // However the teacher set each one to open, a click leads to its content, in the same tab
+  const link = n => index().match(new RegExp(`<a [^>]*href="([^"]+)"[^>]*>m${n}<`))[1];
+  assert.match(link(123), /^files\/.*ventana\.pdf$/); assert.match(link(124), /^files\/.*dentro\.pdf$/); assert.equal(link(126), 'https://www.youtube.com/watch?v=abcdefghijk');
+  assert.equal(link(125), 'pages/resource-125.html', 'what the teacher wrote is lost'); assert.match(fs.readFileSync(path.join(at, link(125)), 'utf8'), /apartado 2[^]*href="\.\.\/files\/.*explicado\.pdf"/);
+  assert.ok(!files.some(f => /resource-12[34]|url-126/.test(f)), 'a page that is only on the way was saved'); assert.doesNotMatch(index(), / target=/);
   await app.close();
 
   // Again, with the files of other sites
@@ -1213,7 +1218,10 @@ test('a copy that cannot be opened says why, and asks again when the browser for
   assert.equal(await page.frameLocator('iframe').getByText('Dentro').getAttribute('href'), null, 'a link that leads to nothing');
   const [got] = await Promise.all([tab.waitForEvent('download'), page.getByText('Tarea').click()]); // what the browser cannot show
   assert.equal(got.suggestedFilename(), 'tarea.docx'); assert.equal(fs.readFileSync(await got.path(), 'utf8'), 'tarea');
-  const other = await openTab(app, () => page.click('#fuera')); assert.equal(await other.evaluate(() => window.opener), null); await other.close();
+  let from; await browser.route('https://example.com/x', r => { from = r.request().headers().referer; return r.fulfill({ contentType: 'text/html', body: 'fuera' }); });
+  await page.click('#fuera'); await tab.waitForURL('https://example.com/x'); assert.equal(from, undefined, 'says where the link was');
+  await tab.goBack(); const back = await shown(tab, 'index.html');
+  const other = await openTab(app, () => back.click('#fuera', { modifiers: ['Control'] })); assert.equal(await other.evaluate(() => window.opener), null); await other.close();
   await clear(app); await tab.reload(); await tab.getByText('no longer where it was saved').waitFor();
   assert.ok(!await tab.getByRole('button').isVisible());
   await app.evaluate(async () => (await import('./open.js')).openCopy(await (await navigator.storage.getDirectory()).getDirectoryHandle('Solo', { create: true }), 'Solo'));

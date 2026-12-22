@@ -2,7 +2,7 @@
 
 # Moodle Offline Exporter
 
-A Chrome and Edge extension that saves a whole Moodle course as an offline copy. It looks like the original, and its files are sorted by section and open directly.
+A Chrome and Edge extension that saves a whole Moodle course as an offline copy. It looks like the original, and its files are sorted by section and open directly: a click leads to the content itself, however the teacher set it to open, and Ctrl + click opens it in a tab.
 
 <p align="center"><img src="docs/screenshot.png" width="640" alt="The export page halfway through a course: the course on the left, the folder on the right, a progress bar between them, and 51% in large type"></p>
 

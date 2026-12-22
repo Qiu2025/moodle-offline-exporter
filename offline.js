@@ -26,7 +26,7 @@
     }
     t.textContent = msg;
     if (href) {
-      var a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noreferrer';
+      var a = document.createElement('a'); a.href = href; a.rel = 'noreferrer';
       a.textContent = window.moText.online; a.style.cssText = 'color:#9cf;margin-left:12px'; t.appendChild(a);
     }
     t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 5000);

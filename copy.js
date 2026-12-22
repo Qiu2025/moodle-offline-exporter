@@ -90,7 +90,7 @@ async function courses() {
 async function go(href, tab, y) {
   let u; try { u = new URL(href, here); } catch { return; }
   const clicked = navigator.userActivation.isActive; // by a person, and not by a program that got to run in there
-  if (u.origin !== TOP) { if (clicked && /^(https?|mailto|tel):$/.test(u.protocol)) window.open(u, '_blank', 'noopener,noreferrer'); return; }
+  if (u.origin !== TOP) { if (clicked && /^(https?|mailto|tel):$/.test(u.protocol)) { history.replaceState({ y }, ''); if (tab) window.open(u, '_blank', 'noopener,noreferrer'); else location.assign(u); } return; }
   let path = u.pathname.slice(1) + u.hash, at = location.search;
   if (!folder) { const [name, ...rest] = path.split('/'); path = rest.join('/'); at = '?' + new URLSearchParams({ folder: decode(name) }); }
   if (folder && !kindOf(u)) {
