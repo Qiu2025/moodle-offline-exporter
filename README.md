@@ -90,7 +90,7 @@ External tools and activity types the extension does not know are never opened. 
 
 - The extension uses the session already open in your browser. It does not read your password, and has no server of its own or tracking.
 - On this computer it remembers only your options, the last folder, the address of your Moodle and a history of your exports: course, date, folder and counts. **Clear history** deletes it, and the copies stay.
-- Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites. So are the public files the course links to, unless you turn off **Files from other sites**; your accounts there are not used.
+- Pages load as they do when you visit them, so content embedded from other sites, such as a YouTube video, is requested from those sites. So are the public files the course links to, unless you turn off **Files from other sites**; your accounts there are not used. If a site first checks that it is talking to a real browser, one of its pages opens for a few seconds in a tab, as when you click the link.
 - Scripts inside course pages do not run in the copy. Websites that someone uploaded to the course as files keep theirs, as when you download them from Moodle, but **Open** shows them without scripts, so some look incomplete there. Open those from the folder if you trust them.
 - **Open** shows the pages shut in a frame that can use neither the extension nor the network. Nothing leaves your computer unless you click a link to another site.
 - The copy contains your teachers' material, your grades and classmates' names in forums. Do not share it.

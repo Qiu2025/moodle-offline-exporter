@@ -26,7 +26,7 @@ before(async () => {
   manifest.host_permissions = ['http://127.0.0.1/*', 'http://127.0.0.2/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
   // Shorter patience with a silent connection and with a panel that never loads
-  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'HUSH = 15000', 'HUSH = 1000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['crawler.js', 'NOTE = 5000', 'NOTE = 0'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
+  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'HUSH = 15000', 'HUSH = 1000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['crawler.js', 'CHECK = 16000', 'CHECK = 4000'], ['crawler.js', 'NOTE = 5000', 'NOTE = 0'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
     const code = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(code.includes(from), f);
     fs.writeFileSync(path.join(ext, f), code.replace(from, to));
   }
@@ -635,6 +635,8 @@ test('exports a course that opens straight on its only activity', async () => {
   assert.equal(await more.evaluate(() => localStorage.others), '');
   await more.evaluate(() => localStorage.removeItem('others'));
   assert.ok(report.includes('privado.pdf') && !report.includes('apuntes.pdf'), 'the report does not match what was saved');
+  assert.ok(now.some(f => f.endsWith('/examen.pdf')) && !report.includes(site.other + '/control/'), 'not saved from a site that checks the browser first');
+  assert.ok(!browser.pages().some(p => p.url().startsWith(site.other)), 'the tab of the check was left open');
   await more.close();
 });
 
