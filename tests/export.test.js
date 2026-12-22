@@ -192,7 +192,7 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
   site.loggedIn = true;
   await app.evaluate(() => window.dispatchEvent(new Event('focus')));
   await state(app, 'done');
-  assert.equal(await app.innerText('#n-files'), '1');
+  assert.equal(await app.innerText('#n-files'), '2');
   assert.equal(await app.innerText('#n-bytes'), '0.0');
   await app.close();
 });
@@ -337,17 +337,33 @@ test('exports a course that opens straight on its only activity', async () => {
 test('remembers the files already saved when its page is closed halfway', async () => {
   const app = await openApp(); await clear(app);
   site.trouble = { '/mod/quiz/view.php?id=6': ['hold', 'hold', 'hold'] };
-  await app.click('#go'); await app.waitForFunction(() => +document.getElementById('n-files').textContent > 0 && +document.getElementById('n-pages').textContent > 2);
+  await app.click('#go'); await app.waitForFunction(() => +document.getElementById('n-files').textContent > 1 && +document.getElementById('n-pages').textContent > 2);
   await app.waitForTimeout(500);
   await app.close({ runBeforeUnload: false });
   site.trouble = {};
   const again = await openApp();
   await again.click('#go'); await state(again, 'done');
-  assert.equal(await again.innerText('#n-files'), '1');
+  assert.equal(await again.innerText('#n-files'), '2');
   assert.equal(await again.innerText('#n-bytes'), '0.0');
   const got = await again.evaluate(async () => JSON.parse(await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba')).getFileHandle('export-data.json')).getFile()).text()).complete);
   assert.equal(got, true);
   await again.close();
+});
+
+test('downloads again only what changed, and reports what is new', async () => {
+  const app = await openApp(); await clear(app);
+  await app.click('#go'); await state(app, 'done');
+  assert.equal(await app.locator('.report .new').count(), 0, 'a first export has nothing new');
+  await app.reload(); site.hits.length = 0; site.version = 2;
+  await app.click('#go'); await state(app, 'done');
+  site.version = 1;
+  assert.match(await app.locator('.report .new').innerText(), /^2 /);
+  const out = path.join(tmp, 'again'); await save(app, out); await app.close();
+  const dir = path.join(out, 'Curso de prueba'), report = fs.readFileSync(path.join(dir, 'report.html'), 'utf8');
+  const notes = report.match(/href="(files\/[^"]*notas\.pdf)"/);
+  assert.ok(notes && /href="pages\/page-12\.html">Repaso|href="pages\/page-12\.html">12/.test(report), 'the report does not say what is new');
+  assert.equal(fs.readFileSync(path.join(dir, decodeURIComponent(notes[1])), 'utf8'), 'v2');
+  assert.ok(!/href="files[^"]*Gu/.test(report), 'a file that did not change is said to be new');
 });
 
 test('light and dark can be swapped, and the report follows without scripts', async () => {
@@ -359,7 +375,7 @@ test('light and dark can be swapped, and the report follows without scripts', as
   const light = await back(app);
   assert.notEqual(light, dark);
   await app.reload(); assert.equal(await back(app), light, 'the choice was forgotten');
-  const html = await app.evaluate(async () => (await import('./crawler.js')).Exporter.prototype.reportHtml.call({ title: '<b>', count: { pages: 1, files: 1 }, report: { failed: [], skipped: [], external: new Map([['https://example.com/a', ['A', '']]]) } }));
+  const html = await app.evaluate(async () => (await import('./crawler.js')).Exporter.prototype.reportHtml.call({ title: '<b>', count: { pages: 1, files: 1 }, report: { fresh: [], failed: [], skipped: [], external: new Map([['https://example.com/a', ['A', '']]]) } }));
   assert.ok(!/<script|<b><\/h1>/.test(html));
   await app.evaluate(() => localStorage.removeItem('theme'));
   await app.close();

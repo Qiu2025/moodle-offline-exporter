@@ -19,7 +19,7 @@ trailer<</Root 1 0 R>>
 `);
 
 export async function startMoodle() {
-  const site = { hits: [], fetched: [], loggedIn: true, trouble: {} }; // fetched: asked for by the extension itself, not by a page
+  const site = { hits: [], fetched: [], loggedIn: true, version: 1, trouble: {} }; // fetched: asked for by the extension itself, not by a page
   // trouble: path -> list with what goes wrong on each request of the extension or a tab, in order: a status, 'cut' (falls silent halfway) or 'hold' (never answers)
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, site.origin);
@@ -56,6 +56,11 @@ export async function startMoodle() {
     }
     if (!site.loggedIn && site.sso) { res.writeHead(303, { location: site.origin.replace('127.0.0.1', 'localhost') + '/campus/login/' }); return res.end(); }
     if (!site.loggedIn) return go('/login/index.php');
+    if (path.endsWith('/notas.pdf')) { // like Moodle, tagged with a hash of the content
+      const tag = `"${site.version}"`; res.setHeader('etag', tag);
+      if (req.headers['if-none-match'] === tag) { res.writeHead(304); return res.end(); }
+      return send('application/pdf', 'v' + site.version);
+    }
     if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
     if (path.startsWith('/lib/ajax/service.php') && path.includes('timeline')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
       { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
@@ -83,9 +88,10 @@ export async function startMoodle() {
         <div id="module-10"><a href="${site.root}/mod/page/view.php?id=10">Salta</a></div>
         <div id="module-11"><a href="${site.root}/mod/url/view.php?id=11">Enlace hostil</a></div>
         <a href="${site.root}/course/overview.php?id=7">Actividades</a>
+        ${site.version > 1 ? `<div id="module-12"><a href="${site.root}/mod/page/view.php?id=12">Repaso</a></div>` : ''}
         <div id="module-6"><a href="${site.root}/mod/quiz/view.php?id=6">Test</a></div></div></li></ul>`);
       case '/mod/page/view.php?id=1': return page('Apuntes', `<img src="${site.root}/pluginfile.php/1/mod_page/content/1/foto.png">
-        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><div class="singlebutton"><form><button>Responder</button></form></div><div data-region="message-drawer">Mensajes</div><a class="btn" href="">Destacar</a><p class="no-overflow"><input type="checkbox"> Tarea del profesor</p><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
+        <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/pluginfile.php/1/mod_forum/attachment/3/notas.pdf">Notas</a><div class="singlebutton"><form><button>Responder</button></form></div><div data-region="message-drawer">Mensajes</div><a class="btn" href="">Destacar</a><p class="no-overflow"><input type="checkbox"> Tarea del profesor</p><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
       case '/mod/resource/view.php?id=2': return go('/pluginfile.php/2/mod_resource/content/1/Gu%C3%ADa.pdf');
       case '/mod/url/view.php?id=4&forceview=1': return page('Enlace', '<div class="urlworkaround"><a href="https://example.org/lectura">abrir</a></div>');
       case '/course/overview.php?id=7': return page('Actividades', `<div id="course-overview-page">${['forum', 'quiz'].map(m => `
@@ -95,6 +101,7 @@ export async function startMoodle() {
           const p = e.target.querySelector('[data-modname=forum]');
           if (p) setTimeout(() => { p.innerHTML = 'Foro de dudas'; p.dataset.loaded = true; }, 300);
         })</script>`);
+      case '/mod/page/view.php?id=12': return page('Repaso', '');
       case '/mod/page/view.php?id=51': return page('Contacto', '', 1);
       case '/mod/page/view.php?id=5': return page('De otro curso', '', 8);
       case '/mod/page/view.php?id=9': return page('Hostil', `<iframe src="javascript:parent.hacked=1"></iframe>

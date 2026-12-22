@@ -95,9 +95,9 @@ function finish(results, library) {
   for (const r of results) {
     const row = document.createElement('li');
     if (!one) { const s = document.createElement('span'); s.className = r.error || r.partial ? 'bad' : ''; s.textContent = r.error ? `${r.label}: ${r.error}` : where(r); row.append(s); }
-    if (r.ex && r.failed + r.skipped + r.external) {
+    if (r.ex && r.fresh + r.failed + r.skipped + r.external) {
       const b = document.createElement('button'); b.className = 'report'; b.title = t('openReport');
-      for (const [n, icon, label, cls] of [[r.failed, 'i-alert', t('failed'), 'bad'], [r.skipped, 'i-skip', t('skipped'), ''], [r.external, 'i-link', t('external'), '']]) {
+      for (const [n, icon, label, cls] of [[r.fresh, 'i-new', t('fresh'), 'new'], [r.failed, 'i-alert', t('failed'), 'bad'], [r.skipped, 'i-skip', t('skipped'), ''], [r.external, 'i-link', t('external'), '']]) {
         if (!n) continue;
         const s = document.createElement('span'); s.className = cls;
         s.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>${n} ${label}`; b.append(s);

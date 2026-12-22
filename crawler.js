@@ -11,6 +11,8 @@ const EXT = {
   'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/svg+xml': '.svg', 'image/webp': '.webp',
   'image/x-icon': '.ico', 'image/vnd.microsoft.icon': '.ico', 'text/css': '.css',
 };
+// Addresses that change whenever the teacher changes the file
+const REVISION = /\/mod_(resource|folder|page)\/content\/\d+\//;
 const isHtml = t => /^(text\/html|application\/xhtml)/i.test(t || '');
 const abs = (v, base) => { try { return new URL(v, base).href; } catch { return null; } };
 const noHash = u => u.split('#')[0];
@@ -56,7 +58,7 @@ export class Exporter {
     this.cms = new Map();        // cmid -> { name, section }
     this.sections = new Map();   // section id -> folder name
     this.sectionOrder = 0;
-    this.report = { external: new Map(), failed: [], skipped: [] };
+    this.report = { external: new Map(), failed: [], skipped: [], fresh: [] };
     this.net = limiter(6); this.save = limiter(4);
     this.read = limiter(2); this.reading = new Map(); // file being read for the search -> Promise
     this.stopped = false; this.halt = new AbortController(); this.tabs = []; this.prev = {}; this.files = {};
@@ -141,18 +143,18 @@ export class Exporter {
     })().finally(() => { this.checking = null; });
     return this.checking;
   }
-  async get(url, patience = STALL) {
+  async get(url, patience = STALL, headers = {}) {
     const own = url.startsWith(this.rules.root + '/');
     for (let i = 0; ; i++) {
       this.check();
       let err;
       try {
         const ctl = new AbortController();
-        const r = await within(patience, fetch(url, { credentials: own ? 'include' : 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([ctl.signal, this.halt.signal]) })).catch(e => { ctl.abort(); throw e; });
+        const r = await within(patience, fetch(url, { headers, credentials: own ? 'include' : 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([ctl.signal, this.halt.signal]) })).catch(e => { ctl.abort(); throw e; });
         r.giveUp = () => ctl.abort(new Error(t('stalled')));
         if (own && this.loginUrl(r.url)) { r.body?.cancel(); err = new Error(t('noAccess')); }
-        else if (r.ok) return r;
-        else { r.body?.cancel(); err = new Error('HTTP ' + r.status); if (r.status < 500 && r.status !== 429) throw Object.assign(err, { fatal: true }); }
+        else if (r.ok || r.status === 304) return r;
+        else { r.body?.cancel(); err = new Error('HTTP ' + r.status); if (r.status < 500 && r.status !== 429) throw Object.assign(err, { fatal: true, gone: true }); }
       } catch (e) { if (e.fatal || e instanceof StopError) throw e; err = e; }
       if (i >= (own ? 2 : 0)) throw err;
       await this.ensureSession();
@@ -394,23 +396,29 @@ export class Exporter {
 
   // ---------- Files ----------
   async doFile(rec) {
-    const old = this.prev[rec.key];
-    if (old && await this.reuse(rec, old)) return;
+    const old = this.prev[rec.key], kept = old && await this.usable(old);
+    if (kept && (rec.source || REVISION.test(rec.key))) return this.reuse(rec, old);
     if (rec.source) return this.doOutside(rec);
     for (let i = 0; ; i++) {
-      try { return await this.saveFile(rec, await this.get(rec.key)); }
-      catch (e) { // connection lost midway: start the file over
+      try {
+        const r = await this.get(rec.key, STALL, kept && old.etag ? { 'if-none-match': old.etag } : {}); // Moodle's tag is a hash of the content
+        if (kept && (r.status === 304 || (!old.etag && +r.headers.get('content-length') === old.size))) { r.body?.cancel(); return this.reuse(rec, old, r.headers.get('etag')); }
+        return await this.saveFile(rec, r);
+      } catch (e) { // connection lost midway: start the file over
+        if (kept && e.gone) return this.reuse(rec, old); // the teacher took it away, but it is still in the copy
         if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e.fatal || i >= 2) throw e;
         await this.ensureSession();
       }
     }
   }
-  // On a repeat export, a file already there with the same size is not downloaded again
-  async reuse(rec, old) {
+  // On a repeat export, a file that is still there and has not changed is not downloaded again
+  async usable(old) {
     if (old.html || !String(old.path).startsWith('files/') || this.taken.has(old.path.toLowerCase())) return false;
-    try { if ((await (await this.handle(old.path, false)).getFile()).size !== old.size) return false; } catch { return false; }
-    this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = old;
-    this.count.files++; this.count.reused++; this.readText(rec); this.ui.item('file', old.path.slice(6)); return true;
+    try { return (await (await this.handle(old.path, false)).getFile()).size === old.size; } catch { return false; }
+  }
+  reuse(rec, old, etag) {
+    this.taken.add(old.path.toLowerCase()); rec.path = old.path; this.files[rec.key] = etag ? { ...old, etag } : old;
+    this.count.files++; this.count.reused++; this.readText(rec); this.ui.item('file', old.path.slice(6));
   }
   place(rec, html) {
     const p = rec.source ? { dirs: [], name: rec.title } : parsePluginfile(rec.key);
@@ -434,7 +442,8 @@ export class Exporter {
     const name = rec.title = rec.source ? this.outsideName(rec, r) : parsePluginfile(r.url.includes('/pluginfile.php') ? r.url : rec.key).name;
     if (this.maxBytes && size > this.maxBytes) { r.body?.cancel(); throw new SkipError(t('tooLarge', (size / 1048576).toFixed(0))); }
     const html = isHtml(r.headers.get('content-type')) || /\.x?html?$/i.test(name);
-    if (rec.main && this.prev[rec.key] && await this.reuse(rec, this.prev[rec.key])) { r.body?.cancel(); return; }
+    const old = this.prev[rec.key];
+    if (rec.main && old && await this.usable(old)) { r.body?.cancel(); return this.reuse(rec, old); }
     const path = rec.dest ??= this.place(rec, html);
     if (html || /\.css$/i.test(name)) {           // an uploaded website: keep its folders and follow its references to the files beside it
       const buf = await this.bytes(r); const text = new TextDecoder().decode(buf);
@@ -454,9 +463,10 @@ export class Exporter {
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
         await w.close();
       }));
-      this.files[rec.key] = { path, size: n };
+      this.files[rec.key] = { path, size: n, etag: r.headers.get('etag') || undefined };
     }
     rec.path = path; this.count.files++; this.readText(rec);
+    if (this.since && !rec.pack && !(html && old)) this.report.fresh.push([path.slice(6), path, this.before.has(path) ? t('updated') : '']);
     if (Date.now() - this.noted > NOTE) { this.noted = Date.now(); this.saveState().catch(() => {}); } // in case the browser is closed
     this.ui.log(path.slice(6)); this.ui.item('file', path.slice(6));
   }
@@ -618,14 +628,14 @@ export class Exporter {
       rec.text = await documentText(await (await this.handle(rec.path, false)).getFile(), rec.path);
     }).catch(() => {}).finally(() => this.reading.delete(rec.path)));
   }
+  pageTitle(r) { return (/\/view\.php\?id=\d+$/.test(r.key) && this.cms.get(r.cmid)?.name) || (r.title || '').split(' | ')[0]; }
   // => [title, path, section, text] of each page and file; \f separates the pages of a document
   searchIndex() {
     const out = [];
     for (const r of this.recs.values()) {
       if (!r.path || r.alias) continue;
       if (r.path.startsWith('files/')) { const p = r.path.split('/'); out.push([p.pop(), r.path, p.slice(1).join(' / '), r.text || '']); continue; }
-      const cm = this.cms.get(r.cmid), main = /\/view\.php\?id=\d+$/.test(r.key);
-      out.push([(main && cm?.name) || (r.title || '').split(' | ')[0], r.path, this.sections.get(cm?.section) || '', r.text || '']);
+      out.push([this.pageTitle(r), r.path, this.sections.get(this.cms.get(r.cmid)?.section) || '', r.text || '']);
     }
     return out;
   }
@@ -642,12 +652,14 @@ export class Exporter {
       try { saved = JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { /* no earlier export */ }
       for await (const _ of dir.keys()) { empty = false; break; }
       if (!empty && saved?.course !== this.rules.courseUrl) continue;
-      this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete; this.noted = Date.now();
+      this.out = dir; this.prev = saved?.files || {}; this.complete = !!saved?.complete;
+      if (this.complete) { this.since = saved.date; this.before = new Set(Object.values(this.prev).map(f => f.path)); this.seen = saved.pages && new Set(saved.pages); }
+      this.noted = Date.now();
       return this.saveState();                                            // so that it is recognised even if this export is cut short
     }
   }
   saveState() {
-    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, date: new Date().toISOString(), complete: this.complete, files: { ...this.prev, ...this.files } }));
+    return this.write(STATE, JSON.stringify({ course: this.rules.courseUrl, title: this.title, date: new Date().toISOString(), complete: this.complete, pages: [...new Set([...this.seen || [], ...[...this.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key)])], files: { ...this.prev, ...this.files } }));
   }
 
   // ---------- Main ----------
@@ -711,12 +723,13 @@ export class Exporter {
           rec.text = this.text(rec.html); rec.html = null;
           ui.log(t('writing', rec.title)); ui.writing(++written / pages.length);
         })));
+        if (this.seen) for (const r of pages) if (!this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
         for (let i = 0; i < this.sheets.length; i++) await this.sheets[i]; // one can bring in others
       } catch (e) { this.halt.abort(e); await Promise.allSettled(this.sheets); throw e; }
       await this.write('assets/search.js', `window.moSearch = ${JSON.stringify(this.searchIndex())};`);
       await this.write('report.html', this.reportHtml());
       this.complete = !this.partial;
-      return { partial: this.partial, folder: this.folder, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
+      return { partial: this.partial, folder: this.folder, fresh: this.report.fresh.length, failed: this.report.failed.length, skipped: this.report.skipped.length, external: this.report.external.size };
     } finally {
       if (this.out) await this.saveState().catch(() => {});
       this.stopped = true;
@@ -729,6 +742,7 @@ export class Exporter {
     const lang = chrome.i18n.getUILanguage(), site = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
     const row = ([name, u, why]) => {
       const label = esc(name || u);
+      if (inCopy && /^(files|pages)\//.test(u)) return `<li><a href="${relPath('', u)}">${label}</a>${why ? `<small>${esc(why)}</small>` : ''}</li>`;
       return `<li>${/^https?:/.test(u) ? `<a href="${esc(u)}" title="${esc(u)}">${label}</a>` : label}${why ? `<small>${esc(why)}</small>` : ''}</li>`;
     };
     const part = (cls, heading, note, rows) => rows.length ? `<section class="${cls}"><h2>${heading}<b>${rows.length}</b></h2>${note ? `<p>${note}</p>` : ''}<ul>${rows.map(row).join('')}</ul></section>` : '';
@@ -739,6 +753,7 @@ export class Exporter {
 header p,h2+p{margin:6px 0 0;color:var(--dim)}section,details{margin-top:40px}h2,summary{margin:0;font-size:18px;font-weight:600}h2 b,summary b,h3 b{margin-left:8px;color:var(--dim);font-weight:400}.bad h2{color:var(--bad)}.ok{margin-top:40px;color:var(--ok)}summary{cursor:pointer}h3{margin:28px 0 4px;font-size:14px;color:var(--dim);font-weight:600}ul{margin-top:8px}li{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}small{display:block;color:var(--dim)}</style>
 ${themeSwitch()}<header><h1>${esc(this.title)}</h1><p>${inCopy ? `<a class="open" href="index.html">${t('reportOpen')}</a> · ` : ''}${esc(t('reportSummary', new Date().toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }), this.count.pages, this.count.files))}</p></header>
 ${this.report.failed.length + this.report.skipped.length ? '' : `<p class="ok">${t('reportSaved')}</p>`}
+${part('', esc(t('reportNew', this.since && new Date(this.since).toLocaleDateString(lang, { dateStyle: 'medium' }))), '', this.report.fresh)}
 ${part('bad', t('reportFailed'), t('reportFailedNote'), this.report.failed)}
 ${part('', t('reportSkipped'), '', this.report.skipped)}
 ${groups.length ? `<details><summary>${t('reportExternal')}<b>${this.report.external.size}</b></summary><p>${t('reportExternalNote')}</p>${groups.map(([host, rows]) => `<h3>${esc(host)}<b>${rows.length}</b></h3><ul>${rows.map(row).join('')}</ul>`).join('')}</details>` : ''}</html>`;
