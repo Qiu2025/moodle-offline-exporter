@@ -90,7 +90,7 @@ Las herramientas externas y los tipos de actividad que la extensión no conoce n
 
 - La extensión usa la sesión que ya tienes abierta en el navegador. No lee tu contraseña, y no tiene servidor propio ni rastreo.
 - En este ordenador solo recuerda tus opciones, la última carpeta, la dirección de tu Moodle y un historial de tus exportaciones: curso, fecha, carpeta y cantidades. **Borrar historial** lo elimina, y las copias se conservan.
-- Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios. También los archivos públicos que enlaza el curso, salvo que desactives **Archivos de otros sitios**; tus cuentas en ellos no se usan.
+- Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios. También los archivos públicos que enlaza el curso, salvo que desactives **Archivos de otros sitios**; tus cuentas en ellos no se usan. Si un sitio comprueba antes que habla con un navegador de verdad, una de sus páginas se abre unos segundos en una pestaña, como cuando pulsas el enlace.
 - Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle, pero **Abrir** los muestra sin scripts, así que algunos se ven incompletos ahí. Ábrelos desde la carpeta si te fías de ellos.
 - **Abrir** muestra las páginas encerradas en un marco que no puede usar la extensión ni la red. Nada sale de tu ordenador salvo que pulses un enlace a otro sitio.
 - La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la compartas.

@@ -63,6 +63,8 @@ export async function startMoodle() {
       if (req.headers.cookie) return send('text/plain', 'cookies must not be sent', 400);
       if (url.pathname.startsWith('/callado/')) return; // never answers
       if (url.pathname === '/fuera/apuntes.pdf') { res.setHeader('content-disposition', 'attachment; filename="x.pdf"'); return send('application/pdf', PDF); }
+      if (url.pathname === '/_control') { site.checked = req.method === 'POST'; return send('text/html', ''); }
+      if (url.pathname.startsWith('/control/')) return site.checked ? send('application/pdf', PDF) : send('text/html', '<title>One moment</title><script>setTimeout(async () => { await fetch("/_control", { method: "POST" }); location.reload(); }, 200)</script>');
       return send('text/html', 'Log in');
     }
     if (!site.loggedIn && site.sso) { res.writeHead(303, { location: site.origin.replace('127.0.0.1', 'localhost') + '/campus/login/' }); return res.end(); }
@@ -86,7 +88,7 @@ export async function startMoodle() {
       case '/grade/report/user/index.php?id=8': return page('Notas', '', 8);
       case '/course/view.php?id=12': return go('/mod/forum/view.php?id=120');
       case '/mod/url/view.php?id=121&forceview=1': return page('Vídeo', `<div class="urlworkaround"><a href="${site.other}/fuera/apuntes.pdf">abrir</a></div>`, 12);
-      case '/mod/forum/view.php?id=120': return page('Curso de un foro', `<li class="section" id="section-1" data-id="9"><div id="module-121"><span data-activityname="Tema: repaso"></span><a href="${site.root}/mod/url/view.php?id=121">v</a></div></li><a href="${site.other}/fuera/privado.pdf">p</a><a href="${site.root}/mod/forum/view.php?id=120">Foro</a>${[...Array(9).keys()].map(n => `<img src="${site.other}/callado/${n}.png">`).join('')}`, 12);
+      case '/mod/forum/view.php?id=120': return page('Curso de un foro', `<li class="section" id="section-1" data-id="9"><div id="module-121"><span data-activityname="Tema: repaso"></span><a href="${site.root}/mod/url/view.php?id=121">v</a></div></li><a href="${site.other}/fuera/privado.pdf">p</a><a href="${site.other}/control/examen.pdf">e</a><a href="${site.root}/mod/forum/view.php?id=120">Foro</a>${[...Array(9).keys()].map(n => `<img src="${site.other}/callado/${n}.png">`).join('')}`, 12);
       case '/grade/report/user/index.php?id=12': return page('Notas', '', 12);
       case '/course/view.php?id=20': return go('/mod/lti/view.php?id=200');
       case '/course/view.php?id=9': return go('/enrol/index.php?id=9');

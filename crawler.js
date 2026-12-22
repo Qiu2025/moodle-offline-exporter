@@ -37,6 +37,7 @@ const STALL = 60000;               // a connection silent for this long is given
 const HUSH = 15000;                // the same for the pictures of other sites, which may be long gone
 const LOAD = 45000;                // a page that has not begun by then is given up
 const NOTE = 5000;                 // how often what is already saved is written down
+const CHECK = 16000;               // time for another site to check the browser
 const FREEZE = 90000;              // so is a page that does not answer
 function within(ms, promise) {
   let timer;
@@ -93,6 +94,7 @@ export class Exporter {
     this.later = [];             // failed once: tried again when everything else is done
     this.assets = new Map();     // url -> Promise<path|null>
     this.silent = new Set();     // other sites that do not answer
+    this.checks = new Map();     // folder of another site -> Promise: whether it gives its files after checking the browser
     this.sheets = [];            // stylesheets being finished: { run, done }
     this.hurry = false;          // stopped while the pages were written: take nothing more from the network
     this.taken = new Set();      // paths in use, lower case because Windows and macOS ignore case
@@ -457,10 +459,36 @@ export class Exporter {
     if (!this.recs.has(key)) { const rec = { key, kind: 'file', source, label, where: label || where, ...ctx, status: 'queued' }; this.recs.set(key, rec); this.queue.push(rec); }
     return true;
   }
+  // Some sites answer a browser with a page that makes it work for a moment, against robots that take everything, and
+  // then let its address in. Their own page does it, in a tab. It is opened at the folder of the file, because the file
+  // itself could end up among the downloads. Three folders of a site are tried. True if the file comes afterwards
+  async passCheck(url) {
+    const folder = new URL('.', url).href, { origin } = new URL(url);
+    if (!this.checks.has(folder)) {
+      if ([...this.checks.keys()].filter(f => f.startsWith(origin + '/')).length >= 3) return false;
+      this.checks.set(folder, this.openCheck(folder, url));
+    }
+    return this.checks.get(folder);
+  }
+  async openCheck(folder, url) {
+    const tab = await chrome.tabs.create({ url: folder, active: false, windowId: (await chrome.tabs.getCurrent())?.windowId });
+    try {
+      await chrome.tabs.update(tab.id, { muted: true }); await chrome.tabs.group({ tabIds: tab.id, groupId: this.group }).catch(() => {});
+      for (let i = 0; i < 8; i++) {
+        await this.orStop(new Promise(r => setTimeout(r, CHECK / 8)));
+        const r = await this.get(url); r.body?.cancel();
+        if (!isHtml(r.headers.get('content-type'))) return true;
+      }
+      return false;
+    } finally { chrome.tabs.remove(tab.id).catch(() => {}); }
+  }
   async doOutside(rec) {
     try {
-      const r = await this.get(rec.source);
-      if (isHtml(r.headers.get('content-type'))) { r.body?.cancel(); throw new Error('a page'); } // asks to log in, or is no longer there
+      const page = r => isHtml(r.headers.get('content-type')) && (r.body?.cancel(), true);
+      let r = await this.get(rec.source);
+      if (page(r)) { // asks to log in, is no longer there, or a check comes first
+        if (rec.source !== rec.key || r.redirected || !await this.passCheck(rec.source) || page(r = await this.get(rec.source))) throw new Error('a page');
+      }
       await this.saveFile(rec, r);
     } catch (e) {
       if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e instanceof RefusedError) throw e;
