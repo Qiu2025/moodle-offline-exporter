@@ -277,5 +277,8 @@
   },
   "change": {
     "message": "Cambiar"
+  },
+  "copySearchAll": {
+    "message": "Buscar en todos los cursos"
   }
 }

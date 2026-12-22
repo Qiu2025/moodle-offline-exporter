@@ -21,7 +21,7 @@ To update, replace the contents of that folder with the new release and click th
 3. Wait for the ring to close. Until then, keep the export page and the folded group of tabs called Moodle: the pages are read there.
 4. Open `index.html` in the course folder.
 
-For several courses, click the icon on your Moodle dashboard, or choose **Choose more courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all. A course that fails does not stop the rest; to try it again, reload the page.
+For several courses, click the icon on your Moodle dashboard, or choose **Choose more courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all and searches in all of them at once. A course that fails does not stop the rest; to try it again, reload the page.
 
 The tab's title shows the progress, so you can do something else meanwhile. A notification tells you when it ends or needs you to log in. If something gets in the way:
 

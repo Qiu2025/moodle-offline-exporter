@@ -277,5 +277,8 @@
   },
   "change": {
     "message": "更改"
+  },
+  "copySearchAll": {
+    "message": "搜索所有课程"
   }
 }

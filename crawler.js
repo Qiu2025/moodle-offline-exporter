@@ -706,8 +706,7 @@ export class Exporter {
         for (const r of [...this.queue, ...this.later]) this.report.failed.push([this.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
       }
 
-      await this.write('assets/offline.js', `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search: t('copySearch'), nothing: t('copyNothing'), page: t('copyPage', '#'), theme: t('theme') })};\n` +
-        await (await fetch(chrome.runtime.getURL('offline.js'))).text());
+      await this.write('assets/offline.js', await viewerScript(t('copySearch')));
       await this.write('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text());
       while (this.reading.size) { // documents take longer to read than to download
         this.check();
@@ -776,7 +775,10 @@ ${groups.length ? `<details><summary>${t('reportExternal')}<b>${this.report.exte
   }
 }
 
-// The look of the report and of the list of courses. They hold no script, so a checkbox swaps light and dark
+// The script of the saved pages, with its messages. search: the name of its search box
+const viewerScript = async search => `window.moText = ${JSON.stringify({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search, nothing: t('copyNothing'), page: t('copyPage', '#'), theme: t('theme') })};\n` + await (await fetch(chrome.runtime.getURL('offline.js'))).text();
+
+// The look of the report and of the list of courses. A checkbox swaps light and dark, so that the report needs no script
 function pageStyle() {
   const saved = localStorage.theme, other = { light: 'dark', dark: 'light' };
   const scheme = saved ? `:root{color-scheme:${saved}}:root:has(#theme:checked){color-scheme:${other[saved]}}`
@@ -802,8 +804,10 @@ export async function writeLibrary(dir) {
   const lang = chrome.i18n.getUILanguage();
   rows.sort((a, b) => a[0].localeCompare(b[0], lang));
   const w = await (await dir.getFileHandle(LIBRARY, { create: true })).createWritable();
-  await w.write(`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
-${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul></html>`);
+  await w.write(`<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}li a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
+${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, date]) => `<li><a href="${encodeURIComponent(folder)}/index.html">${esc(title)}<time>${esc(new Date(date).toLocaleDateString(lang))}</time></a></li>`).join('')}</ul>
+<script>window.moCourses = ${JSON.stringify(rows.map(([title, folder]) => [folder, title])).replace(/</g, '\\u003c')};
+${await viewerScript(t('copySearchAll'))}</script></html>`);
   await w.close();
   return LIBRARY;
 }
