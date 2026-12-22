@@ -271,5 +271,11 @@
   },
   "fresh": {
     "message": "Novedades"
+  },
+  "export": {
+    "message": "Exportar"
+  },
+  "change": {
+    "message": "Cambiar"
   }
 }

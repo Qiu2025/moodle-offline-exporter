@@ -271,5 +271,11 @@
   },
   "fresh": {
     "message": "新内容"
+  },
+  "export": {
+    "message": "开始导出"
+  },
+  "change": {
+    "message": "更改"
   }
 }

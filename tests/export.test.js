@@ -85,6 +85,27 @@ test('the first export explains its traces and starts only once they are accepte
   await app.close();
 });
 
+test('the folder is remembered, and asked for again once it is gone', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(async () => {
+    localStorage.asked = 0; const top = await navigator.storage.getDirectory();
+    window.showDirectoryPicker = async () => { localStorage.asked++; return top.getDirectoryHandle('Mis cursos', { create: true }); };
+  });
+  const asked = () => app.evaluate(() => +localStorage.asked);
+  if (await app.locator('#place').isVisible()) await app.click('#change'); else { await app.click('#go'); await state(app, 'done'); }
+  await app.waitForFunction(() => document.getElementById('place-name').textContent === 'Mis cursos');
+  assert.equal(await asked(), 1);
+  await app.reload(); await app.waitForSelector('#place:not([hidden])');
+  assert.equal(await app.innerText('#place-name'), 'Mis cursos');
+  await app.click('#go'); await state(app, 'done');
+  assert.equal(await asked(), 1, 'asked for a folder it knows');
+  await clear(app); await app.reload(); await app.waitForSelector('#place:not([hidden])');
+  await app.click('#go'); await state(app, 'folder');
+  assert.ok(await app.locator('#place').isHidden());
+  await app.evaluate(() => new Promise(r => { indexedDB.deleteDatabase('export').onsuccess = r; }));
+  await app.close();
+});
+
 test('lessons and SCORM are opened only after a second confirmation', async () => {
   const app = await openApp();
   const toggle = app.locator('label:has(#inter)');
@@ -155,7 +176,7 @@ test('exports the course, and the copy works offline', async () => {
     await toggle.click(); assert.ok(!await content.isVisible(), 'section did not collapse');
     await toggle.click(); assert.ok(await content.isVisible(), 'section did not expand');
     await page.locator('#mo-lens').click(); // search
-    await page.keyboard.type('GUIA');
+    await page.keyboard.type('GUIA'); await page.waitForSelector('#mo-search a');
     assert.deepEqual(await page.$$eval('#mo-search a', a => a.map(x => decodeURIComponent(x.href).split('/').pop()).slice(0, 1)), ['Guía.pdf']);
     await page.fill('#mo-search input', 'gradiente'); // only inside the PDF, on its second page
     assert.match(await page.locator('#mo-search a').first().getAttribute('href'), /Gu%C3%ADa\.pdf#page=2$/);
@@ -336,6 +357,8 @@ test('exports a course that opens straight on its only activity', async () => {
   assert.ok(now.some(f => /^files\/.+\/Tema- repaso\.pdf$/.test(f)), `got ${now.filter(f => f.startsWith('files'))}`);
   assert.match(index(), /href="files\/[^"]+\/Tema-%20repaso\.pdf"/);
   const report = fs.readFileSync(path.join(at, 'report.html'), 'utf8');
+  assert.equal(await more.evaluate(() => localStorage.ext), '1');
+  await more.evaluate(() => localStorage.removeItem('ext'));
   assert.ok(report.includes('privado.pdf') && !report.includes('apuntes.pdf'), 'the report does not match what was saved');
   await more.close();
 });

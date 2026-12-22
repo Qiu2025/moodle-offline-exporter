@@ -17,7 +17,7 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 ## Uso
 
 1. Inicia sesión en Moodle y abre el curso.
-2. Pulsa el icono de la extensión y después el botón grande. Permite el acceso a tu Moodle y elige dónde guardar: una carpeta nueva, porque el navegador no permite usar directamente Documentos, Escritorio ni Descargas. Si no aparece la ventana para elegir carpeta, pulsa el botón otra vez.
+2. Pulsa el icono de la extensión y después el botón grande. Permite el acceso a tu Moodle y elige dónde guardar: una carpeta nueva, porque el navegador no permite usar directamente Documentos, Escritorio ni Descargas. Si no aparece la ventana para elegir carpeta, pulsa el botón otra vez. La carpeta se recuerda para la próxima vez.
 3. Espera a que se cierre el anillo. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado Moodle: ahí se leen las páginas.
 4. Abre `index.html` en la carpeta del curso.
 
@@ -33,7 +33,7 @@ Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falte
 
 ### Opciones
 
-Todas están desactivadas por defecto, lo adecuado para la mayoría de los cursos.
+Todas están desactivadas por defecto, lo adecuado para la mayoría de los cursos. Se recuerda lo que elijas, salvo **Lecciones y SCORM**, que vuelve a estar desactivada cada vez.
 
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
