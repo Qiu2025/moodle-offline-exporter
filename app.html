@@ -67,6 +67,7 @@
     <ul id="results"></ul>
   </section>
   <div id="corner">
+    <button id="past" data-title="history" data-label="history"><svg aria-hidden="true"><use href="#i-clock"/></svg></button>
     <button id="theme" data-title="theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
     <button id="info" data-title="about"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
   </div>
@@ -81,6 +82,12 @@
     <li><svg aria-hidden="true"><use href="#i-folder"/></svg><span data-text="aboutCopy"></span></li>
   </ul>
   <form method="dialog"><button class="main" value="ok" data-text="understood"></button></form>
+</dialog>
+<dialog id="history" aria-labelledby="history-title">
+  <h2 id="history-title" data-text="history"></h2>
+  <p id="no-history" data-text="noHistory"></p>
+  <ul id="entries"></ul>
+  <form method="dialog"><button type="button" id="forget" data-text="forget"></button><button class="main" value="" autofocus data-text="close"></button></form>
 </dialog>
 <dialog id="risk" aria-labelledby="risk-title">
   <h2 id="risk-title" data-text="riskTitle"></h2>

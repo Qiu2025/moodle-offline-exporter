@@ -292,5 +292,29 @@
   },
   "badAddress": {
     "message": "Type the address of your Moodle, such as moodle.example.com"
+  },
+  "history": {
+    "message": "History"
+  },
+  "noHistory": {
+    "message": "Nothing exported yet."
+  },
+  "forget": {
+    "message": "Clear history"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "pastCounts": {
+    "message": "$1 pages, $2 files, $3 MB downloaded"
+  },
+  "unfinished": {
+    "message": "Incomplete"
+  },
+  "exportAgain": {
+    "message": "Export again"
+  },
+  "lastSaved": {
+    "message": "Last saved"
   }
 }

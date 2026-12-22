@@ -481,6 +481,26 @@ test('makes a folder of its own among other things, and refuses the copy of anot
   await app.close();
 });
 
+test('keeps a history that starts a course again and can be cleared', async () => {
+  const app = await openApp(); await clear(app);
+  await app.evaluate(async () => { // a copy from before there was a history
+    localStorage.removeItem('history');
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('Antiguo', { create: true });
+    for (const [name, text] of [['index.html', 'x'], ['export-data.json', '{"course":"https://example.com/m/course/view.php?id=3","title":"Antiguo","date":"2020-01-02T10:00:00Z"}']]) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
+  });
+  await app.click('#go'); await state(app, 'done');
+  await app.goto(app.url().replace(/course=7.*/, 'list=') + encodeURIComponent('[["7","Curso de prueba"],["8","Otro"]]'));
+  assert.equal(await app.locator('#list time').count(), 1, 'the list does not say what is saved');
+  await app.click('#past');
+  assert.deepEqual(await app.locator('#entries b').allInnerTexts(), ['Curso de prueba', 'Antiguo']);
+  assert.match(await app.locator('#entries small').first().innerText(), /2 files/);
+  await app.locator('#entries button').first().click(); await app.waitForURL(/course=7/); await state(app, 'idle');
+  assert.equal(await app.innerText('#title'), 'Curso de prueba');
+  await app.click('#past'); await app.click('#forget'); await app.click('#past');
+  assert.ok(await app.locator('#no-history').isVisible() && !await app.locator('#entries li').count());
+  await app.close();
+});
+
 test('a file that does not fit where it belongs is saved under a shorter path', async () => {
   const app = await openApp(); await clear(app);
   await app.evaluate(() => {

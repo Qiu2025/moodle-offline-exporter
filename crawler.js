@@ -818,19 +818,20 @@ function pageStyle() {
 const themeSwitch = () => `<input type="checkbox" id="theme" title="${t('theme')}" aria-label="${t('theme')}">`;
 
 // A page that lists every course exported to the folder, once there are several. A file of that name that
-// the exporter did not write is left alone. => its name, or null
+// the exporter did not write is left alone. => { page: its name or null, courses: what the folder holds }
 export async function writeLibrary(dir) {
-  const rows = [];
+  const rows = [], courses = [];
   for await (const [name, h] of dir) {
     if (h.kind !== 'directory') continue;
     try {
       const d = await readState(h);
       await h.getFileHandle('index.html');
       rows.push([d.title || name, name, d.date]);
+      const u = new URL(d.course); courses.push({ root: u.href.slice(0, u.href.lastIndexOf('/course/view.php')), id: u.searchParams.get('id'), name: d.title || name, date: d.date });
     } catch { /* not an exported course */ }
   }
-  if (rows.length < 2) return null;
-  try { if (!(await (await (await dir.getFileHandle(LIBRARY)).getFile()).text()).includes(MARK)) return null; } catch { /* does not exist yet */ }
+  if (rows.length < 2) return { page: null, courses };
+  try { if (!(await (await (await dir.getFileHandle(LIBRARY)).getFile()).text()).includes(MARK)) return { page: null, courses }; } catch { /* does not exist yet */ }
   const lang = chrome.i18n.getUILanguage();
   rows.sort((a, b) => a[0].localeCompare(b[0], lang));
   const w = await (await dir.getFileHandle(LIBRARY, { create: true })).createWritable();
@@ -839,5 +840,5 @@ ${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, dat
 <script>window.moCourses = ${JSON.stringify(rows.map(([title, folder]) => [folder, title])).replace(/</g, '\\u003c')};
 ${await viewerScript(t('copySearchAll'))}</script></html>`);
   await w.close();
-  return LIBRARY;
+  return { page: LIBRARY, courses };
 }
