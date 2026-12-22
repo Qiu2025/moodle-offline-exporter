@@ -43,6 +43,9 @@ visual elements, not through a pile of text.
 - Show it before writing it: an icon, a shape, a colour or a position first, and
   words only for what those cannot say.
 - One main action per screen. What is secondary is folded or left out.
+- A drawing does not explain itself: each part has its name under it. The course
+  and its folder stay in the same place from the first click to the end, and the
+  state is written under them, over the button.
 - Say things in the user's words, short, and name the result rather than the
   mechanism. An option says what it includes or skips, and what it risks.
 - Text stays where a wrong guess would cost the user something, such as a

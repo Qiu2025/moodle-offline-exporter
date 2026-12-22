@@ -18,28 +18,45 @@ try { const kept = JSON.parse(sessionStorage.list); if (kept.root === root) list
 if (course && !list.some(c => c[0] === course)) list.unshift([course, q.get('name') || `Moodle ${course}`]);
 const chosen = new Set((q.get('pick') || course || '').split(',').filter(id => list.some(c => c[0] === id)));
 const LOOK = { // state -> [icon, name of the button]
-  none: ['i-link', t('showCourses')], idle: ['i-save', t('save')], run: ['i-stop', t('stop')],
-  folder: ['i-folder', t('chooseFolder')],
-  login: ['i-login', t('login')], offline: ['i-wifi', t('offline')], done: ['i-done', t('done')], fail: ['i-retry', t('retry')],
+  none: ['i-link', t('showCourses')], idle: ['i-save', ''], folder: ['i-folder', t('chooseFolder')], run: ['i-stop', t('stop')],
+  login: ['i-login', t('login')], offline: ['i-retry', t('tryNow')], fail: ['i-retry', t('retry')],
+  done: ['i-link', t('openCopy')],
 };
 let copyOf = null; // the course whose own copy was chosen as the folder, which is not remembered for others
+let view = null; // opens what was saved, once there is something
 let away = false, openMoodle, ex, wake = () => {}, best = 0, name = '', place = null; // place: the folder chosen the last time
 
 function state(s) {
-  document.body.dataset.state = s;
-  const [icon, label] = LOOK[s];
-  $('glyph').setAttribute('href', '#' + icon);
-  const start = s === 'idle' || s === 'folder';
-  $('go').setAttribute('aria-label', label); $('go').title = start || s === 'none' ? '' : label; $('go-text').textContent = label;
-  $('go').disabled = s === 'done'; $('start').hidden = s !== 'none';
-  if (!start) $('courses').hidden = $('more').hidden = true;
-  $('options').hidden = !start;
-  $('hint').textContent = s === 'login' || s === 'offline' ? label : '';
-  $('progress').hidden = start || s === 'none';
+  document.body.dataset.state = s; delete document.body.dataset.end;
+  const [icon = '', label = ''] = LOOK[s], start = s === 'idle' || s === 'folder', going = /^(run|login|offline)$/.test(s);
+  $('glyph').setAttribute('href', '#' + icon); $('go-text').textContent = label; $('go').disabled = false; $('go').hidden = s === 'done' && !view; $('view').hidden = s !== 'fail' || !view;
+  $('start').hidden = $('ask').hidden = s !== 'none'; $('scene').hidden = s === 'none';
+  if (!start) $('courses').hidden = $('more').hidden = $('change').hidden = true;
+  $('options').hidden = $('last-text').hidden = !start; $('flow').ariaHidden = !going;
+  $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
+  $('hint').textContent = s === 'login' ? t('goesOn') : s === 'offline' ? t('goesOnOnline') : '';
+  $('now').hidden = s !== 'run'; $('head').hidden = start || s === 'none';
+  if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || percent());
+  $('status').textContent = s === 'login' || s === 'offline' ? $('head').textContent : '';
   tabTitle();
 }
-const ring = p => { $('bar').style.strokeDashoffset = 100 - p; };
-const title = text => { $('title').textContent = name = text; tabTitle(); };
+const headline = text => { $('head').textContent = text; };
+const percent = () => (Math.floor(best) / 100).toLocaleString(document.documentElement.lang, { style: 'percent' });
+const title = text => { $(document.body.dataset.state === 'none' ? 'ask' : 'title').textContent = name = text; $('title').title = text; tabTitle(); };
+// What there is to save, and where; the button asks for the folder first, so that each click leads to one question
+function prepare() {
+  if (!/^(idle|folder)$/.test(document.body.dataset.state)) return;
+  state(place ? 'idle' : 'folder');
+  const n = chosen.size, one = n === 1 && list.find(c => chosen.has(c[0]));
+  if (!$('courses').hidden) title(n ? coursesOf(n) : t('yourCourses')); else if (one) title(one[1]);
+  $('place-name').textContent = $('place-name').title = placeName(); $('place-name').hidden = $('change').hidden = !place; $('example').hidden = !!place;
+  $('from-note').textContent = $('to-note').textContent = '';
+  const last = place && one && past().find(e => e.root === root && e.id === one[0] && e.folder === place.name && !e.partial);
+  $('last').toggleAttribute('hidden', !last); $('last').lastElementChild.textContent = last ? day(last.date) : ''; $('last-text').textContent = last ? `${t('lastSaved')}: ${day(last.date)}` : '';
+  if (place) { $('go-text').textContent = savesText(); $('go').disabled = !n; }
+}
+const placeName = () => place ? place.name || t('libraryTitle') : '';
+const savesText = () => chosen.size < 2 ? t('saveCourse') : t('saveCourses', chosen.size);
 // The tab shows how it is going, since the user is probably in another one
 function tabTitle() {
   const s = document.body.dataset.state;
@@ -230,85 +247,102 @@ function showCourses() {
     if (last) { const d = document.createElement('time'); d.textContent = '✓ ' + day(last.date); d.title = t('lastSaved'); l.append(d); }
     return i;
   });
-  const refresh = () => {
-    $('picked').textContent = t('picked', chosen.size, list.length);
-    $('all').textContent = chosen.size === list.length ? t('selectNone') : t('selectAll');
-    $('go').disabled = !chosen.size;
-  };
+  const refresh = () => { $('all').textContent = chosen.size === list.length ? t('selectNone') : t('selectAll'); prepare(); ownPlace(); };
   $('all').onclick = () => { const on = chosen.size < list.length; list.forEach(([id], n) => { boxes[n].checked = on; if (on) chosen.add(id); else chosen.delete(id); }); refresh(); };
-  title(t('chooseCourses')); $('courses').hidden = false; $('more').hidden = true; refresh();
+  $('courses').hidden = false; $('more').hidden = true; document.body.dataset.many = ''; refresh();
 }
-$('more').onclick = showCourses;
+$('more').onclick = () => { showCourses(); $('list').querySelector('input').focus(); };
 
-// Shows a line under the counts, with an icon if it is something that was just saved
+// Shows what is being saved. item: it was just saved, and there may be many in a second
 let shown = 0;
-function say(text, icon = '') {
-  if (icon && Date.now() - shown < 300) return; // too fast to read
-  shown = Date.now();
-  const [svg, line] = $('now').children;
-  svg.toggleAttribute('hidden', !icon); svg.firstChild.setAttribute('href', '#' + icon); line.textContent = text;
+function say(text, item) {
+  if (item && Date.now() - shown < 300) return; // too fast to read
+  shown = Date.now(); $('now').textContent = text;
 }
 const mb = bytes => (bytes / 1048576).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
+const dots = (...all) => all.filter(Boolean).map(s => s.replaceAll(' ', '\u00a0')).join('\u00a0· '); // a line of counts, which breaks between them
+const coursesOf = n => n === 1 ? t('oneCourse') : t('manyCourses', n);
 const pagesOf = n => n === 1 ? t('onePage') : t('manyPages', n), filesOf = n => n === 1 ? t('oneFile') : t('manyFiles', n), keptOf = n => n === 1 ? t('oneKept') : t('kept', n);
+const newOf = n => n === 1 ? t('oneNew') : t('manyNew', n), freshOf = n => n === 1 ? t('oneFresh') : t('manyFresh', n);
+const missingOf = n => n === 1 ? t('oneMissing') : t('manyMissing', n), unfinishedOf = n => n === 1 ? t('oneUnfinished') : t('manyUnfinished', n);
 
 function make(tag, cls, ...inside) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(x => x)); return e; }
 function glyph(id) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); u.setAttribute('href', '#' + id); s.setAttribute('aria-hidden', 'true'); s.append(u); return s; }
 const line = (icon, text, note, cls) => [glyph(icon), make('span', cls, make('b', '', text), note && make('small', '', note))];
 
-// What an export saved and, folded, everything that is new or not in the copy
-function outcome(r) {
-  const { report, count } = r.ex, host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+// What is new or not in the copy of a course, for the list at the end
+function parts(r) {
+  const { report } = r.ex, host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   const label = (name, url) => { // a file that was never opened has only its address
     if (name && !/^https?:/.test(name)) return name;
     try { const u = new URL(url || name); return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || u.hostname); } catch { return name || url; }
   };
-  const part = (icon, text, cls, rows, note) => {
+  const part = (icon, text, cls, rows, open, more) => {
     if (!rows.length) return null;
     const list = make('ul', '', ...rows.map(([name, url, why]) => {
       const a = make(/^https?:/.test(url) ? 'a' : 'span', '', label(name, url));
       if (a.localName === 'a') { a.href = a.title = url; a.target = '_blank'; a.rel = 'noreferrer'; }
       return make('li', '', a, why && make('small', '', why));
-    }));
-    return make('details', 'part', make('summary', cls, glyph(icon), make('b', '', text), make('i', '', String(rows.length)), glyph('i-more')), note && make('p', '', note), list);
+    }), more);
+    const all = make('details', 'part', make('summary', cls, glyph(icon), make('b', '', text), make('i', '', String(rows.length)), glyph('i-more')), list);
+    all.open = open && rows.length <= 5; return all;
   };
-  const what = r.since && !r.fresh ? t('nothingNew', day(r.since)) : [t('downloadedMB', mb(count.bytes)), count.reused && keptOf(count.reused)].filter(Boolean).join(' · ');
-  return {
-    what: `${pagesOf(count.pages)} · ${filesOf(count.files)}`, note: what,
-    parts: [
-      part('i-alert', t('failed'), 'bad', report.failed, r.partial ? '' : t('retryNote')),
-      part('i-new', t('fresh'), 'new', report.fresh),
-      part('i-skip', t('skipped'), '', report.skipped),
-      part('i-link', t('external'), '', [...report.external].map(([u, [name, why]]) => [name, u, why || host(u)])),
-    ].filter(Boolean),
-  };
-}
-
-function finish(results, library) {
-  const bad = results.filter(r => r.error || r.partial), one = results.length === 1 && results[0];
-  if (bad.length) { // trying again is for the courses that are missing
-    state('fail'); chosen.clear(); bad.forEach(r => chosen.add(r.id));
-    q.set('pick', [...chosen].join()); history.replaceState(null, '', '?' + q);
-  } else { ring(100); state('done'); }
-  if (!one) title(t('courses', results.length));
-  const open = make('button', 'open', t('openCopy')); open.onclick = () => openCopy(place, one ? one.folder : '');
-  const where = (parts, file) => make('div', 'row', ...line('i-folder', parts.filter(Boolean).join(' / '), t('openIt', file)), open);
-  say(one && one.error || '');
-  if (!one || one.ex) {
-    $('results').hidden = false;
-    if (one) {
-      const o = outcome(one);
-      $('results').append(...[one.partial && make('div', 'row', ...line('i-alert', t('unfinished'), '', 'bad')), where([place?.name !== one.folder && place?.name, one.folder], 'index.html'), make('div', 'row', ...line('i-page', o.what, o.note)), ...o.parts].filter(Boolean));
-    } else {
-      if (library) $('results').append(where([place?.name || t('libraryTitle')], library));
-      for (const r of results) {
-        if (!r.ex) { $('results').append(make('div', 'row', ...line('i-alert', r.label, r.error, 'bad'))); continue; }
-        const o = outcome(r), head = line(r.partial || r.failed ? 'i-alert' : 'i-done', r.folder, [r.partial && t('unfinished'), r.failed && `${t('failed')}: ${r.failed}`, o.what, o.note].filter(Boolean).join(' · '), r.partial || r.failed ? 'bad' : 'good');
-        $('results').append(o.parts.length ? make('details', 'course', make('summary', '', ...head, glyph('i-more')), ...o.parts) : make('div', 'row', ...head));
-      }
-    }
+  // Trying again does not bring what is gone or not for this user
+  let again = null;
+  if (!r.partial && report.failed.some(([, , why]) => why !== t('notThere') && why !== t('noAccess'))) {
+    again = make('button', 'text', t('retry')); again.type = 'button';
+    again.onclick = () => { chosen.clear(); chosen.add(r.id); start(); };
   }
-  const news = one ? one.error || `${one.partial ? t('unfinished') : t('done')}: ${outcome(one).what}` : bad.length ? `${t('failed')}: ${bad.map(r => r.label).join(', ')}` : t('done');
-  $('status').textContent = news; tell(news); if (!$('results').hidden) $('results').focus({ preventScroll: true });
+  return [
+    part('i-alert', t('failed'), 'bad', report.failed, true, again && make('li', '', again)),
+    ...report.lost.map(([file, why, effect]) => limit(effect, why, file)),
+    part('i-new', t('fresh'), 'new', report.fresh.map(([name, path, why]) => { // a file with its section, a page with its title
+      const at = path.startsWith('files/') ? name.lastIndexOf('/') : -1;
+      return [name.slice(at + 1), path, [why, name.slice(0, Math.max(at, 0)).replace(/^\d+ - /, '').replaceAll('/', ' / ')].filter(Boolean).join(' · ')];
+    }), !report.failed.length),
+    part('i-link', t('external'), '', [...report.skipped, ...[...report.external].map(([u, [name, why]]) => [name, u, why || host(u)])]),
+  ].filter(Boolean);
+}
+// Something the copy cannot do because a file of its own was blocked. Nothing of the course is missing
+const limit = (effect, why, file) => make('div', 'row limit', ...line('i-alert', effect, `${why} · ${file}`));
+
+function finish(results, kept) {
+  const bad = results.filter(r => r.error || r.partial), one = results.length === 1 && results[0];
+  const sum = f => results.reduce((n, r) => n + (r.ex ? f(r) : 0), 0), missing = sum(r => r.failed);
+  if (bad.length) { // trying again is for the courses that are missing
+    chosen.clear(); bad.forEach(r => chosen.add(r.id));
+    q.set('pick', [...chosen].join()); history.replaceState(null, '', '?' + q);
+  } else { best = 100; meter(); }
+  // stopped: nothing was changed. bad: there is no complete copy. some: there is one, without as many as the headline says
+  const [end, head] = one && one.error ? one.error === t('stopped') ? ['stopped', t('stopped')] : ['bad', t('notSaved')]
+    : one && one.partial ? ['bad', t('notFinished')]
+    : bad.length ? [bad.length < results.length ? 'some' : 'bad', unfinishedOf(bad.length)]
+    : missing ? ['some', missingOf(missing)]
+    : one ? ['ok', !one.since ? t('courseSaved') : one.fresh ? freshOf(one.fresh) : t('nothingNew', day(one.since))]
+    : ['ok', t('coursesSaved', results.length)];
+  if (!one) title(coursesOf(results.length));
+  view = (one ? one.ex : kept?.page) ? () => openCopy(place, one ? one.folder : '').catch(e => { $('hint').textContent = e.message; }) : null;
+  state(bad.length ? 'fail' : 'done'); document.body.dataset.end = end; headline(head);
+  if (bad.some(r => r.partial || r.error === t('stopped') || r.error === t('notReached'))) $('go-text').textContent = t('goOn');
+  $('count').lastElementChild.textContent = (bad.length || missing) > 99 ? '99+' : bad.length || missing;
+  say(one && (end === 'bad' && one.error || end === 'some' && one.since && !one.fresh && t('nothingNew', day(one.since))) || ''); $('now').hidden = !$('now').textContent;
+
+  // Under the course what was saved, under the folder where it is
+  $('from-note').textContent = sum(() => 1) ? dots(pagesOf(sum(r => r.ex.count.pages)), filesOf(sum(r => r.ex.count.files))) : '';
+  const folder = one && place?.name !== one.folder ? one.folder + ' / ' : '';
+  $('to-note').replaceChildren(...one ? one.ex ? [folder, make('b', '', 'index.html')] : [] : kept?.page ? [make('b', '', kept.page)] : sum(() => 1) ? [t('openEach')] : []);
+
+  if (kept?.lost) $('results').append(limit(t('lostList'), kept.lost, 'Moodle.html'));
+  if (one) $('results').append(...one.ex ? parts(one) : []);
+  else for (const r of results) {
+    if (!r.ex) { $('results').append(make('div', 'row', ...line('i-alert', r.label, r.error, 'bad'))); continue; }
+    const more = parts(r), wrong = r.partial ? t('notFinished') : r.failed ? missingOf(r.failed) : '';
+    const row = line(wrong ? 'i-alert' : 'i-done', r.folder, dots(pagesOf(r.ex.count.pages), filesOf(r.ex.count.files)), wrong ? '' : 'good');
+    if (wrong) row[1].lastChild.prepend(make('em', '', wrong), ' · ');
+    $('results').append(more.length ? make('details', 'course', make('summary', '', ...row, glyph('i-more')), ...more) : make('div', 'row', ...row));
+  }
+  $('results').hidden = !$('results').hasChildNodes();
+  tell(one && end === 'bad' && one.error ? `${head}: ${one.error}` : head); $('head').focus({ preventScroll: true });
 }
 
 // Opens a dialog; true if the user agreed, false if they declined or pressed Escape
@@ -316,20 +350,27 @@ function ask(id) {
   const d = $(id); d.returnValue = ''; d.showModal();
   return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'ok'), { once: true }));
 }
-$('info').onclick = () => ask('about');
-$('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } };
+const explain = (heading, button) => { $('about-title').textContent = heading; $('about').querySelector('button').textContent = button; return ask('about'); };
+$('info').onclick = () => explain(t('about'), t('understood'));
+$('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } summary(); };
 // Remembered, except lessons and SCORM: those are agreed to each time
 $('ext').checked = !!localStorage.ext; $('max').value = localStorage.max || '';
-$('ext').onchange = () => { localStorage.ext = $('ext').checked ? 1 : ''; };
+$('ext').addEventListener('change', () => { localStorage.ext = $('ext').checked ? 1 : ''; });
 $('max').onchange = () => { localStorage.max = $('max').value; };
+// What is not as usual is shown beside the folded options
+function summary() { $('chosen').textContent = [$('ext').checked && t('images'), $('inter').checked && t('lessons'), +$('max').value > 0 && t('upTo', $('max').value)].filter(Boolean).join(' · '); }
+$('ext').addEventListener('change', summary); $('max').addEventListener('input', summary); summary();
+$('view').onclick = () => view();
 $('options').onsubmit = e => e.preventDefault();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
-  if (s === 'idle' || s === 'folder') { if (localStorage.about) start(); else ask('about').then(ok => { if (ok) { localStorage.about = 1; start(); } }); }
-  else if (s === 'run') { if (Date.now() - began > 600) ex.stop(); } // not with a double click on Export
+  if (s === 'folder') choosePlace().catch(refused);
+  else if (s === 'idle') { if (localStorage.about) start(); else explain(t('beforeSaving'), savesText()).then(ok => { if (ok) { localStorage.about = 1; start(); } }); }
+  else if (s === 'run') { if (Date.now() - began > 600) ex.stop(); } // not with a double click on Save
   else if (s === 'offline') wake();
   else if (s === 'login') { away = true; chrome.tabs.create({ url: ex.rules.courseUrl }); }
   else if (s === 'fail') start();
+  else if (s === 'done') view();
   else if (s === 'none') openMoodle();
 };
 // Continue by itself once the user is back from logging in, or the network returns
@@ -340,31 +381,29 @@ chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === '
 
 // The folder is remembered, so that exporting again takes one click
 function setPlace(dir) {
-  place = dir || null; $('place').hidden = !place;
-  if (place && document.body.dataset.state === 'folder') state('idle');
-  if (place) $('place-name').textContent = $('place-name').title = place.name;
-  if (document.body.dataset.state === 'idle') { const label = place ? t('export') : t('save'); $('go').setAttribute('aria-label', label); $('go-text').textContent = label; }
+  place = dir || null; prepare();
 }
+let picking = false;
 async function choosePlace() {
-  const dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' });
+  if (picking) return;
+  picking = true; $('hint').textContent = '';
+  const dir = await window.showDirectoryPicker({ id: 'moodle', mode: 'readwrite', startIn: 'documents' }).finally(() => { picking = false; });
   const home = await homeFor(dir, chosen.size === 1 && `${root}/course/view.php?id=${[...chosen][0]}`);
-  if (!home) { if (!place) state('folder'); $('hint').textContent = t('courseFolder', dir.name); return null; }
-  $('hint').textContent = '';
+  if (!home) { $('hint').textContent = t('courseFolder', dir.name); return; }
   copyOf = await home.getFileHandle('export-data.json').then(() => [...chosen][0], () => null);
   if (!copyOf) await store('readwrite', s => s.put(home, 'folder')).catch(console.error);
   setPlace(home);
-  return home;
 }
-// The folder of the last time, if it is still there and the user lets it be used; otherwise a new one
-async function findPlace() {
-  if (copyOf && (chosen.size > 1 || !chosen.has(copyOf))) { copyOf = null; setPlace(await store('readonly', s => s.get('folder'))); }
-  if (!place) return choosePlace();
-  if (await place.requestPermission({ mode: 'readwrite' }) !== 'granted') return null;
-  try { await place.keys().next(); return place; } catch { setPlace(null); throw new DOMException('', 'SecurityError'); } // moved or deleted: ask for another click
+// The copy of a course is a place for that course only
+async function ownPlace() { if (copyOf && (chosen.size > 1 || !chosen.has(copyOf))) { copyOf = null; setPlace(await store('readonly', s => s.get('folder'))); } }
+// The chosen folder, if it is still there and the user lets it be used
+async function openPlace() {
+  if (await place.requestPermission({ mode: 'readwrite' }) !== 'granted') { $('hint').textContent = t('needFolder'); return null; }
+  try { await place.keys().next(); return place; } catch { const gone = placeName(); state('idle'); setPlace(null); $('hint').textContent = t('folderGone', gone); return null; } // moved or deleted
 }
 $('change').onclick = () => choosePlace().catch(refused);
 // Closed without choosing. Perhaps the browser did not accept the folder, which it does not tell
-function refused() { $('hint').textContent = place ? '' : t('newFolder'); }
+function refused(e) { if (e.name !== 'AbortError') console.error(e); $('hint').textContent = place ? '' : t('newFolder'); }
 const ready = store('readonly', s => s.get('folder')).then(setPlace).catch(() => {});
 
 function origins() {
@@ -372,12 +411,26 @@ function origins() {
   return $('ext').checked ? [...EVERYWHERE, own] : [own]; // its own by name too, as that one stays when the rest is given back
 }
 
+// How far it is: nth courses are finished, and part (0 to 100) of the next one
+let jobs = [];
+function progress(nth, part) { best = Math.max(best, (100 * nth + part) / jobs.length); meter(); tabTitle(); }
+function meter() {
+  $('flow').style.setProperty('--p', best + '%'); $('flow').ariaValueNow = Math.floor(best);
+  if (document.body.dataset.state === 'run') headline(percent());
+}
+// The pages are those of the course by its name, the files those that are in the folder by now
+function counts(nth, pages, { files, bytes, reused }) {
+  $('from-note').textContent = dots(jobs.length > 1 && t('nth', nth + 1, jobs.length), pages && pagesOf(pages));
+  const news = files - reused;
+  $('to-note').textContent = reused ? dots(news && newOf(news), keptOf(reused)) : files ? dots(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
+}
+
 // Held from the first click to the end, so that access is not taken back halfway. The browser may also freeze or
 // drop a tab left in the background, but not one that holds a lock
 let busy = false, began = 0;
 async function start() {
   if (busy) return;
-  busy = true;
+  busy = true; $('hint').textContent = '';
   let release, lock;
   await new Promise(held => { lock = navigator.locks.request('export', { mode: 'shared' }, () => { held(); return new Promise(r => { release = r; }); }); });
   try { await run(); }
@@ -387,33 +440,30 @@ async function run() {
   let dir;
   try {
     await ready;
-    if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) return;
+    if (!await chrome.permissions.contains({ origins: origins() }) && !await chrome.permissions.request({ origins: origins() })) { $('hint').textContent = t('needAccess'); return; }
     localStorage.root = root; // of a site the user trusted
-    dir = await findPlace();
+    dir = await openPlace();
     if (!dir) return;
   } catch (e) {
-    // The permission prompt was open too long, so the browser wants another click
-    if (e.name === 'SecurityError') state('folder');
-    else if (e.name === 'AbortError') refused();
-    else { state('fail'); say(e.message); }
+    // The first question was open too long, so the browser wants another click before the next
+    if (e.name === 'SecurityError' || /gesture/.test(e.message)) $('hint').textContent = t('oneMore');
+    else { state('fail'); document.body.dataset.end = 'bad'; headline(t('notSaved')); say(e.message); $('now').hidden = false; }
     return;
   }
-  best = 0; ring(0); $('results').replaceChildren(); $('results').hidden = true; say('');
-  state('run'); began = Date.now();
-  const jobs = list.filter(c => chosen.has(c[0])), results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
+  jobs = list.filter(c => chosen.has(c[0])); best = 0; meter(); $('results').replaceChildren(); $('results').hidden = true; say('');
+  $('from-note').textContent = $('to-note').textContent = ''; document.body.toggleAttribute('data-many', jobs.length > 1);
+  state('run'); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was used is gone
+  const results = [], total = { files: 0, bytes: 0, reused: 0 };
   const ui = {
-    title: text => title(jobs.length > 1 ? `${results.length + 1}/${jobs.length} · ${text}` : text),
-    log: say,
+    title, log: say,
     stats(s) {
-      $('n-pages').textContent = total.pages + s.pages; $('n-files').textContent = total.files + s.files - total.reused - s.reused; $('n-bytes').textContent = mb(total.bytes + s.bytes);
-      $('n-kept').textContent = keptOf(total.reused + s.reused); $('kept').hidden = !(total.reused + s.reused);
-      const n = s.pages + s.files; // the total is discovered along the way, so the ring only moves forward
-      const part = n > 1 ? 90 * n / (n + s.left) * Math.min(1, n / 10) : 2;
-      best = Math.max(best, (100 * results.length + part) / jobs.length); ring(best); tabTitle();
+      counts(results.length, s.pages, { files: total.files + s.files, bytes: total.bytes + s.bytes, reused: total.reused + s.reused });
+      const n = s.pages + s.files; // the total is discovered along the way, so the bar only moves forward
+      progress(results.length, n > 1 ? 90 * n / (n + s.left) * Math.min(1, n / 10) : 2);
     },
-    writing(part) { best = Math.max(best, (100 * results.length + 90 + 10 * part) / jobs.length); ring(best); tabTitle(); },
+    writing: part => progress(results.length, 90 + 10 * part),
     // Ends when the user is back or clicks, and by itself now and then
-    pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('login')); } const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
+    pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('expired')); } const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); if (away) { away = false; comeBack(); } },
   };
   const leave = e => e.preventDefault(); addEventListener('beforeunload', leave);
@@ -428,8 +478,7 @@ async function run() {
     for (const k in total) total[k] += ex.count[k];
   }
   const kept = await writeLibrary(dir).catch(console.error);
-  remember(results, kept?.courses || []); finish(results, kept?.page);
-  if (kept?.lost) $('results').append(make('div', 'row', ...line('i-alert', 'Moodle.html', kept.lost, 'bad')));
+  remember(results, kept?.courses || []); finish(results, kept);
   removeEventListener('beforeunload', leave); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
 }
 
@@ -439,6 +488,6 @@ giveBack().catch(console.error); // of an export cut short
 if (!root || !list.length) findMoodle();
 else {
   new BroadcastChannel('moodle').postMessage('found');
-  state('idle'); setPlace(place);
-  if (!course || chosen.size !== 1 || !chosen.has(course)) showCourses(); else { title(q.get('name') || list.find(c => c[0] === course)[1]); $('more').hidden = list.length < 2; }
+  state('idle'); $('more').hidden = list.length < 2; prepare();
+  if (!course || chosen.size !== 1 || !chosen.has(course)) showCourses();
 }
