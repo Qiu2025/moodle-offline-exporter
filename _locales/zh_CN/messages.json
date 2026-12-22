@@ -30,16 +30,13 @@
     "message": "包含外部文件"
   },
   "imagesHint": {
-    "message": "课程里链接到 Google Drive、Dropbox 等网站的公开文件和图片。需要允许访问所有网站，仅在导出期间使用。"
+    "message": "来自 Google Drive、Dropbox 等网站的公开文件。需要访问所有网站的权限，仅在导出期间使用。"
   },
   "lessons": {
     "message": "包含互动课程活动"
   },
   "lessonsHint": {
-    "message": "课时（Lesson）和 SCORM 课件。注意：打开它们可能会开始计时，或用掉一次尝试机会。"
-  },
-  "maxHint": {
-    "message": "留空则全部下载。"
+    "message": "Lesson 和 SCORM。打开它们可能会开始计时，或用掉一次作答机会。"
   },
   "maxLabel": {
     "message": "跳过大于此大小的文件"
@@ -132,7 +129,7 @@
     "message": "要包含互动课程活动吗？"
   },
   "riskTimer": {
-    "message": "Lección 会立刻开始，有计时的也会开始计时。"
+    "message": "课程活动 Lesson 会立刻开始，有计时的也会开始计时。"
   },
   "riskAttempt": {
     "message": "SCORM 可能会记一次尝试，而次数可能有限。"

@@ -30,16 +30,13 @@
     "message": "Incluir archivos externos"
   },
   "imagesHint": {
-    "message": "Archivos e imágenes de Google Drive, Dropbox y otros sitios que enlaza el curso, si son públicos. Necesita acceso a todos los sitios, solo mientras exporta."
+    "message": "De Google Drive, Dropbox y otros sitios, si son públicos. Pide acceso a todos los sitios, solo mientras exporta."
   },
   "lessons": {
     "message": "Incluir actividades interactivas"
   },
   "lessonsHint": {
-    "message": "Lecciones y paquetes SCORM. Cuidado: abrirlas puede iniciar un temporizador o gastar un intento."
-  },
-  "maxHint": {
-    "message": "Déjalo vacío para descargarlos todos."
+    "message": "Lecciones y SCORM. Pueden iniciar un temporizador o gastar un intento."
   },
   "maxLabel": {
     "message": "Omitir archivos de más de"
