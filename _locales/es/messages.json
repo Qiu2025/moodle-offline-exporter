@@ -81,7 +81,7 @@
     "message": "Esto no funciona en la copia sin conexión."
   },
   "sendsData": {
-    "message": "Se abre desde Moodle, con tu cuenta"
+    "message": "No se ha abierto: iniciaría sesión con tu cuenta en otro sitio"
   },
   "unknownType": {
     "message": "No se ha abierto: tipo de actividad desconocido"
@@ -246,7 +246,7 @@
     "message": "No se ha abierto: podría crear o cambiar algo en Moodle"
   },
   "blocked": {
-    "message": "Bloqueado por la seguridad de este ordenador: el antivirus o el navegador"
+    "message": "Bloqueado por el antivirus o el navegador"
   },
   "lostSearch": {
     "message": "La copia funciona, pero no su buscador"
@@ -382,12 +382,6 @@
   },
   "coursesSaved": {
     "message": "$1 cursos guardados"
-  },
-  "oneFresh": {
-    "message": "1 novedad"
-  },
-  "manyFresh": {
-    "message": "$1 novedades"
   },
   "oneMissing": {
     "message": "Falta 1 elemento"

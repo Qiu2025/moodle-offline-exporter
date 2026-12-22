@@ -81,7 +81,7 @@
     "message": "This does not work in the offline copy."
   },
   "sendsData": {
-    "message": "Opens from Moodle, with your account"
+    "message": "Not opened: it would log you in to another site"
   },
   "unknownType": {
     "message": "Not opened: unknown type of activity"
@@ -246,7 +246,7 @@
     "message": "Not opened: it could create or change something in Moodle"
   },
   "blocked": {
-    "message": "Blocked by this computer’s security: the antivirus or the browser"
+    "message": "Blocked by the antivirus or the browser"
   },
   "lostSearch": {
     "message": "The copy works, but its search does not"
@@ -382,12 +382,6 @@
   },
   "coursesSaved": {
     "message": "$1 courses saved"
-  },
-  "oneFresh": {
-    "message": "1 new item"
-  },
-  "manyFresh": {
-    "message": "$1 new items"
   },
   "oneMissing": {
     "message": "1 item is missing"

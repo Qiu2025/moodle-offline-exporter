@@ -530,7 +530,8 @@ export class Exporter {
     const now = this.pending[key], was = this.last?.files?.[key];
     return !!now && !(was && was.path === now.path && was.size === now.size && (!was.etag || !now.etag || bareTag(was.etag) === bareTag(now.etag)));
   }
-  isNew(rec) { if (this.since && !rec.pack) this.report.fresh.push([rec.path.slice(6), rec.path, this.before.has(rec.path) ? t('updated') : '']); }
+  sectionOf(rec) { return (rec.path.match(/^files\/\d+ - ([^/]+)\//)?.[1] || this.sections.get(rec.section) || '').replace(/^\d+ - /, ''); }
+  isNew(rec) { if (this.since && !rec.pack) this.report.fresh.push([rec.path.split('/').pop(), rec.path, this.before.has(rec.path), this.sectionOf(rec)]); }
   // Whether a file already has this very content
   async holds(path, buf) {
     try {
@@ -890,7 +891,7 @@ ${rows.join('\n')}
         this.report.failed.push([t('asset'), '', t('notReached')]);
         await this.writePages(pages, share);
       }
-      if (this.seen) for (const r of pages) if (r.path && !this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, '']);
+      if (this.seen) for (const r of pages) if (r.path && !this.seen.has(r.key)) this.report.fresh.push([this.pageTitle(r), r.path, false, this.sectionOf(r)]);
       if (Object.keys(this.prev).length && !this.written) await this.remove('report.html'); // of versions before 1.13.1
       this.written = await this.own(this.index, this.searchPage(), t('lostSearch')) ? this.index : null;
       const texts = []; // of earlier exports, or this one's from before if the new one could not be saved

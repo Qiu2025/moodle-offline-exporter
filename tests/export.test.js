@@ -331,7 +331,7 @@ test('exports the course, and the copy works offline', async () => {
   await state(app, 'done'); assert.equal(await top(), before, 'the picture moves at the end');
   const out = path.join(tmp, 'copy'), report = await outcome(app);
   assert.match(report, /falta\.pdfIt is no longer there/);
-  assert.equal(await opens(app), 'My courses / Curso de prueba'); assert.match(report, /^4 items are missing\n\d+ pages · 2 files/);
+  assert.equal(await opens(app), 'My courses / Curso de prueba'); assert.match(report, /^4 items are missing\n\d+ pages\n2 files/);
   assert.equal(await app.innerText('#go'), 'Open'); assert.equal(await app.evaluate(() => document.activeElement.id), 'head');
   const [missing, online] = await app.locator('#results > details').all();
   assert.ok(await missing.locator('li').first().isVisible(), 'does not show what is missing'); assert.ok(!await online.locator('li').first().isVisible(), 'the rest is not folded');
@@ -663,9 +663,9 @@ test('downloads again only what changed, and reports what is new', async () => {
   await app.reload(); site.hits.length = 0; site.version = 2;
   await begin(app); await state(app, 'done');
   site.version = 1;
-  assert.match(await app.locator('#results .new').innerText(), /2$/);
+  assert.deepEqual(await app.locator('#results .new').evaluateAll(all => all.map(s => s.textContent.trim())), ['New1', 'Updated1']);
   const news = await app.locator('.part:has(.new) li').allTextContents();
-  assert.ok(news.length === 2 && news.some(n => /^notas\.pdfUpdated · Tema 1 \/ Apuntes$/.test(n)) && news.some(n => /^(Repaso|12)/.test(n)), `new: ${news}`);
+  assert.ok(/^(Repaso|12)/.test(news[0]) && news[1] === 'notas.pdfTema 1', `new: ${news}`);
   const out = path.join(tmp, 'again'), files = await save(app, out); await app.close();
   assert.equal(fs.readFileSync(path.join(out, 'Curso de prueba', files.find(f => /notas\.pdf$/.test(f))), 'utf8'), 'v2');
 });
@@ -713,7 +713,7 @@ test('makes a folder of its own among other things, and refuses the copy of anot
 test('is not led to an activity that must stay closed, and says why', async () => {
   const app = await openApp({ query: { root: site.root, course: '20', name: 'x' } }); await clear(app); site.hits.length = 0;
   await begin(app); await state(app, 'fail');
-  assert.match(await app.innerText('#now'), /with your account/);
+  assert.match(await app.innerText('#now'), /log you in to another site/);
   assert.ok(!site.hits.some(h => h.startsWith('/mod/')), `opened ${site.hits}`);
   await app.waitForFunction(async () => !(await chrome.declarativeNetRequest.getSessionRules()).length, null, { timeout: 5000 }); // also those of an export cut short
   await app.close();
@@ -740,7 +740,7 @@ test('what is missing can be tried again from the end, and a course that has it 
   await begin(app); await state(app, 'done');
   assert.equal(await app.innerText('#head'), '4 items are missing'); assert.equal(await app.innerText('#title'), '2 courses');
   const [seven, eight] = await app.locator('#results > *').all();
-  assert.match(await seven.locator('summary').first().innerText(), /4 items are missing · 9\spages/); assert.doesNotMatch(await eight.innerText(), /missing/);
+  assert.match(await seven.locator('summary').first().innerText(), /Curso de prueba\s+4 items are missing$/); assert.doesNotMatch(await eight.innerText(), /missing/);
   await seven.locator('summary').first().click(); site.hits.length = 0;
   await seven.locator('li button').click(); await state(app, 'run'); await state(app, 'done');
   assert.ok(!site.hits.some(h => h.includes('course/view.php?id=8')), 'saved the other course too');
@@ -750,7 +750,7 @@ test('what is missing can be tried again from the end, and a course that has it 
   await other.evaluate(() => localStorage.removeItem('history')); await clear(other);
   await begin(other); await state(other, 'done'); assert.equal(await other.innerText('#head'), 'Course saved');
   await other.reload();
-  await begin(other); await state(other, 'done'); assert.match(await other.innerText('#head'), /^Nothing new since/);
+  await begin(other); await state(other, 'done'); assert.match(await other.innerText('#now'), /^Nothing new since/);
   await other.close();
 });
 
@@ -850,7 +850,7 @@ test('exporting again keeps apart two files with one name, and an unchanged web 
   const index = await text(app, 'Curso de prueba/index.html');
   assert.ok(index.includes('Gu%C3%ADa.pdf"') && index.includes('Gu%C3%ADa%20(2).pdf"'), 'two links open the same file');
   site.web = 2; await app.reload(); await begin(app); await state(app, 'done');
-  assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /web\.htmlUpdated( ·|$)/);
+  assert.match(await app.locator('.part:has(.new)', { hasText: 'Updated' }).textContent(), /web\.html/);
   site.web = site.twin = 0; await app.close();
 });
 
@@ -862,7 +862,7 @@ test('an export that was stopped does not hide what was new', async () => {
   await saved(app, 3, 1); await app.waitForTimeout(700);
   await app.click('#go'); await state(app, 'fail');
   site.trouble = {}; await app.reload(); await begin(app); await state(app, 'done'); site.version = 1;
-  assert.match((await app.locator('.part:has(.new) li').allTextContents()).join(), /notas\.pdf\s*Updated/);
+  assert.match(await app.locator('.part:has(.new)', { hasText: 'Updated' }).textContent(), /notas\.pdf/);
   const { files, reused } = await latest(app); assert.equal(files - reused, 0, 'downloaded again what the stopped export had saved');
   await app.close();
 });
@@ -947,7 +947,7 @@ test('a search refused by the antivirus costs only the search, and the next expo
   await begin(app); await state(app, 'done');
   const [name, ...more] = await refused(app), report = await outcome(app);
   assert.deepEqual(more, [], 'tried again, which only raises another alert');
-  assert.ok(report.includes(`assets/${name}`) && /Blocked by this computer/.test(report) && /its search does not/.test(report), report);
+  assert.equal(await app.getAttribute('#results > .limit', 'title'), `assets/${name}`); assert.ok(/Blocked by the antivirus/.test(report) && /its search does not/.test(report), report);
   assert.match(report, /^4 items are missing\n/, 'counts a file of the copy as one of the course'); assert.equal(await app.locator('#results > .limit').count(), 1);
   const out = path.join(tmp, 'refused'), files = await save(app, out), dir = path.join(out, 'Curso de prueba');
   assert.ok(files.includes('index.html') && files.includes('pages/page-1.html') && files.includes('assets/offline.js'));
@@ -985,8 +985,8 @@ test('files refused by the antivirus or the browser are listed, and one it takes
   assert.deepEqual((await refused(app)).sort(), ['notas.pdf', 'offline.js', 'theme.js'], 'tried again');
   const report = await app.locator('#results .part', { has: app.locator('.bad') }).locator('li').evaluateAll(all => all.map(l => l.textContent));
   assert.ok(report.some(l => l.startsWith('notas.pdfBlocked by')), report); assert.equal(await app.locator('#results .part li button').innerText(), 'Try again');
-  const limits = await app.locator('#results > .limit').allInnerTexts(); assert.equal(limits.length, 2);
-  for (const [what, file] of [[/^In the copy, the menus/, 'assets/offline.js'], [/^The copy cannot switch/, 'assets/theme.js']]) assert.ok(limits.some(l => what.test(l) && l.includes('Blocked by') && l.endsWith(' · ' + file)), `${file}: ${limits}`);
+  const limits = await app.locator('#results > .limit').evaluateAll(all => all.map(l => `${l.textContent} ${l.title}`)); assert.equal(limits.length, 2);
+  for (const [what, file] of [[/^In the copy, the menus/, 'assets/offline.js'], [/^The copy cannot switch/, 'assets/theme.js']]) assert.ok(limits.some(l => what.test(l) && l.includes('Blocked by') && l.endsWith(' ' + file)), `${file}: ${limits}`);
   const files = await save(app, path.join(tmp, 'blocked')), guide = files.find(f => f.endsWith('Guía.pdf'));
   assert.ok(guide && files.includes('pages/page-1.html') && !files.some(f => /notas\.pdf|offline\.js|theme\.js/.test(f)), 'something was left of what was refused');
   await app.reload();
@@ -1006,7 +1006,7 @@ test('a refused list of what is saved does not cost the export, nor makes one ba
   await begin(app); await state(app, 'done');
   assert.deepEqual(await refused(app), ['export-data.json']);
   const report = await outcome(app);
-  assert.match(report, /this copy will not be recognised.*Blocked by.* · export-data\.json/); assert.match(report, /page\/view\.php\?id=1$/m);
+  assert.match(report, /this copy will not be recognised.*Blocked by/); assert.match(report, /page\/view\.php\?id=1$/m);
   assert.ok((await save(app, path.join(tmp, 'stateless'))).includes('pages/quiz-6.html'));
   await app.close();
 });
@@ -1014,7 +1014,7 @@ test('a refused list of what is saved does not cost the export, nor makes one ba
 test('a refused list of courses is said at the end and leaves nothing in its place', async () => {
   const app = await openApp({ query: { root: site.root, pick: '7,8', list: [['7', 'Curso de prueba'], ['8', 'Otro & curso']] } }); await clear(app); await refuse(app, '^Moodle', true);
   await begin(app); await state(app, 'done');
-  assert.match(await app.locator('#results > *').first().innerText(), /all your courses is missing\n+Blocked by.* · Moodle\.html$/);
+  assert.match(await app.locator('#results > *').first().innerText(), /all your courses is missing\s+Blocked by/);
   assert.match(await app.innerText('#to-note'), /index\.html in the folder of each course/);
   assert.deepEqual(await app.evaluate(async () => { const all = []; for await (const n of (await navigator.storage.getDirectory()).keys()) all.push(n); return all.sort(); }), ['Curso de prueba', 'Otro & curso']);
   await app.close();

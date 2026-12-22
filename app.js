@@ -260,15 +260,17 @@ function say(text, item) {
   shown = Date.now(); $('now').textContent = text;
 }
 const mb = bytes => (bytes / 1048576).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
-const dots = (...all) => all.filter(Boolean).map(s => s.replaceAll(' ', '\u00a0')).join('\u00a0· '); // a line of counts, which breaks between them
+const lines = (...all) => all.filter(Boolean).join('\n'); // one count on each line
 const coursesOf = n => n === 1 ? t('oneCourse') : t('manyCourses', n);
 const pagesOf = n => n === 1 ? t('onePage') : t('manyPages', n), filesOf = n => n === 1 ? t('oneFile') : t('manyFiles', n), keptOf = n => n === 1 ? t('oneKept') : t('kept', n);
-const newOf = n => n === 1 ? t('oneNew') : t('manyNew', n), freshOf = n => n === 1 ? t('oneFresh') : t('manyFresh', n);
+const newOf = n => n === 1 ? t('oneNew') : t('manyNew', n);
 const missingOf = n => n === 1 ? t('oneMissing') : t('manyMissing', n), unfinishedOf = n => n === 1 ? t('oneUnfinished') : t('manyUnfinished', n);
 
 function make(tag, cls, ...inside) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(x => x)); return e; }
 function glyph(id) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); u.setAttribute('href', '#' + id); s.setAttribute('aria-hidden', 'true'); s.append(u); return s; }
-const line = (icon, text, note, cls) => [glyph(icon), make('span', cls, make('b', '', text), note && make('small', '', note))];
+// Every list at the end has the same two columns: what it is on the left, and one fact about it on the right. That is the
+// reason for what is missing, the section for what is new or updated, and the site that a link leads to
+const line = (icon, text, note, cls) => [glyph(icon), make('span', 'pair ' + (cls || ''), make('b', '', text), note && make('small', '', note))];
 
 // What is new or not in the copy of a course, for the list at the end
 function parts(r) {
@@ -277,13 +279,14 @@ function parts(r) {
     if (name && !/^https?:/.test(name)) return name;
     try { const u = new URL(url || name); return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || u.hostname); } catch { return name || url; }
   };
-  const part = (icon, text, cls, rows, open, more) => {
+  const part = (icon, text, cls, rows, open, last) => {
     if (!rows.length) return null;
-    const list = make('ul', '', ...rows.map(([name, url, why]) => {
-      const a = make(/^https?:/.test(url) ? 'a' : 'span', '', label(name, url));
-      if (a.localName === 'a') { a.href = a.title = url; a.target = '_blank'; a.rel = 'noreferrer'; }
-      return make('li', '', a, why && make('small', '', why));
-    }), more);
+    const seen = {}, list = make('ul', '', ...rows.map(([name, url, note, more]) => {
+      const text = label(name, url), nth = seen[text + note] = (seen[text + note] || 0) + 1; // several videos of a page have its name
+      const a = make(/^https?:/.test(url) ? 'a' : 'span', '', nth > 1 ? `${text} (${nth})` : text);
+      if (a.localName === 'a') { a.href = url; a.title = lines(more, url); a.target = '_blank'; a.rel = 'noreferrer'; }
+      return make('li', 'pair', a, note && make('small', '', note));
+    }), last);
     const all = make('details', 'part', make('summary', cls, glyph(icon), make('b', '', text), make('i', '', String(rows.length)), glyph('i-more')), list);
     all.open = open && rows.length <= 5; return all;
   };
@@ -296,15 +299,12 @@ function parts(r) {
   return [
     part('i-alert', t('failed'), 'bad', report.failed, true, again && make('li', '', again)),
     ...report.lost.map(([file, why, effect]) => limit(effect, why, file)),
-    part('i-new', t('fresh'), 'new', report.fresh.map(([name, path, why]) => { // a file with its section, a page with its title
-      const at = path.startsWith('files/') ? name.lastIndexOf('/') : -1;
-      return [name.slice(at + 1), path, [why, name.slice(0, Math.max(at, 0)).replace(/^\d+ - /, '').replaceAll('/', ' / ')].filter(Boolean).join(' · ')];
-    }), !report.failed.length),
-    part('i-link', t('external'), '', [...report.skipped, ...[...report.external].map(([u, [name, why]]) => [name, u, why || host(u)])]),
+    ...[['i-new', t('fresh'), false], ['i-retry', t('updated'), true]].map(([icon, text, old]) => part(icon, text, 'new', report.fresh.filter(f => f[2] === old).map(([name, path, , section]) => [name, path, section]), !report.failed.length)),
+    part('i-link', t('external'), '', [...report.skipped, ...[...report.external].map(([u, [name, why]]) => [name, u, why])].map(([name, u, why]) => [name, u, host(u), why])),
   ].filter(Boolean);
 }
 // Something the copy cannot do because a file of its own was blocked. Nothing of the course is missing
-const limit = (effect, why, file) => make('div', 'row limit', ...line('i-alert', effect, `${why} · ${file}`));
+const limit = (effect, why, file) => { const row = make('div', 'row limit', ...line('i-alert', effect, why)); row.title = file; return row; };
 
 function finish(results, kept) {
   const bad = results.filter(r => r.error || r.partial), one = results.length === 1 && results[0];
@@ -318,16 +318,16 @@ function finish(results, kept) {
     : one && one.partial ? ['bad', t('notFinished')]
     : bad.length ? [bad.length < results.length ? 'some' : 'bad', unfinishedOf(bad.length)]
     : missing ? ['some', missingOf(missing)]
-    : one ? ['ok', !one.since ? t('courseSaved') : one.fresh ? freshOf(one.fresh) : t('nothingNew', day(one.since))]
+    : one ? ['ok', t('courseSaved')]
     : ['ok', t('coursesSaved', results.length)];
   if (!one) title(coursesOf(results.length));
   view = (one ? one.ex : kept?.page) ? () => openCopy(place, one ? one.folder : '').catch(e => { $('hint').textContent = e.message; }) : null;
   state(bad.length ? 'fail' : 'done'); document.body.dataset.end = end; headline(head);
   if (bad.some(r => r.partial || r.error === t('stopped') || r.error === t('notReached'))) $('go-text').textContent = t('goOn');
   $('count').lastElementChild.textContent = (bad.length || missing) > 99 ? '99+' : bad.length || missing;
-  say(one && (end === 'bad' && one.error || end === 'some' && one.since && !one.fresh && t('nothingNew', day(one.since))) || ''); $('now').hidden = !$('now').textContent;
+  say(one && (end === 'bad' && one.error || /ok|some/.test(end) && one.since && !one.fresh && t('nothingNew', day(one.since))) || ''); $('now').hidden = !$('now').textContent;
 
-  $('from-note').textContent = sum(() => 1) ? dots(pagesOf(sum(r => r.ex.count.pages)), filesOf(sum(r => r.ex.count.files))) : '';
+  $('from-note').textContent = sum(() => 1) ? lines(pagesOf(sum(r => r.ex.count.pages)), filesOf(sum(r => r.ex.count.files))) : '';
   $('to-note').textContent = !one && !kept?.page && sum(() => 1) ? t('openEach') : ''; // only without a list of courses to open
   if (one?.ex && place.name !== one.folder) $('place-name').title = `${placeName()} / ${one.folder}`;
 
@@ -336,8 +336,7 @@ function finish(results, kept) {
   else for (const r of results) {
     if (!r.ex) { $('results').append(make('div', 'row', ...line('i-alert', r.label, r.error, 'bad'))); continue; }
     const more = parts(r), wrong = r.partial ? t('notFinished') : r.failed ? missingOf(r.failed) : '';
-    const row = line(wrong ? 'i-alert' : 'i-done', r.folder, dots(pagesOf(r.ex.count.pages), filesOf(r.ex.count.files)), wrong ? '' : 'good');
-    if (wrong) row[1].lastChild.prepend(make('em', '', wrong), ' · ');
+    const row = line(wrong ? 'i-alert' : 'i-done', r.folder, wrong || filesOf(r.ex.count.files), wrong ? 'wrong' : 'good');
     $('results').append(more.length ? make('details', 'course', make('summary', '', ...row, glyph('i-more')), ...more) : make('div', 'row', ...row));
   }
   $('results').hidden = !$('results').hasChildNodes();
@@ -427,9 +426,9 @@ function meter() {
 function phase(n) { [...$('steps').children].forEach((li, i) => { li.className = i + 1 < n ? 'past' : ''; li.ariaCurrent = i + 1 === n ? 'step' : null; }); }
 // The pages are those of the course by its name, the files those that are in the folder by now
 function counts(nth, pages, { files, bytes, reused }) {
-  $('from-note').textContent = dots(jobs.length > 1 && t('nth', nth + 1, jobs.length), pages && pagesOf(pages));
+  $('from-note').textContent = lines(jobs.length > 1 && t('nth', nth + 1, jobs.length), pages && pagesOf(pages));
   const news = files - reused;
-  $('to-note').textContent = reused ? dots(news && newOf(news), keptOf(reused)) : files ? dots(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
+  $('to-note').textContent = reused ? lines(news && newOf(news), keptOf(reused)) : files ? lines(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
 }
 
 // Held from the first click to the end, so that access is not taken back halfway. The browser may also freeze or
