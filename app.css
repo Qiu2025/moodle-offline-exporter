@@ -23,7 +23,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #now { max-width: 100%; min-height: 24px; margin: 12px 0 0; color: var(--dim); text-align: center; }
 [data-end] #now { max-width: 480px; text-wrap: balance; overflow-wrap: anywhere; }
 /* First the course is downloaded, then the copy is prepared: one under the other, each with its own bar, and a tick when it is over */
-#steps { width: 320px; max-width: 100%; margin: 24px 0 0; padding: 0; list-style: none; font-size: 13px; }
+#steps { width: 320px; max-width: 100%; margin: 40px 0 0; padding: 0; list-style: none; font-size: 13px; }
 #steps li { position: relative; display: flex; gap: 16px; padding: 0 0 9px 22px; color: var(--dim); }
 #steps li + li { margin-top: 12px; }
 #steps b { flex: none; font-weight: 400; }
@@ -34,6 +34,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 #steps [aria-current] b { color: var(--fg); font-weight: 500; }
 #steps [aria-current]::before { border-color: var(--hot); border-top-color: transparent; animation: turn 1s linear infinite; }
 #steps .past { &::before { display: none; } & svg { display: block; } &::after { background: var(--ok); } }
+/* Of several courses, in the row of the one being saved */
+.live .row b { font-weight: 600; }
+#results .live .row svg { color: var(--hot); }
+#results .live #steps { width: auto; margin: 0; padding: 2px 50px 20px 54px; }
+#results #steps small { text-wrap: nowrap; }
+#results #steps svg { width: 16px; height: 16px; color: var(--ok); }
 #hint { max-width: 440px; margin: 12px 0 0; color: var(--dim); text-align: center; text-wrap: balance; }
 #hint:empty { margin: 0; }
 
