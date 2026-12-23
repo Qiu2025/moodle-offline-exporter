@@ -1,5 +1,5 @@
 import { t } from '../i18n.js';
-import { DiskError, NOTE, REVISION, RefusedError, STALL, SkipError, StopError, abs, bareTag, isHtml, limiter } from './common.js';
+import { DiskError, SAVE_INTERVAL, REVISION, BlockedError, STALL_TIMEOUT, SkipError, StopError, abs, normaliseEtag, isHtml, limiter } from './common.js';
 import { headerName, parsePluginfile, safeName } from './rules.js';
 
 // Downloads the files of the course, or reuses those that an earlier export saved
@@ -15,13 +15,13 @@ export class Downloader {
 
   /** @param {Rec} rec */
   async download(rec) {
-    const old = this.state.prev[rec.key], kept = old && await this.state.usable(old);
+    const old = this.state.previousFiles[rec.key], kept = old && await this.state.isReusable(old);
     if (kept && (rec.source || REVISION.test(rec.key))) return this.reuse(rec, old);
     if (rec.source) return this.downloadExternal(rec);
     for (let i = 0; ; i++) {
       try {
-        const r = await this.net.get(rec.key, STALL, kept && old.etag ? { 'if-none-match': `"${bareTag(old.etag)}"` } : {}); // in Moodle, the ETag is a hash of the content
-        const same = old?.etag ? bareTag(r.headers.get('etag')) === bareTag(old.etag) : +r.headers.get('content-length') === old?.size;
+        const r = await this.net.get(rec.key, STALL_TIMEOUT, kept && old.etag ? { 'if-none-match': `"${normaliseEtag(old.etag)}"` } : {}); // in Moodle, the ETag is a hash of the content
+        const same = old?.etag ? normaliseEtag(r.headers.get('etag')) === normaliseEtag(old.etag) : +r.headers.get('content-length') === old?.size;
         if (kept && (r.status === 304 || same)) { r.body?.cancel(); return this.reuse(rec, old, r.headers.get('etag')); }
         return await this.save(rec, r);
       } catch (e) { // the connection was lost: download the file again
@@ -39,36 +39,36 @@ export class Downloader {
       if (isHtml(r.headers.get('content-type'))) { r.body?.cancel(); throw new Error('a page'); } // a login or error page
       await this.save(rec, r);
     } catch (e) {
-      if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e instanceof RefusedError) throw e;
+      if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e instanceof BlockedError) throw e;
       if (e instanceof TypeError && !navigator.onLine) await this.net.ensureSession();
       rec.status = 'skipped'; this.report.skipped.push([rec.where || '', rec.key, t('notPublic')]);
     }
   }
   /** @param {Rec} rec @param {SavedFile} old @param {string} [etag] */
   reuse(rec, old, etag) {
-    this.disk.taken.add(old.path.toLowerCase()); rec.path = old.path; this.state.files[rec.key] = etag ? { ...old, etag } : old;
+    this.disk.usedPaths.add(old.path.toLowerCase()); rec.path = old.path; this.state.files[rec.key] = etag ? { ...old, etag } : old;
     this.count.files++; this.count.reused++; this.reader.read(rec);
-    if (this.state.broughtLately(rec.key)) this.isNew(rec);
+    if (this.state.addedByInterruptedExport(rec.key)) this.reportNew(rec);
   }
 
   // The name of the section, for the list of new files
   /** @param {Rec} rec */
   sectionOf(rec) { return (rec.path.match(/^files\/\d+ - ([^/]+)\//)?.[1] || this.outline.sections.get(rec.section) || '').replace(/^\d+ - /, ''); }
   /** @param {Rec} rec */
-  isNew(rec) { if (this.state.since && !rec.pack) this.report.fresh.push([rec.path.split('/').pop(), rec.path, this.state.before.has(rec.path), this.sectionOf(rec)]); }
+  reportNew(rec) { if (this.state.since && !rec.pack) this.report.fresh.push([rec.path.split('/').pop(), rec.path, this.state.previousPaths.has(rec.path), this.sectionOf(rec)]); }
 
   // Where to save a file. html: it is a web page
   /** @param {Rec} rec @param {boolean} html */
-  place(rec, html) {
+  choosePath(rec, html) {
     const p = rec.source ? { dirs: [], name: rec.title } : parsePluginfile(rec.key);
     const cm = this.outline.cms.get(rec.cmid);
     let sec = cm?.section || rec.section;
     if (p.component === 'course' && p.area === 'section' && this.outline.sections.has(p.item)) sec = p.item;
     const top = 'files/' + (this.outline.sections.get(sec) || 'Other');
     const dirs = p.dirs.map(d => safeName(d, 32));
-    if (!cm || rec.label || (p.component === 'mod_resource' && !html && !rec.pack)) return this.disk.unique([top, ...dirs, safeName(p.name, 64)].join('/'), rec.key);
-    if (!this.activityDirs.has(rec.cmid)) this.activityDirs.set(rec.cmid, this.disk.unique(`${top}/${safeName(cm.name, 32)}`));
-    return this.disk.unique([this.activityDirs.get(rec.cmid), ...dirs, safeName(p.name, 64)].join('/'), rec.key);
+    if (!cm || rec.label || (p.component === 'mod_resource' && !html && !rec.pack)) return this.disk.uniquePath([top, ...dirs, safeName(p.name, 64)].join('/'), rec.key);
+    if (!this.activityDirs.has(rec.cmid)) this.activityDirs.set(rec.cmid, this.disk.uniquePath(`${top}/${safeName(cm.name, 32)}`));
+    return this.disk.uniquePath([this.activityDirs.get(rec.cmid), ...dirs, safeName(p.name, 64)].join('/'), rec.key);
   }
   // A file linked from its own activity takes the name of the activity
   /** @param {Rec} rec @param {Response} r */
@@ -84,12 +84,12 @@ export class Downloader {
     const name = rec.title = rec.source ? this.externalName(rec, r) : parsePluginfile(r.url.includes('/pluginfile.php') ? r.url : rec.key).name;
     if (this.maxBytes && size > this.maxBytes) { r.body?.cancel(); throw new SkipError(t('tooLarge', (size / 1048576).toFixed(0))); }
     const html = isHtml(r.headers.get('content-type')) || /\.x?html?$/i.test(name);
-    const old = this.state.prev[rec.key];
-    if (rec.main && old && await this.state.usable(old)) { r.body?.cancel(); return this.reuse(rec, old); }
-    let path = rec.dest ??= this.place(rec, html), same = false;
+    const old = this.state.previousFiles[rec.key];
+    if (rec.main && old && await this.state.isReusable(old)) { r.body?.cancel(); return this.reuse(rec, old); }
+    let path = rec.dest ??= this.choosePath(rec, html), same = false;
     if (html || /\.css$/i.test(name)) { // an uploaded website: keep its folder structure and follow its references to other files
       const buf = await this.net.bytes(r); const text = new TextDecoder().decode(buf);
-      same = !!old && await this.disk.holds(path, buf);
+      same = !!old && await this.disk.hasContent(path, buf);
       if (!same) { await this.disk.write(path, buf); this.count.bytes += buf.byteLength; }
       const refs = html
         ? [...new DOMParser().parseFromString(text, 'text/html').querySelectorAll('[src],[href],[data],[poster]')].map(e => e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('data') || e.getAttribute('poster'))
@@ -101,19 +101,19 @@ export class Downloader {
     } else {
       let n = 0;
       await this.limit(() => this.disk.attempt(async () => {
-        const w = await this.disk.open(path).catch(e => { if (e instanceof RefusedError) throw e; // Windows does not allow paths longer than 260 characters: try a shorter one
+        const w = await this.disk.open(path).catch(e => { if (e instanceof BlockedError) throw e; // Windows does not allow paths longer than 260 characters: try a shorter one
           const [top, section, ...rest] = path.split('/');
-          path = rec.dest = this.disk.unique([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/'), rec.key); return this.disk.open(path);
+          path = rec.dest = this.disk.uniquePath([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/'), rec.key); return this.disk.open(path);
         });
         await this.net.watch(r, c => { n += c.byteLength; this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
         await this.disk.close(w);
-      })).catch(async e => { if (e instanceof RefusedError) await this.disk.sweep(path); throw e; });
+      })).catch(async e => { if (e instanceof BlockedError) await this.disk.removeIfEmpty(path); throw e; });
       this.state.files[rec.key] = { path, size: n, etag: r.headers.get('etag') || undefined };
     }
     rec.path = path; this.count.files++; if (same) this.count.reused++; this.reader.read(rec);
-    if (!same || this.state.broughtLately(rec.key)) this.isNew(rec);
-    if (Date.now() - this.state.noted > NOTE) { this.state.noted = Date.now(); this.state.save().catch(() => {}); } // in case the browser is closed during the export
+    if (!same || this.state.addedByInterruptedExport(rec.key)) this.reportNew(rec);
+    if (Date.now() - this.state.lastSaved > SAVE_INTERVAL) { this.state.lastSaved = Date.now(); this.state.save().catch(() => {}); } // in case the browser is closed during the export
     this.ui.log(path.split('/').pop(), 'i-file');
   }
 }

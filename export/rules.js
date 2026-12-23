@@ -12,13 +12,13 @@ const SAFE = new Set(['assign', 'bigbluebuttonbn', 'book', 'chat', 'choice', 'da
   // Common plugins, whose source was checked: without a form or sesskey, view.php only shows the page and records the visit
   'attendance', 'choicegroup', 'journal', 'lightboxgallery', 'questionnaire', 'scheduler']);
 
-const LISTED = /^(lti|lesson|scorm)$/; // must not be opened, but the pages that list them are safe
+const INDEX_ONLY = /^(lti|lesson|scorm)$/; // must not be opened, but the pages that list them are safe
 
 // Reasons that mean something is missing from the copy. Each is also the key of a message that explains it. The other
 // reasons apply to links that open another site or change something in Moodle, so nothing is missing without them
-export const LACKS = new Set(['mayStart', 'unknownType']);
+export const REPORTED_REASONS = new Set(['mayStart', 'unknownType']);
 // Why an activity must not be opened, or null if it may be
-export function whyNot(mod, interactive) {
+export function blockReason(mod, interactive) {
   if (SAFE.has(mod)) return null;
   if (/^(lti|zoom|googlemeet|teamsmeeting|webexactivity)$/.test(mod)) return 'sendsData';                                  // opening it sends the user's details to another service
   if (mod === 'lesson' || mod === 'scorm') return interactive ? null : 'mayStart'; // opening it may start a timer or an attempt
@@ -29,7 +29,7 @@ export function whyNot(mod, interactive) {
 export const decode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 
 // The path of a URL with percent-encoded ASCII characters decoded, since the server treats both forms alike
-const plain = url => new URL(url).pathname.replace(/%[0-7][0-9a-f]/gi, decodeURIComponent);
+const decodedPath = url => new URL(url).pathname.replace(/%[0-7][0-9a-f]/gi, decodeURIComponent);
 
 const pick = (sp, names) => {
   const out = new URLSearchParams();
@@ -48,7 +48,7 @@ export class Rules {
   // could use another script as an image source to have it requested with the user's session
   isAsset(url) {
     if (!url.startsWith(this.root + '/')) return true;
-    const script = plain(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^.*?\.php(?=\/|$)/i);
+    const script = decodedPath(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^.*?\.php(?=\/|$)/i);
     return !script || /^\/(theme\/\w+|pluginfile|tokenpluginfile|user\/pix|filter\/\w+\/\w+|lib\/editor\/\w+\/loader|h5p\/\w+)\.php$/.test(script[0]);
   }
 
@@ -63,11 +63,11 @@ export class Rules {
     };
   }
   // The reason the filters block an address, or null if they do not
-  whyBlocked(url, interactive) {
-    const m = url.startsWith(this.root + '/mod/') && plain(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^\/mod\/(\w+)\/([\w/]+)\.php/);
+  filterReason(url, interactive) {
+    const m = url.startsWith(this.root + '/mod/') && decodedPath(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^\/mod\/(\w+)\/([\w/]+)\.php/);
     if (!m) return null;
-    if (m[2] === 'index' && (SAFE.has(m[1]) || LISTED.test(m[1]))) return null;
-    if (m[2] === 'view' || !SAFE.has(m[1])) return whyNot(m[1], interactive);
+    if (m[2] === 'index' && (SAFE.has(m[1]) || INDEX_ONLY.test(m[1]))) return null;
+    if (m[2] === 'view' || !SAFE.has(m[1])) return blockReason(m[1], interactive);
     return /^(forum\/discuss|quiz\/review)$/.test(`${m[1]}/${m[2]}`) ? null : 'mayChange';
   }
 
@@ -100,7 +100,7 @@ export class Rules {
     }
     if (path === '/course/section.php') return sp.get('id') ? page(['id']) : no;
     const list = path.match(/^\/mod\/(\w+)\/index\.php$/)?.[1];
-    if (path === '/course/overview.php' || path === '/grade/report/user/index.php' || path === '/grade/report/index.php' || SAFE.has(list) || LISTED.test(list)) {
+    if (path === '/course/overview.php' || path === '/grade/report/user/index.php' || path === '/grade/report/index.php' || SAFE.has(list) || INDEX_ONLY.test(list)) {
       return sp.get('id') === this.course ? page(['id']) : no;
     }
     if (path === '/mod/forum/discuss.php') return sp.get('d') ? page(['d']) : no;
@@ -119,7 +119,7 @@ export class Rules {
 
 // The download address of a file on another site, or null if the link does not lead to a file
 const FILE = /\.(pdf|docx?|pptx?|ppsx|xlsx?|od[tsp]|rtf|txt|csv|epub|zip|rar|7z|tgz|gz|mp3|m4a|wav|mp4|m4v|webm|mov)$/i;
-export function outsideFile(href) {
+export function externalDownloadUrl(href) {
   let u;
   try { u = new URL(href); } catch { return null; }
   if (!/^https?:$/.test(u.protocol)) return null;
@@ -179,7 +179,7 @@ export const relPath = (from, to) => {
 };
 
 // YouTube's embedded player does not work when opened directly, so link to the video page instead
-export function watchable(href) {
+export function youtubePageUrl(href) {
   let u; try { u = new URL(href); } catch { return href; }
   const id = /(^|\.)youtube(-nocookie)?\.com$/.test(u.hostname) && u.pathname.match(/^\/embed\/(?!videoseries)([\w-]{11})$/);
   return id ? `https://www.youtube.com/watch?v=${id[1]}` : href;

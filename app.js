@@ -1,12 +1,12 @@
-import { giveBack } from './access.js';
+import { cleanUpExport } from './access.js';
 import { translatePage } from './i18n.js';
 import { findMoodle, openMoodle } from './ui/connect.js';
 import { listCourses } from './ui/courses.js';
 import { $ } from './ui/dom.js';
-import { choosePlace, ready, refused } from './ui/folder.js';
+import { chooseFolder, folderLoaded, handlePickerError } from './ui/folder.js';
 import { list, page, root } from './ui/page.js';
 import { logIn, resume, start, stop } from './ui/run.js';
-import { prepare, state } from './ui/state.js';
+import { showSelection, state } from './ui/state.js';
 
 translatePage();
 
@@ -19,7 +19,7 @@ $('theme').onclick = () => {
 $('view').onclick = () => page.view();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
-  if (s === 'folder') choosePlace().catch(refused);
+  if (s === 'folder') chooseFolder().catch(handlePickerError);
   else if (s === 'idle') start();
   else if (s === 'run') stop();
   else if (s === 'offline') resume();
@@ -30,10 +30,10 @@ $('go').onclick = () => {
 };
 
 // Wait for the last folder to load before showing anything, to avoid a layout shift
-await Promise.race([ready, new Promise(r => setTimeout(r, 1000))]);
-giveBack().catch(console.error); // in case the last export was interrupted
+await Promise.race([folderLoaded, new Promise(r => setTimeout(r, 1000))]);
+cleanUpExport().catch(console.error); // in case the last export was interrupted
 if (!root || !list.length) findMoodle();
 else {
   new BroadcastChannel('moodle').postMessage('found');
-  state('idle'); listCourses(); prepare();
+  state('idle'); listCourses(); showSelection();
 }

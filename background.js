@@ -1,9 +1,9 @@
 // When the toolbar icon is clicked, inspects the current tab and opens the export page.
 import { detect } from './detect.js';
-import { giveBack } from './access.js';
+import { cleanUpExport } from './access.js';
 
-chrome.runtime.onStartup.addListener(giveBack);
-chrome.tabs.onRemoved.addListener(() => setTimeout(giveBack, 500)); // the export page may have been closed during an export
+chrome.runtime.onStartup.addListener(cleanUpExport);
+chrome.tabs.onRemoved.addListener(() => setTimeout(cleanUpExport, 500)); // the export page may have been closed during an export
 
 // Course names are sent to the export page in a message, because putting them in its URL would leave them in the browser history
 const waiting = new Map();

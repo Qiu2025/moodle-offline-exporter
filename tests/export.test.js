@@ -26,7 +26,7 @@ before(async () => {
   manifest.host_permissions = ['http://127.0.0.1/*', 'http://127.0.0.2/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
   // Shorten the timeouts for stalled connections and for panels that never load
-  for (const [f, from, to] of [['export/common.js', 'STALL = 60000', 'STALL = 3000'], ['export/common.js', 'HUSH = 15000', 'HUSH = 1000'], ['export/common.js', 'LOAD = 45000', 'LOAD = 4000'], ['export/common.js', 'NOTE = 5000', 'NOTE = 0'], ['export/capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
+  for (const [f, from, to] of [['export/common.js', 'STALL_TIMEOUT = 60000', 'STALL_TIMEOUT = 3000'], ['export/common.js', 'EXTERNAL_TIMEOUT = 15000', 'EXTERNAL_TIMEOUT = 1000'], ['export/common.js', 'LOAD_TIMEOUT = 45000', 'LOAD_TIMEOUT = 4000'], ['export/common.js', 'SAVE_INTERVAL = 5000', 'SAVE_INTERVAL = 0'], ['export/capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
     const code = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(code.includes(from), f);
     fs.writeFileSync(path.join(ext, f), code.replace(from, to));
   }

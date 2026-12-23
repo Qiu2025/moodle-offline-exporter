@@ -1,6 +1,6 @@
 import { t } from '../i18n.js';
-import { FREEZE, LOAD, within } from './common.js';
-import { quicken, waitReady, snapshot } from './capture.js';
+import { PAGE_TIMEOUT, LOAD_TIMEOUT, withTimeout } from './common.js';
+import { unthrottleTimers, waitUntilReady, snapshot } from './capture.js';
 
 // The background tabs where the pages of the course are loaded
 export class Tabs {
@@ -43,19 +43,19 @@ export class Tabs {
     const whole = await new Promise((resolve, reject) => {
       let started = false;
       const done = f => { chrome.tabs.onUpdated.removeListener(on); signal.removeEventListener('abort', halted); clearTimeout(timer); clearTimeout(early); f(); };
-      const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') { started = true; chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', injectImmediately: true, func: quicken }).catch(() => {}); } if (ch.status === 'complete' && started) done(() => resolve(true)); };
+      const on = (id, ch) => { if (id !== tabId) return; if (ch.status === 'loading') { started = true; chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', injectImmediately: true, func: unthrottleTimers }).catch(() => {}); } if (ch.status === 'complete' && started) done(() => resolve(true)); };
       const { signal } = stopper, halted = () => done(() => reject(signal.reason));
       // Capture it even if an image never finishes loading, but not if the tab still shows the previous page
       const shown = async () => { const tab = await chrome.tabs.get(tabId).catch(() => null); return started && tab && !tab.pendingUrl; };
-      const early = setTimeout(async () => { if (await shown()) done(() => resolve(false)); }, LOAD / 3);
-      const timer = setTimeout(async () => { done(await shown() ? () => resolve(false) : () => reject(new Error(t('stalled')))); }, LOAD);
+      const early = setTimeout(async () => { if (await shown()) done(() => resolve(false)); }, LOAD_TIMEOUT / 3);
+      const timer = setTimeout(async () => { done(await shown() ? () => resolve(false) : () => reject(new Error(t('stalled')))); }, LOAD_TIMEOUT);
       chrome.tabs.onUpdated.addListener(on); signal.addEventListener('abort', halted);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
     const thaw = setTimeout(() => chrome.tabGroups.update(this.group, { collapsed: false }).catch(() => {}), 20000); // expand the group in case the browser froze the tab anyway
     try {
-      const [ready] = await stopper.orStop(within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady, args: [whole] })));
-      const [r] = await stopper.orStop(within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot })));
+      const [ready] = await stopper.untilStopped(withTimeout(PAGE_TIMEOUT, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitUntilReady, args: [whole] })));
+      const [r] = await stopper.untilStopped(withTimeout(PAGE_TIMEOUT, chrome.scripting.executeScript({ target: { tabId }, func: snapshot })));
       if (!r?.result) throw new Error(t('captureFailed'));
       if (ready?.result?.length > 5) r.result.html = r.result.html.replaceAll(ready.result, '');
       return r.result;

@@ -2,7 +2,7 @@
 
 // MAIN world, as soon as the page starts loading. Browsers throttle timers in background tabs to one run per second, and
 // Moodle loads its scripts through long chains of timers. Timers in a worker are not throttled, so use those instead
-export function quicken() {
+export function unthrottleTimers() {
   // Browsers eventually freeze tabs in a collapsed group, unless they hold a lock
   navigator.locks?.request('moodle-offline-exporter', { mode: 'shared' }, () => new Promise(() => {})).catch(() => {});
   const { setTimeout: set, clearTimeout: clear } = window;
@@ -22,7 +22,7 @@ export function quicken() {
 
 // MAIN world: waits until Moodle's own scripts (course index, players, formulas) have finished.
 // => the session key, so that it can be removed from the copy
-export async function waitReady(whole) { // whole: false if the page never finished loading, for example because of an image, so that this does not wait for it
+export async function waitUntilReady(whole) { // whole: false if the page never finished loading, for example because of an image, so that this does not wait for it
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const end = Date.now() + 15000;
   let calm = 0, size = -1;

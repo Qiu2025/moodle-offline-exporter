@@ -64,7 +64,7 @@ export class Exporter {
       return { partial: this.partial, folder: state.folder, since: state.since, fresh: report.fresh.length, failed: report.failed.length, skipped: report.skipped.length };
     } finally {
       chrome.tabs.onRemoved.removeListener(closed);
-      if (this.disk.root && this.state.noted < Infinity) await this.state.save().catch(() => {});
+      if (this.disk.root && this.state.lastSaved < Infinity) await this.state.save().catch(() => {});
       this.stopper.stopped = true;
       chrome.power?.releaseKeepAwake();
       await this.tabs.close();
@@ -86,32 +86,32 @@ export class Exporter {
     await this.state.open(this.parent, this.title);
     this.ui.title(this.title);
     crawler.add(`${rules.root}/grade/report/user/index.php?id=${rules.course}`);
-    try { await crawler.drain(); }
+    try { await crawler.processQueue(); }
     catch (e) { // stopped: create a working copy from what was downloaded, unless a complete copy already exists
-      if (!(e instanceof StopError) || this.state.last) throw e;
+      if (!(e instanceof StopError) || this.state.lastExport) throw e;
       this.finishEarly();
-      for (const r of [...crawler.queue, ...crawler.later]) this.report.failed.push([this.outline.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
+      for (const r of [...crawler.queue, ...crawler.retryQueue]) this.report.failed.push([this.outline.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
     }
   }
 
   // Stage 2: pages that work offline. => their records
   async prepare() {
     const { ui, reader, disk, state } = this;
-    await this.own('assets/offline.js', await viewerScript(t('copySearch')), t('lostMenus'));
-    await this.own('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text(), t('lostTheme'));
+    await this.saveCopyFile('assets/offline.js', await viewerScript(t('copySearch')), t('lostMenus'));
+    await this.saveCopyFile('assets/theme.js', await (await fetch(chrome.runtime.getURL('theme-copy.js'))).text(), t('lostTheme'));
     const documents = reader.pending.size, share = documents ? .4 : 0; ui.preparing(0);
     while (reader.pending.size) { // documents take longer to read than to download
       const [[, done]] = reader.pending; ui.preparing(share * (1 - reader.pending.size / documents) || .001);
-      try { this.stopper.check(); await this.stopper.orStop(done); }
-      catch (e) { if (!(e instanceof StopError) || state.last) throw e; this.finishEarly(); break; } // only the search index will be incomplete
+      try { this.stopper.check(); await this.stopper.untilStopped(done); }
+      catch (e) { if (!(e instanceof StopError) || state.lastExport) throw e; this.finishEarly(); break; } // only the search index will be incomplete
     }
-    for (const path of ['assets/offline.js', 'assets/theme.js', state.index]) disk.taken.add(path);
+    for (const path of ['assets/offline.js', 'assets/theme.js', state.index]) disk.usedPaths.add(path);
     await this.tabs.close(); // every page has been read
     const pages = [...this.crawler.recs.values()].filter(r => r.html);
     try { await this.writePages(pages, share); }
     catch (e) { // stopped: complete the pages without the images and styles that are still missing
       if (!(e instanceof StopError)) throw e;
-      this.assets.hurry = true; this.finishEarly();
+      this.assets.skipDownloads = true; this.finishEarly();
       this.report.failed.push([t('asset'), '', t('notReached')]);
       await this.writePages(pages, share);
     }
@@ -140,18 +140,18 @@ export class Exporter {
   // The search index and the final state
   async complete(pages) {
     const { crawler, disk, state, report } = this;
-    if (state.seen) for (const r of pages) if (r.path && !state.seen.has(r.key)) report.fresh.push([crawler.pageTitle(r), r.path, false, this.downloader.sectionOf(r)]);
-    if (Object.keys(state.prev).length && !state.written) await disk.remove('report.html'); // created by versions before 1.13.1
-    state.written = await this.own(state.index, searchPage({ title: this.title, index: state.index, rows: crawler.contents() }), t('lostSearch')) ? state.index : null;
+    if (state.previousPages) for (const r of pages) if (r.path && !state.previousPages.has(r.key)) report.fresh.push([crawler.pageTitle(r), r.path, false, this.downloader.sectionOf(r)]);
+    if (Object.keys(state.previousFiles).length && !state.savedIndex) await disk.remove('report.html'); // created by versions before 1.13.1
+    state.savedIndex = await this.saveCopyFile(state.index, searchPage({ title: this.title, index: state.index, rows: crawler.indexRows() }), t('lostSearch')) ? state.index : null;
     const old = []; // indexes of earlier exports, or the empty one of this export if it was rejected
-    try { for await (const name of (await disk.getDir('assets')).keys()) if (INDEXES.test(name) && 'assets/' + name !== state.written) old.push('assets/' + name); } catch { /* nothing was saved there */ }
+    try { for await (const name of (await disk.getDir('assets')).keys()) if (INDEXES.test(name) && 'assets/' + name !== state.savedIndex) old.push('assets/' + name); } catch { /* nothing was saved there */ }
     for (const path of old) await disk.remove(path);
     state.finished = !this.partial;
     await state.save().catch(e => { report.lost.push([STATE, e.message, t('lostState')]); });
-    state.noted = Infinity; // nothing else to record
+    state.lastSaved = Infinity; // nothing else to record
   }
   // Saves a file of the copy itself, which still works without it except for what `lost` says. => whether it was saved
-  async own(path, data, lost) {
+  async saveCopyFile(path, data, lost) {
     try { await this.disk.write(path, data); return true; }
     catch (e) { if (e instanceof StopError || e instanceof DiskError) throw e; this.report.lost.push([path, e.message, lost]); return false; }
   }

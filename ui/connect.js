@@ -1,8 +1,8 @@
-import { detect, loggedIn, moodlesIn } from '../detect.js';
+import { detect, isLoggedIn, findMoodleSites } from '../detect.js';
 import { t } from '../i18n.js';
-import { comeBack } from './attention.js';
-import { $, glyph, make } from './dom.js';
-import { keep, page, q } from './page.js';
+import { returnToPage } from './attention.js';
+import { $, makeIcon, make } from './dom.js';
+import { keepCourses, page, q } from './page.js';
 import { state, title } from './state.js';
 
 /** @type {() => Promise<void>} */
@@ -25,9 +25,9 @@ export async function findMoodle() {
   const go = async found => {
     if (gone) return true;
     gone = true;
-    if (called) await comeBack(mine?.shown && mine.id, found.root);
+    if (called) await returnToPage(mine?.shown && mine.id, found.root);
     leave();
-    const { list: courses, ...rest } = found; keep(rest.root, JSON.parse(courses));
+    const { list: courses, ...rest } = found; keepCourses(rest.root, JSON.parse(courses));
     location.replace('app.html?' + new URLSearchParams(rest)); return true;
   };
   // Inspects all tabs in parallel, so that an unresponsive one does not delay the others. => true once a Moodle site is found.
@@ -86,16 +86,16 @@ export async function findMoodle() {
     if (at.root || r.error === 'elsewhere') return need('signin');
     if (at.shown) return; // the user is still logging in
     if (r.error === 'no-answer') return startAgain(t('noAnswer'));
-    const sites = await moodlesIn([...r.links, [new URL('/moodle/', at.url).href, '']]);
+    const sites = await findMoodleSites([...r.links, [new URL('/moodle/', at.url).href, '']]);
     if (!here()) return;
     if (!sites.length) return startAgain(t('notMoodle'));
-    const open = sites.length > 1 ? await Promise.all(sites.map(([root]) => loggedIn(root))) : [true];
+    const open = sites.length > 1 ? await Promise.all(sites.map(([root]) => isLoggedIn(root))) : [true];
     if (!here()) return;
     const enter = root => { at.root = root; step('seek'); $('go').focus(); send(root + '/my/'); };
     if (open.filter(Boolean).length === 1) return enter(sites[open.indexOf(true)][0]);
     step('several');
     $('sites').replaceChildren(...sites.map(([root, name]) => {
-      const b = make('button', '', make('span', '', make('b', '', name), make('small', '', new URL(root).pathname)), glyph('i-more')); b.type = 'button'; b.onclick = () => enter(root);
+      const b = make('button', '', make('span', '', make('b', '', name), make('small', '', new URL(root).pathname)), makeIcon('i-more')); b.type = 'button'; b.onclick = () => enter(root);
       return make('li', '', b);
     }));
     $('sites').querySelector('button').focus();
