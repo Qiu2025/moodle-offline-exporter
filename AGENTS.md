@@ -53,6 +53,10 @@ from a real Moodle and open the copy offline, or say that this was not done.
   are followed) or `viewer` (the saved copy). Use precise, idiomatic wording:
   `fix(ui): resume immediately after login`, not `come back at once after a
   login`.
+- Descriptions explain the problem and its cause, then the change, and name the
+  code involved: `The test didn't reset site.hits, so requests from earlier
+  tests could make it fail`, not `It relied on an earlier test to clear the
+  list`.
 - Squash-merge with the pull request title and description as the message,
   excluding any tool-generated footer.
 - Merging a new version in `manifest.json` publishes a release. Follow SemVer,
