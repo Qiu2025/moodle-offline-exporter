@@ -107,10 +107,10 @@ export class Downloader {
           const [top, section, ...rest] = path.split('/');
           path = rec.dest = this.disk.uniquePath([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/'), rec.key); return this.disk.open(path);
         });
-        await this.net.watch(r, c => { track(c); this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
+        await this.net.watch(r, c => { this.count.bytes += c.byteLength; track(c); }).pipeTo(w, { preventClose: true });
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
         await this.disk.close(w);
-      })).catch(async e => { if (e instanceof BlockedError || e instanceof SkipError) await this.disk.removeIfEmpty(path); throw e; });
+      })).catch(async e => { this.count.bytes -= n; if (e instanceof BlockedError || e instanceof SkipError) await this.disk.removeIfEmpty(path); throw e; });
       this.state.files[rec.key] = { path, size: n, etag: r.headers.get('etag') || undefined };
     }
     rec.path = path; this.count.files++; if (same) this.count.reused++; this.reader.read(rec);
