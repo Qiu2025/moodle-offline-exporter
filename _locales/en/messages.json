@@ -102,7 +102,7 @@
     "message": "Opening a SCORM package can use up an attempt"
   },
   "riskSeen": {
-    "message": "Your teachers see it, and it cannot be undone"
+    "message": "Your teachers can see it, and it cannot be undone"
   },
   "riskHead": {
     "message": "This may affect your grades"
@@ -168,7 +168,7 @@
     "message": "Show all $1"
   },
   "copyNote": {
-    "message": "Offline copy of $1"
+    "message": "Offline copy saved on $1"
   },
   "waiting": {
     "message": "Waiting for $1"
@@ -249,13 +249,13 @@
     "message": "Searching…"
   },
   "whichMoodle": {
-    "message": "Which Moodle do you use?"
+    "message": "Which Moodle site do you use?"
   },
   "logInFirst": {
-    "message": "Log in to your Moodle"
+    "message": "Log in to Moodle"
   },
   "orIcon": {
-    "message": "Already logged in? Open your Moodle and click the extension’s icon"
+    "message": "Already logged in? Open Moodle and click the extension icon"
   },
   "goToMoodle": {
     "message": "Go to Moodle"
@@ -264,7 +264,7 @@
     "message": "Open one of your courses in Moodle"
   },
   "notMoodle": {
-    "message": "No Moodle was found at this address"
+    "message": "No Moodle site was found at this address"
   },
   "noAnswer": {
     "message": "This address is not responding"
@@ -429,7 +429,7 @@
     "message": "What are external files?"
   },
   "helpExternal1": {
-    "message": "Publicly accessible files that your course links to on other sites, such as Google Drive, Dropbox or a PDF on a website"
+    "message": "Publicly accessible files on other sites that your course links to, such as a Google Drive document or a PDF on a website"
   },
   "helpExternal2": {
     "message": "The extension does not use your accounts on those sites, so private files are not saved"
