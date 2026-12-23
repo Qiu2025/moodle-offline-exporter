@@ -21,7 +21,7 @@ before(async () => {
   site = await startMoodle();
   const ext = path.join(tmp, 'ext');
   fs.mkdirSync(ext);
-  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(export|icons|_locales|vendor)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
+  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(export|ui|icons|_locales|vendor)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')));
   manifest.host_permissions = ['http://127.0.0.1/*', 'http://127.0.0.2/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
