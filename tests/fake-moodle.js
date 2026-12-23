@@ -75,7 +75,7 @@ export async function startMoodle() {
     if (path.startsWith('/mod/lti/launch.php')) return send('text/html', 'data sent');
     if (path.startsWith('/pluginfile.php/22/')) return send('application/pdf', 'otra');
     if (path.endsWith('/web.html')) return send('text/html', `<title>web ${site.web}</title>`);
-    if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : send('application/pdf', PDF);
+    if (path.startsWith('/pluginfile.php')) return path.includes('.png') ? send('image/png', PNG) : path.includes('falta') ? send('text/html', 'no', 404) : site.unsized ? (res.writeHead(200, { 'content-type': 'application/pdf' }), res.write(PDF), res.end()) : send('application/pdf', PDF); // unsized: no Content-Length
     if (path.startsWith('/lib/ajax/service.php') && path.includes('timeline')) return send('application/json', JSON.stringify([{ error: false, data: { courses: [
       { id: 7, fullname: 'Curso de prueba', startdate: 3 }, { id: 8, fullname: 'Otro &amp; curso', startdate: 2 }, { id: 9, fullname: 'Curso cerrado', startdate: 1 }] } }]));
     switch (path) {

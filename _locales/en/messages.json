@@ -65,6 +65,9 @@
   "tooLarge": {
     "message": "$1 MB, exceeds the size limit"
   },
+  "overLimit": {
+    "message": "Exceeds the size limit"
+  },
   "incomplete": {
     "message": "The download was incomplete"
   },
