@@ -346,6 +346,7 @@ test('lessons and SCORM require confirming the risks, and the choice is not reme
 });
 
 test('exports the course, and the copy works offline', async () => {
+  site.hits.length = 0;
   const app = await openApp();
   await clear(app); await folder(app);
   const top = () => app.evaluate(() => ['#from svg', '#to svg', '#go'].map(s => document.querySelector(s).getBoundingClientRect().top)), before = await top();
