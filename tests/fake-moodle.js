@@ -1,4 +1,4 @@
-// A tiny server that imitates the parts of Moodle the exporter relies on.
+// A small server that mimics the parts of Moodle the exporter relies on.
 import http from 'node:http';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -19,8 +19,8 @@ trailer<</Root 1 0 R>>
 `);
 
 export async function startMoodle() {
-  const site = { hits: [], fetched: [], loggedIn: true, version: 1, trouble: {} }; // fetched: asked for by the extension itself, not by a page
-  // trouble: path -> list with what goes wrong on each request of the extension or a tab, in order: a status, 'cut' (falls silent halfway) or 'hold' (never answers)
+  const site = { hits: [], fetched: [], loggedIn: true, version: 1, trouble: {} }; // fetched: requests made by the extension itself, not by a page
+  // trouble: path -> what goes wrong on each successive request by the extension or a tab: a status, 'cut' (stalls halfway) or 'hold' (never responds)
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, site.origin);
     const path = url.pathname.replace('/campus', '') + url.search;
@@ -44,7 +44,7 @@ export async function startMoodle() {
     if (wrong) return send('text/html', 'error', wrong);
     if (path === '/login/img/libro.png') return send('image/png', PNG);
     const visitor = (title, cls, root = site.root) => send('text/html; charset=utf-8', `<!DOCTYPE html><title>${title}</title><script>window.M={cfg:{wwwroot:"${root}",sesskey:"SECRET1"}}</script><body${path.startsWith('/login/') ? ' id="page-login-index"' : ''} class="course-1 ${cls}"><div class="usermenu"><a href="${root}/login/index.php">Log in</a></div>${title}</body>`);
-    if (url.pathname === '/') return send('text/html', '<title>Portal</title><script>location.href = "/portal.php"</script>'); // a page that only links to the Moodles of its site
+    if (url.pathname === '/') return send('text/html', '<title>Portal</title><script>location.href = "/portal.php"</script>'); // redirects to a page that only links to Moodle sites
     if (url.pathname === '/portal.php') return send('text/html; charset=utf-8', `<title>Universidad</title><h1>Universidad</h1><a href="/campus/">Grados</a> <a href="/campus/"><img alt=""></a> <a href="/otro/login/index.php">Másteres</a> <a href="/ayuda.html">Ayuda</a> <a href="https://example.org/">Fuera</a>`);
     if (url.pathname.endsWith('/lib/ajax/service-nologin.php')) {
       if (req.headers.cookie) site.told = true;
@@ -53,7 +53,7 @@ export async function startMoodle() {
     }
     if (url.pathname.startsWith('/otro/')) return url.pathname === '/otro/my/' ? (res.writeHead(303, { location: '/otro/login/index.php' }), res.end()) : visitor('Otro', 'notloggedin', site.origin + '/otro');
     if (url.pathname === '/ayuda.html') return send('text/html', '<title>Ayuda</title>Nada');
-    if (path === '/' && !site.loggedIn) return visitor('Portada', site.guests ? '' : 'notloggedin'); // for everyone, like that of many sites
+    if (path === '/' && !site.loggedIn) return visitor('Portada', site.guests ? '' : 'notloggedin'); // public, as on many sites
     if (path.startsWith('/login/')) return visitor('Login', 'notloggedin');
     if (path === '/theme/image.php/otra.css') return send('text/css', '@import url(/campus/theme/styles.php/1/all);');
     if (path.startsWith('/theme/styles.php')) return send('text/css', '@import url(/campus/theme/image.php/otra.css); .collapse:not(.show){display:none} h1{background:url(/campus/theme/image.php/bg)} @font-face{font-family:x;src:url(/campus/theme/font.php/x.woff2)} h1{filter:url(\'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"><filter id="r"><feOffset/></filter></svg>#r\')}');
@@ -61,13 +61,13 @@ export async function startMoodle() {
     if (path.startsWith('/theme/font.php')) return send('font/woff2', 'font');
     if (req.headers.host.startsWith('127.0.0.2')) { // another site
       if (req.headers.cookie) return send('text/plain', 'cookies must not be sent', 400);
-      if (url.pathname.startsWith('/callado/')) return; // never answers
+      if (url.pathname.startsWith('/callado/')) return; // never responds
       if (url.pathname === '/fuera/apuntes.pdf') { res.setHeader('content-disposition', 'attachment; filename="x.pdf"'); return send('application/pdf', PDF); }
       return send('text/html', 'Log in');
     }
     if (!site.loggedIn && site.sso) { res.writeHead(303, { location: site.origin.replace('127.0.0.1', 'localhost') + '/campus/login/' }); return res.end(); }
     if (!site.loggedIn) return go('/login/index.php');
-    if (path.endsWith('/notas.pdf')) { // like Moodle, tagged with a hash of the content
+    if (path.endsWith('/notas.pdf')) { // like Moodle, uses a hash of the content as the ETag
       const tag = `"${site.version}"`; res.setHeader('etag', site.compressed ? `W/${tag.slice(0, -1)}-gzip"` : tag);
       if (req.headers['if-none-match'] === tag) { res.writeHead(304); return res.end(); }
       return send('application/pdf', 'v' + site.version);
@@ -111,7 +111,7 @@ export async function startMoodle() {
         <div id="module-6"><a href="${site.root}/mod/quiz/view.php?id=6">Test</a></div></div></li></ul>`);
       case '/mod/page/view.php?id=1': return page('Apuntes', `<div id="page-content" class="blocks-pre"><div class="columnleft"><div class="block block_navigation">Menú</div></div></div><img src="${site.root}/pluginfile.php/1/mod_page/content/1/foto.png">
         <a href="${site.root}/pluginfile.php/1/mod_page/content/1/falta.pdf">Falta</a><a href="${site.root}/pluginfile.php/1/mod_forum/attachment/3/notas.pdf">Notas</a>${site.web ? `<a href="${site.root}/pluginfile.php/1/mod_page/content/1/web.html">Web</a>` : ''}<div class="singlebutton"><form><button>Responder</button></form></div><div data-region="message-drawer">Mensajes</div><a class="btn" href="">Destacar</a><p class="no-overflow"><input type="checkbox"> Tarea del profesor</p><a href="${site.root}/user/view.php?id=2">Perfil</a><a href="${site.root}/mod/page/view.php?id=51">Contacto</a><img src="${site.root}/login/img/libro.png">`);
-      // Set by the teacher to open in a window, in the page, with a text of theirs, and a video in the page
+      // The ways a teacher can configure an item: open in a new window, embedded, with a description, and an embedded video
       case '/mod/resource/view.php?id=123': return page('Ventana', `<div class="activity-description" id="intro"><span class="resourcedetails">2 KB PDF</span></div><div class="resourceworkaround">Clic en <a href="${site.root}/pluginfile.php/123/mod_resource/content/1/ventana.pdf" onclick="window.open('x')">ventana.pdf</a></div>`, 12);
       case '/mod/resource/view.php?id=124': return page('Dentro', `<div class="resourcecontent resourcepdf"><object data="${site.root}/pluginfile.php/124/mod_resource/content/1/dentro.pdf" type="application/pdf"></object></div>`, 12);
       case '/mod/resource/view.php?id=125': return page('Explicado', `<div class="activity-description" id="intro"><p>Leed solo el apartado 2</p></div><div class="resourceworkaround">Clic en <a href="${site.root}/pluginfile.php/125/mod_resource/content/1/explicado.pdf">explicado.pdf</a></div>`, 12);

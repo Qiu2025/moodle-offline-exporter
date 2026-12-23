@@ -1,8 +1,8 @@
-// Takes out of a saved page what only works online, so that the copy shows the course and nothing that is dead.
+// Removes everything from a saved page that only works online, so that no dead controls are left in the copy.
 
 import { decode } from './rules.js';
 
-// Menus and panels of the site, and the controls for editing, posting and searching
+// Site menus and panels, and controls for editing, posting and searching
 const GONE = [
   '.primary-navigation', '#usernavigation > *', '.navbar-toggler', '#theme_boost-drawers-primary', '.usermenu', '.langmenu', '.editmode-switch-form',
   '.popover-region', '[data-region="right-hand-drawer"]', '[data-region="message-drawer"]', '#page-footer', 'body > footer', '#page-wrapper > footer', '.btn-footer-popover', '[data-region="footer-container-popover"]',
@@ -11,18 +11,18 @@ const GONE = [
   '[data-region="sticky-footer"]', '.stickyfooter', '#courseindexdrawercontrols', '.section_add_menu', '.section-actions', '.action-menu', '.activity-actions', '.comment-area', '.comment-ctrl:not(:has(.comment-message))', '#cmt-tmpl', '.showcommentsnonjs', '.postratingform', '.glossaryexplain', '.entrybox',
   '[data-toggle="popover"]', '[data-bs-toggle="popover"]', '.helptooltip', '#tour-step-tool', '.resettour', '.editing_move', '.questionflag', '.initialbar', '.fp-navbar', '[data-type="favorite-toggle"]', '[data-type="subscription-toggle"]', '[data-container="discussion-tools"]',
 ].join();
-// Blocks about the site or the moment, not about the course
+// Blocks that are about the site or current activity rather than the course
 const BLOCKS = 'calendar_month,calendar_upcoming,online_users,timeline,recentlyaccessedcourses,recentlyaccesseditems,starredcourses,myoverview,search_forums,globalsearch,navigation,settings,admin_bookmarks,private_files,login,news_items,recent_activity,activity_results,comments,course_list,tags,blog_menu,blog_recent,mentees,lp,accessreview'.split(',').map(b => '.block_' + b).join();
-// What offline.js brings to life
+// Controls that offline.js supports
 const kinds = ['collapse', 'toggleall', 'dropdown', 'tab', 'pill'];
 const LIVE = [...kinds.flatMap(k => [`[data-toggle="${k}"]`, `[data-bs-toggle="${k}"]`]), '[data-toggler="drawers"]', '#collapsesections', '.collapseexpand', '[class*="expand_"]', '[class*="contract_"]', '.ygtvitem *'].join();
-// Where a control is part of what the teacher wrote or the student answered
+// Areas where a control is part of the teacher's content or the student's answer
 const CONTENT = '.que,.choices,.choicegroups,.mform,.no-overflow';
 
 const words = el => el.textContent.replace(/\s+/g, '');
 const withoutLabels = el => { const c = el.cloneNode(true); c.querySelectorAll('.sr-only,.visually-hidden,.accesshide,label').forEach(e => e.remove()); return c; };
 const shows = el => words(el) || el.querySelector('img,video,audio,iframe,object,embed,svg,canvas,table');
-// An activity, course or file that was not saved is worth opening online; any other page of the site is not
+// Whether an item that was not saved should link to the original: only activities, courses and files, not other site pages
 function worthwhile(href) {
   try {
     const u = new URL(href);
@@ -30,13 +30,13 @@ function worthwhile(href) {
   } catch { return false; }
 }
 
-// home and self: the course page and this page, as links from this one
+// home and self: relative links from this page to the course page and to itself
 export function clean(doc, home, self) {
   const $ = s => [...doc.querySelectorAll(s)];
   const target = el => { const ref = el.getAttribute('data-bs-target') || el.getAttribute('data-target') || el.getAttribute('href') || ''; return !/^#./.test(ref) || doc.getElementById(decode(ref.slice(1))); };
   $(GONE).forEach(e => e.remove());
   $(BLOCKS).forEach(e => e.remove());
-  $('.choicegroups-membersnames.hidden,.choicegroups-descriptions.hidden').forEach(e => e.classList.remove('hidden')); // their buttons do not work here
+  $('.choicegroups-membersnames.hidden,.choicegroups-descriptions.hidden').forEach(e => e.classList.remove('hidden')); // the buttons that show them do not work offline
   $('.navbar-brand,.navbar a[data-mo-online]').forEach(e => { e.setAttribute('href', home); e.removeAttribute('data-mo-online'); });
 
   for (const el of $('button,input[type="submit"],input[type="button"],input[type="image"],input[type="reset"]')) if (!(el.matches(LIVE) && target(el)) && !el.closest('.no-overflow')) el.remove();
@@ -50,13 +50,13 @@ export function clean(doc, home, self) {
     const online = a.getAttribute('data-mo-online');
     if (online ? worthwhile(online) : (a.matches(LIVE) || a.getAttribute('href').length > 1) && target(a)) continue;
     if (a.matches('.btn,.nav-link,.dropdown-item,.list-group-item,.icon,[role="button"],[role="menuitem"]') || !shows(a)) { (a.closest('li.nav-item') || a).remove(); continue; }
-    const span = doc.createElement('span'); span.append(...a.childNodes); // the name of a person, for one, stays as text
+    const span = doc.createElement('span'); span.append(...a.childNodes); // keep the text, such as a person's name
     span.className = a.className.replace(/\b(aalink|stretched-link|courseindex-link)\b/g, ''); a.replaceWith(span);
   }
 
-  for (const a of $('thead a[href]')) if (a.getAttribute('href') === self) a.replaceWith(...a.childNodes); // sorts the table
+  for (const a of $('thead a[href]')) if (a.getAttribute('href') === self) a.replaceWith(...a.childNodes); // table sorting links
 
-  // What is left empty by all that
+  // Remove containers that are now empty
   for (const table of $('.discussion-list')) {
     const rows = [...table.rows], body = rows.filter(r => r.closest('tbody'));
     for (let i = rows[0]?.cells.length - 1; i >= 0; i--) if (body.length && body.every(r => r.cells[i] && !r.cells[i].querySelector('img') && !shows(withoutLabels(r.cells[i])))) rows.forEach(r => r.cells[i]?.remove());

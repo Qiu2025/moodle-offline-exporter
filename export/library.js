@@ -4,11 +4,11 @@ import { LIBRARY, readState } from './state.js';
 
 const MARK = '<meta name="generator" content="Moodle Offline Exporter">';
 
-// The script of the saved pages, with its messages. search: the label of its search box
+// The script for the saved pages, with its messages. search: label of the search box
 export const viewerText = search => ({ missing: t('copyMissing'), online: t('copyOnline'), disabled: t('copyDisabled'), search, nothing: t('copyNothing'), lost: t('copyNoSearch'), page: t('copyPage', '#'), theme: t('theme') });
 export const viewerScript = async search => `window.moText = ${JSON.stringify(viewerText(search))};\n` + await (await fetch(chrome.runtime.getURL('offline.js'))).text();
 
-// The style of the course list. A checkbox toggles light and dark mode, so that no script is needed
+// CSS for the course list. A checkbox toggles light and dark mode, so that no script is needed
 function pageStyle() {
   const saved = localStorage.theme, other = { light: 'dark', dark: 'light' };
   const scheme = saved ? `:root{color-scheme:${saved}}:root:has(#theme:checked){color-scheme:${other[saved]}}`
@@ -41,7 +41,7 @@ ${themeSwitch()}<h1>${t('libraryTitle')}</h1><ul>${rows.map(([title, folder, dat
 ${await viewerScript(t('copySearchAll'))}</script></html>`;
   let h;
   try { h = await dir.getFileHandle(LIBRARY, { create: true }); const w = await h.createWritable(); await w.write(page); await w.close(); }
-  catch (e) { // an empty file left behind would look like one of the user's
+  catch (e) { // do not leave an empty file, which the next export would mistake for one of the user's
     if (h && await h.getFile().then(f => !f.size, () => false)) await dir.removeEntry(LIBRARY).catch(() => {});
     return { page: null, courses, lost: e.name === 'AbortError' ? t('blocked') : e.message };
   }

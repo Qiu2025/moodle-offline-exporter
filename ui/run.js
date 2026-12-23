@@ -17,12 +17,12 @@ import { headline, state, tabTitle, title } from './state.js';
 /** @type {Exporter} */
 let ex;               // the export of the current course
 let away = 0;         // the tab opened to log in
-let wake = () => {};  // tries again while the export is paused
-let knocked = false;  // wake() was called while it was already trying
+let wake = () => {};  // retries while the export is paused
+let knocked = false;  // wake() was called during a retry
 let busy = false, began = 0;
 
 export const resume = () => wake();
-export function stop() { if (Date.now() - began > 600) ex.stop(); } // ignores a double click on Save
+export function stop() { if (Date.now() - began > 600) ex.stop(); } // ignore the second click of a double click on Save
 // Opens the course so that the user can log in
 export async function logIn() {
   if (away && await chrome.tabs.update(away, { active: true }).catch(() => null)) return; // still open
@@ -33,23 +33,23 @@ export async function logIn() {
 addEventListener('focus', () => wake());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 addEventListener('online', () => wake());
-// Do not wait for the page after the login to finish loading, since some never do
+// Do not wait for the page after login to finish loading, since some never do
 chrome.tabs.onUpdated.addListener((id, change, tab) => { if ((change.url || change.status === 'complete') && root && tab.url?.startsWith(root + '/') && !tab.url.startsWith(root + '/login/')) wake(); });
 
 function origins() {
   const u = new URL(root), own = `${u.protocol}//${u.hostname}/*`;
-  return $('ext').checked ? [...EVERYWHERE, own] : [own]; // its own by name too, as that one stays when the rest is given back
+  return $('ext').checked ? [...EVERYWHERE, own] : [own]; // list the Moodle site separately, so that its access remains when access to all sites is revoked
 }
 // Asks for access to the sites of this export. => whether it was granted
 async function access() {
   const allowed = async () => await chrome.permissions.contains({ origins: origins() }) || chrome.permissions.request({ origins: origins() });
   if (await allowed()) return true;
   if (!$('ext').checked) return false;
-  $('ext').checked = false; localStorage.others = 'no'; // every site is too much for this user: the course alone, now and the next time
+  $('ext').checked = false; localStorage.others = 'no'; // the user declined access to all sites: save the course without external files, now and in future
   return allowed();
 }
 
-// Holds a lock from the first click to the end, so that access is not removed halfway. The browser may also freeze or
+// Holds a lock from the first click to the end, so that access is not revoked during an export. The browser may also freeze or
 // discard a background tab, but not one that holds a lock
 export async function start() {
   if (busy) return;
@@ -67,11 +67,11 @@ async function run() {
   try {
     await ready;
     if (!await access()) { $('hint').textContent = t('needAccess'); return; }
-    localStorage.root = root; // of a site the user trusted
+    localStorage.root = root; // only stored once the user has granted access
     dir = await openPlace();
     if (!dir) return;
   } catch (e) {
-    // The first question was open too long, so the browser wants another click before the next
+    // The first prompt was open for too long, so the browser requires another click before showing the next
     if (e.name === 'SecurityError' || /gesture/.test(e.message)) $('hint').textContent = t('oneMore');
     else { state('fail'); document.body.dataset.end = 'bad'; headline(t('notSaved')); say(e.message); $('now').hidden = false; }
     return;
@@ -79,7 +79,7 @@ async function run() {
   page.jobs = list.filter(c => chosen.has(c[0])); page.best = page.nth = page.part = 0; meter(); rows([]); say('');
   $('sum').textContent = $('sum').title = ''; document.body.toggleAttribute('data-many', page.jobs.length > 1);
   if (page.jobs.length > 1) title(coursesOf(page.jobs.length));
-  state('run'); phase(1); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was clicked is gone
+  state('run'); phase(1); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that had focus was hidden
   /** @type {Result[]} */
   const results = [];
   const total = { pages: 0, files: 0, bytes: 0, reused: 0 };
@@ -88,11 +88,11 @@ async function run() {
     title: text => { if (page.jobs.length < 2) { title(text); $('results').querySelector('b').textContent = text; } }, log: say,
     stats(s) {
       counts({ pages: total.pages + s.pages, files: total.files + s.files, bytes: total.bytes + s.bytes, reused: total.reused + s.reused });
-      const n = s.pages + s.files; // the total is discovered along the way, so the bar only moves forward
+      const n = s.pages + s.files; // the total grows as pages are discovered, so progress() never lets the bar move backwards
       progress(n > 1 ? 100 * n / (n + s.left) * Math.min(1, n / 10) : 0);
     },
     preparing: done => { if (done === 0) { phase(2); say(''); } progress(100 * done); },
-    // Ends when the user is back or clicks, and by itself now and then
+    // Resolves when the user returns or clicks, or after 15 seconds
     pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('expired')); } const timer = setTimeout(() => wake(), 15000), again = knocked; knocked = false; wake = () => { wake = () => { knocked = true; }; clearTimeout(timer); r(); }; if (again) wake(); }),
     resume: () => { if (document.body.dataset.state !== 'run') state('run'); wake = () => {}; knocked = false; if (away) { comeBack(away, root); away = 0; } },
   };

@@ -1,7 +1,7 @@
 import { t } from '../i18n.js';
 import { STALL, StopError, within } from './common.js';
 
-// What an HTTP error means to the user
+// The message for an HTTP error status
 export const refusal = status => status === 404 || status === 410 ? t('notThere') : status === 401 || status === 403 ? t('noAccess') : t('serverError', status);
 
 // Requests to Moodle with the user's session, and to other sites without it
@@ -9,7 +9,7 @@ export class Network {
   /** @param {Pick<ExportParts, 'rules' | 'stopper' | 'ui'>} options */
   constructor({ rules, stopper, ui }) { this.rules = rules; this.stopper = stopper; this.ui = ui; }
 
-  // The pages that ask the user to log in or enrol, not the images stored alongside them
+  // Whether an address is a login or enrolment page, as opposed to an image stored in the same folder
   loginUrl(u) { return u.startsWith(this.rules.root + '/') && /^\/(login|enrol|auth)(\/([^?#]*\/)?([^/?#]+\.php(\/[^?#]*)?)?)?([?#]|$)/.test(u.slice(this.rules.root.length)); }
 
   // => null if the course can be read, or the reason it cannot

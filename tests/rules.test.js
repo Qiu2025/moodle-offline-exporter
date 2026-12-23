@@ -20,18 +20,18 @@ test('never opens a link that could change something', () => {
   ]) assert.equal(kind(path), 'internal', path);
 });
 
-test('leaves activities with consequences closed', () => {
+test('does not open activities with side effects', () => {
   for (const mod of ['page', 'forum', 'quiz', 'assign', 'choicegroup']) assert.equal(whyNot(mod, false), null, mod);
   for (const mod of ['lesson', 'scorm']) { assert.equal(whyNot(mod, false), 'mayStart', mod); assert.equal(whyNot(mod, true), null, mod); }
   for (const [mod, why] of [['lti', 'sendsData'], ['someplugin', 'unknownType'], ['vpl', 'unknownType'], ['zoom', 'sendsData']]) for (const opted of [false, true]) assert.equal(whyNot(mod, opted), why, mod);
 });
 
-test('tells the browser to refuse the same activities that no link may open', () => {
+test('browser filters block the same activities as the link rules', () => {
   const why = (path, opted = false) => rules.whyBlocked(root + path, opted);
   for (const path of ['/mod/page/view.php?id=1', '/mod/page/index.php?id=7', '/mod/lti/index.php?id=7', '/mod/forum/discuss.php?d=1', '/mod/quiz/review.php?attempt=1', '/course/view.php?id=7']) assert.equal(why(path), null, path);
   for (const [path, reason] of [['/mod/lti/launch.php?id=1', 'sendsData'], ['/mod/lesson/view.php?id=1', 'mayStart'], ['/mod/wiki/create.php?wid=1', 'mayChange'], ['/mod/quiz/attempt.php?attempt=1', 'mayChange'], ['/mod/someplugin/index.php?id=7', 'unknownType'], ['/mod/l%74i/view%2Ephp?id=1', 'sendsData']]) assert.equal(why(path), reason, path);
   assert.equal(why('/mod/lesson/view.php?id=1', true), null); assert.equal(why('/mod/lti/view.php?id=1', true), 'sendsData');
-  // Read the filters as the browser does: | is the start, * is anything
+  // Interpret the filters as the browser does: | anchors the start, * matches anything
   const hit = (list, path) => list.some(f => new RegExp('^' + f.slice(1).replace(/[.?+^$()[\]{}\\|]/g, '\\$&').replace(/\*/g, '.*'), 'i').test(root + path));
   for (const opted of [false, true]) {
     const { block, allow } = rules.filters(opted);
@@ -41,31 +41,31 @@ test('tells the browser to refuse the same activities that no link may open', ()
   }
 });
 
-test('tells files, external sites and other sites under the same host apart', () => {
+test('distinguishes files, external sites and other sites on the same host', () => {
   assert.equal(kind('/pluginfile.php/1/mod_resource/content/2/a.pdf?forcedownload=1'), 'file');
   assert.equal(rules.classify('https://example.org/x').kind, 'external');
   assert.equal(rules.classify('https://example.com/campus2/course/view.php?id=7').kind, 'external');
   assert.equal(rules.classify('javascript:void(0)').kind, 'none');
 });
 
-test('fetches images only from scripts that serve files', () => {
+test('only requests assets from scripts that serve files', () => {
   for (const p of ['/pluginfile.php/1/a/b/x.png', '/theme/image.php/boost/core/1/i', '/theme/image.php?image=i', '/pix/a.png', '/filter/tex/pix.php/x.png', '/lib/editor/tiny/loader.php/1/skin.css']) assert.ok(rules.isAsset(root + p), p);
   for (const p of ['/mod/url/view.php?id=9&redirect=1', '/mod/url/view.php?id=9&x=.woff', '/mod/url/view.php/pluginfile.php', '/course/view.php?id=7', '/login/logout.php', '/mod/url/view%2Ephp?id=9', '/mod/url/view.ph%70/a.png', '/mod/url/view%2Ephp/%E0', '/a%E0.php']) assert.ok(!rules.isAsset(root + p), p);
   assert.ok(rules.isAsset('https://example.org/a.php'));
 });
 
-test('recognises addresses that work without logging in', () => {
+test('recognises addresses that contain a token or session key', () => {
   for (const p of ['/rss/file.php/1/TOKEN/mod_forum/1/rss.xml', '/calendar/export_execute.php?userid=2&authtoken=x', '/tokenpluginfile.php/TOKEN/1/a.png', '/a.php?returnurl=%2Fb%3Fsesskey%3Dx']) assert.ok(hasSecret(root + p), p);
   assert.ok(!hasSecret(root + '/mod/page/view.php?id=1'));
 });
 
-test('gives one address to the same page', () => {
+test('normalises different addresses of the same page', () => {
   const key = p => rules.classify(root + p).key;
   assert.equal(key('/mod/page/view.php?id=1&forceview=1#top'), key('/mod/page/view.php?id=1'));
   assert.equal(key('/course/view.php?id=7&section=0'), key('/course/view.php?id=7'));
 });
 
-test('makes file names that Windows and macOS accept', () => {
+test('creates file names that are valid on Windows and macOS', () => {
   assert.equal(safeName('Tema 1: ¿qué?/a.pdf'), 'Tema 1- ¿qué--a.pdf');
   assert.equal(safeName('CON'), '_CON');
   for (const [bad, good] of [['nul.tar.gz', '_nul.tar.gz'], ['Desktop.ini', '_Desktop.ini'], ['web.url', 'web.url.txt'], ['contenido.pdf', 'contenido.pdf']]) assert.equal(safeName(bad), good);
@@ -75,13 +75,13 @@ test('makes file names that Windows and macOS accept', () => {
   assert.ok(long.endsWith('.pdf'));
 });
 
-test('reads file addresses and writes relative links', () => {
+test('parses file addresses and creates relative links', () => {
   assert.deepEqual(parsePluginfile(`${root}/pluginfile.php/9/mod_folder/content/3/sub/Gu%C3%ADa.pdf`),
     { ctx: '9', component: 'mod_folder', area: 'content', item: '3', dirs: ['sub'], name: 'Guía.pdf' });
   assert.equal(relPath('pages/a.html', 'files/01 - A/b#1.pdf'), '../files/01%20-%20A/b%231.pdf');
 });
 
-test('finds where a file on another site can be downloaded', () => {
+test('finds the download address of files on other sites', () => {
   const id = 'AbC-1_2';
   assert.equal(outsideFile(`https://drive.google.com/file/d/${id}/view?usp=sharing`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`);
   assert.equal(outsideFile(`https://drive.google.com/open?id=${id}&resourcekey=0-k`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t&resourcekey=0-k`);
@@ -94,7 +94,7 @@ test('finds where a file on another site can be downloaded', () => {
   assert.equal(headerName('attachment; filename=b.pdf'), 'b.pdf'); assert.equal(headerName(null), '');
 });
 
-test('the player of a YouTube video leads to its page', () => {
+test('converts YouTube embed addresses to video page addresses', () => {
   assert.equal(watchable('https://www.youtube.com/embed/abcdefghijk?controls=0&origin=https%3A%2F%2Fexample.com&widgetid=2'), 'https://www.youtube.com/watch?v=abcdefghijk');
   assert.equal(watchable('https://www.youtube-nocookie.com/embed/abcdefghijk'), 'https://www.youtube.com/watch?v=abcdefghijk');
   for (const as of ['https://www.youtube.com/embed/videoseries?list=1', 'https://example.com/embed/abcdefghijk', 'no es una dirección']) assert.equal(watchable(as), as);

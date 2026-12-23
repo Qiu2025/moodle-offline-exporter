@@ -15,12 +15,12 @@ function zip(files) {
   return new Blob([...body, d, end]);
 }
 
-test('reads Office documents, slides in order', async () => {
+test('extracts text from Office documents, with slides in order', async () => {
   assert.equal(await documentText(zip([['ppt/slides/slide10.xml', '<a:p><a:t>diez</a:t></a:p>'], ['ppt/slides/slide2.xml', '<a:p><a:r><a:t>Oferta &amp; dem</a:t></a:r><a:r><a:t>anda</a:t></a:r></a:p><a:p><a:t>fin</a:t></a:p>'], ['ppt/notes.xml', 'no']]), 'a.pptx'), 'Oferta & demanda fin\fdiez');
   assert.equal(await documentText(zip([['word/document.xml', '<w:p><w:t xml:space="preserve">Hola </w:t><w:t>mundo&#x41;</w:t></w:p>', true]]), 'a.DOCX'), 'Hola mundoA');
 });
 
-test('a document that cannot be read has no text, and does not fail', async () => {
+test('returns no text for unreadable documents instead of failing', async () => {
   for (const [data, name] of [['garbage', 'a.docx'], ['', 'a.pptx'], ['x', 'a.zip'], [zip([['otro.xml', 'x']]), 'a.xlsx']]) assert.equal(await documentText(new Blob([data]), name), '');
   assert.equal(await documentText(zip([['word/document.xml', '&#xFFFFFFF;<w:t>a</w:t>']]), 'a.docx'), 'a');
   assert.equal(await documentText(new Blob(['  int  main ']), 'a.c'), 'int main');

@@ -1,7 +1,7 @@
 // Declarations for the type check only. Nothing in this file is part of the extension.
 
 // ---------- The browser ----------
-// What a selector returns depends on the page, so elements allow the properties of every kind that the code uses
+// The type of element a selector returns is not known here, so allow the properties of every type the code uses
 type AnyElement = HTMLInputElement & Omit<HTMLAnchorElement & HTMLIFrameElement & HTMLDetailsElement & HTMLLinkElement & HTMLDialogElement, keyof HTMLInputElement>;
 interface ParentNode {
   querySelector<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] | null;
@@ -12,7 +12,7 @@ interface ParentNode {
 interface Element { closest(selectors: string): AnyElement | null }
 interface Document { getElementById(id: string): AnyElement | null }
 
-// [title, path, section, text, course]; low: the title and the text as they are compared
+// [title, path, section, text, course]; low: title and text normalised for comparison
 type SearchEntry = string[] & { low?: [title: string, text: string] };
 interface Window {
   M: any;       // Moodle, in its own pages
@@ -37,10 +37,10 @@ interface Rec {
   cmid?: string;     // course module id
   section?: string;  // section id
   title?: string;
-  path?: string;     // where it is in the copy
+  path?: string;     // path in the copy
   url?: string;      // where the page was finally loaded from
   html?: string;     // of a page, until it is written
-  text?: string;     // for the search
+  text?: string;     // for the search index
   alias?: string;    // key of the record that replaces this one after a redirect
   from?: Rec;        // the record it replaces
   external?: string; // address on another site that a URL activity leads to
@@ -62,7 +62,7 @@ interface ExportReport {
   failed: [name: string, url: string, reason: string][];
   skipped: [name: string, url: string, reason: string][];
   fresh: [name: string, path: string, updated: boolean, section: string][];
-  lost: [file: string, reason: string, effect: string][]; // files of the copy itself, and what does not work without them
+  lost: [file: string, reason: string, effect: string][]; // the copy's own files, and what does not work without them
 }
 interface ExportUi {
   title(text: string): void;

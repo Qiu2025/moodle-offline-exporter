@@ -1,6 +1,6 @@
 import { safeName } from './rules.js';
 
-// The sections of the course and the activities in them, learned from the course page and the course index
+// The sections and activities of the course, collected from the course page and the course index
 export class Outline {
   /** @type {Map<string, string>} */
   sections = new Map(); // section id -> folder name

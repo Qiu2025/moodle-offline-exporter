@@ -1,11 +1,11 @@
-// On a click on the toolbar icon: look at the page in the tab, then open the export page.
+// When the toolbar icon is clicked, inspects the current tab and opens the export page.
 import { detect } from './detect.js';
 import { giveBack } from './access.js';
 
 chrome.runtime.onStartup.addListener(giveBack);
-chrome.tabs.onRemoved.addListener(() => setTimeout(giveBack, 500)); // the export page may have been closed halfway
+chrome.tabs.onRemoved.addListener(() => setTimeout(giveBack, 500)); // the export page may have been closed during an export
 
-// The names of the user's courses go to the page by message: its address would leave them in the browser's history
+// Course names are sent to the export page in a message, because putting them in its URL would leave them in the browser history
 const waiting = new Map();
 chrome.runtime.onMessage.addListener((from, sender, answer) => { answer(waiting.get(from)); waiting.delete(from); });
 

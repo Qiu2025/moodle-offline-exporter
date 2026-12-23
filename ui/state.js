@@ -4,7 +4,7 @@ import { coursesOf } from './format.js';
 import { showPast } from './history.js';
 import { chosen, list, page } from './page.js';
 
-const LOOK = { // state -> [icon, name of the button]
+const LOOK = { // state -> [icon, label] of the main button
   none: ['i-link', t('showCourses')], idle: ['i-save', ''], folder: ['i-folder', t('chooseFolder')], run: ['i-stop', t('stop')],
   login: ['i-login', t('login')], offline: ['i-retry', t('retry')], fail: ['i-retry', t('retry')],
   done: ['i-link', t('openCopy')],
@@ -28,7 +28,7 @@ export const percent = () => (Math.floor(page.part) / 100).toLocaleString(docume
 export const how = () => page.jobs.length > 1 ? t('nth', page.nth + 1, page.jobs.length) : t('savingOne');
 export const title = text => { page.name = text; if (document.body.dataset.state === 'none') $('ask').textContent = text; tabTitle(); };
 
-// What will be saved, and where. The button asks for the folder first, so that each click leads to a single question
+// Shows what will be saved and where. The button asks for the folder first, so that each click opens only one prompt
 export function prepare() {
   if (!/^(idle|folder)$/.test(document.body.dataset.state)) return;
   state(page.place ? 'idle' : 'folder');

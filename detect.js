@@ -1,5 +1,5 @@
-// Injected into a Moodle page, so it must be self-contained: which course is open and which others the user has
-// `links`: also say what a page that is not Moodle links to on its own site
+// Detects the open course and the user's other courses. Injected into the page, so it must be self-contained.
+// links: if the page is not a Moodle page, also return its links to the same host
 export async function detect(links = false) {
   if (document.readyState === 'loading') await new Promise(r => { addEventListener('DOMContentLoaded', r); setTimeout(r, 5000); });
   const cfg = window.M && window.M.cfg;
@@ -10,7 +10,7 @@ export async function detect(links = false) {
   if (document.body.classList.contains('notloggedin')) return { error: 'not-logged-in', at: cfg.wwwroot };
   const text = s => (new DOMParser().parseFromString(s || '', 'text/html').body.textContent).replace(/\s+/g, ' ').trim();
   let list = [];
-  try { // the request behind Moodle's own "My courses" page; it only reads
+  try { // the read-only request that Moodle's own "My courses" page makes
     const method = 'core_course_get_enrolled_courses_by_timeline_classification';
     const r = await fetch(`${cfg.wwwroot}/lib/ajax/service.php?sesskey=${cfg.sesskey}&info=${method}`, {
       method: 'POST', signal: AbortSignal.timeout(6000), headers: { 'content-type': 'application/json' },
@@ -21,7 +21,7 @@ export async function detect(links = false) {
   const m = document.body.className.match(/(?:^|\s)course-(\d+)(?:\s|$)/);
   if (!m || m[1] === '1') {
     if (list.length) return { root: cfg.wwwroot, list: JSON.stringify(list) };
-    return { error: document.querySelector('a[href*="/login/index.php"]') ? 'not-logged-in' : 'not-course', at: cfg.wwwroot }; // some sites take every visitor in as a guest
+    return { error: document.querySelector('a[href*="/login/index.php"]') ? 'not-logged-in' : 'not-course', at: cfg.wwwroot }; // some sites log every visitor in as a guest
   }
   const h1 = /\/course\/view\.php$/.test(location.pathname) && document.querySelector('.page-header-headings h1, #page-header h1, h1');
   const crumb = document.querySelector(`.breadcrumb a[href*="/course/view.php?id=${m[1]}"]`);
@@ -30,8 +30,8 @@ export async function detect(links = false) {
   return { root: cfg.wwwroot, course: m[1], name: name.replace(/\s+/g, ' ').trim(), list: JSON.stringify(list) };
 }
 
-// The Moodles among the links of a page, such as the front page of a university that has several: [address, name].
-// Each is asked who it is as Moodle's own app does, and without cookies, so nothing is done in the user's name
+// Finds the Moodle sites that a page links to, such as the home page of a university with several of them.
+// => [address, name] for each. Uses the same public endpoint as the Moodle app, without cookies, so the requests are anonymous
 export async function moodlesIn(links) {
   const names = new Map();
   for (const [href, name] of links) {
@@ -47,7 +47,7 @@ export async function moodlesIn(links) {
     } catch { return null; }
   }));
   const all = [...new Map(found.filter(Boolean).map(m => [m.root, m])).values()];
-  const clear = new Set(all.map(m => m.name).filter(Boolean)).size === all.length; // not "Enter" on every one
+  const clear = new Set(all.map(m => m.name).filter(Boolean)).size === all.length; // whether the link texts tell the sites apart, unlike "Log in" repeated for each
   return all.map(m => [m.root, clear ? m.name : m.sitename]);
 }
 
@@ -55,5 +55,5 @@ export async function loggedIn(root) {
   try {
     const r = await fetch(root + '/my/', { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(6000) });
     return r.ok && r.url.startsWith(root + '/my/') && !/<body[^>]*\bnotloggedin\b/.test(await r.text());
-  } catch { return false; } // sent to log in on another site
+  } catch { return false; } // redirected to a login page on another site
 }

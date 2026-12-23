@@ -1,7 +1,7 @@
 import { t } from '../i18n.js';
 
 // Timeouts, in milliseconds
-export const STALL = 60000;  // a silent connection
+export const STALL = 60000;  // a connection that receives no data
 export const HUSH = 15000;   // the same for images on other sites, which may no longer exist
 export const LOAD = 45000;   // a page that has not started to load
 export const FREEZE = 90000; // a page that does not respond
@@ -15,7 +15,7 @@ export const isHtml = type => /^(text\/html|application\/xhtml)/i.test(type || '
 export const abs = (v, base) => { try { return new URL(v, base).href; } catch { return null; } };
 export const noHash = u => u.split('#')[0];
 
-// Without a reason, the item was only a link and is not reported
+// why: reason to report. Empty for plain links, which are not reported
 export class SkipError extends Error { constructor(why) { super(why || t('outside')); this.lacks = why; } }
 export class StopError extends Error {}
 export class DiskError extends Error {} // nothing else can be saved, so the export ends
@@ -37,7 +37,7 @@ export function limiter(n) {
   };
 }
 
-// Compressing servers alter the ETag of a file in different ways: W/"abc", "abc-gzip"
+// Servers that compress responses modify the ETag in different ways: W/"abc", "abc-gzip"
 export const bareTag = tag => (tag || '').replace(/^W\//, '').replace(/"/g, '').replace(/[-;](gzip|br|zstd|deflate)$/, '');
 
 // Moodle includes a revision number in some file addresses, which changes whenever the teacher updates the file

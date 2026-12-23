@@ -1,2 +1,2 @@
-// Before the page is drawn, so that it does not flash in the other colours
+// Runs before the first paint, to avoid a flash of the wrong theme
 if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme;

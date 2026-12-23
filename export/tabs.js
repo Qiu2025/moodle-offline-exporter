@@ -23,7 +23,7 @@ export class Tabs {
       this.group = await chrome.tabs.group({ tabIds: /** @type {[number, ...number[]]} */ (this.ids), createProperties: { windowId } });
       await chrome.tabGroups.update(this.group, { title: t('saving'), color: 'orange', collapsed: this.rules.root.startsWith('https:') || /^http:\/\/(localhost|127\.)/.test(this.rules.root) }); // locks require a secure context
     } catch { /* the user is dragging a tab */ }
-    // Opening a page can make Moodle save which panels are open, or make an H5P activity report on the user. Prevent both here
+    // Opening a page can make Moodle save which panels are open, or make an H5P activity send tracking data. Block both
     await this.guard(this.ids, ['main_frame', 'sub_frame'], [{ type: 'block', requestMethods: ['post', 'put', 'patch', 'delete'], resourceTypes: ['xmlhttprequest', 'ping'], regexFilter: '/lib/ajax/service\\.php\\?.*info=[^&]*(user_preference|xapi)|/api/rest/' }]);
   }
   close() { return chrome.tabs.remove(this.ids.splice(0)).catch(() => {}); }
@@ -33,7 +33,7 @@ export class Tabs {
   async guard(tabIds, resourceTypes, more = []) {
     const { block, allow } = this.rules.filters(this.interactive), from = 1 + Math.floor(Math.random() * 2 ** 30);
     const rules = [...block.map(urlFilter => ({ type: 'block', priority: 1, urlFilter, resourceTypes })), ...allow.map(urlFilter => ({ type: 'allow', priority: 2, urlFilter, resourceTypes })), ...more];
-    const old = (await chrome.declarativeNetRequest.getSessionRules()).filter(r => r.condition.tabIds?.some(id => tabIds.includes(id))).map(r => r.id); // of an interrupted export
+    const old = (await chrome.declarativeNetRequest.getSessionRules()).filter(r => r.condition.tabIds?.some(id => tabIds.includes(id))).map(r => r.id); // left by an interrupted export
     await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: old, addRules: rules.map(({ type, priority = 3, ...condition }, i) => ({ id: from + i, priority, action: { type }, condition: { tabIds, ...condition } })) });
     this.guards.push(...rules.map((_, i) => from + i));
   }
@@ -52,7 +52,7 @@ export class Tabs {
       chrome.tabs.onUpdated.addListener(on); signal.addEventListener('abort', halted);
       chrome.tabs.update(tabId, { url }).catch(e => done(() => reject(e)));
     });
-    const thaw = setTimeout(() => chrome.tabGroups.update(this.group, { collapsed: false }).catch(() => {}), 20000); // in case the browser froze it anyway
+    const thaw = setTimeout(() => chrome.tabGroups.update(this.group, { collapsed: false }).catch(() => {}), 20000); // expand the group in case the browser froze the tab anyway
     try {
       const [ready] = await stopper.orStop(within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: waitReady, args: [whole] })));
       const [r] = await stopper.orStop(within(FREEZE, chrome.scripting.executeScript({ target: { tabId }, func: snapshot })));
