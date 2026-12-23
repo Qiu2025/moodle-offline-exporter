@@ -16,33 +16,38 @@ import { Tabs } from './tabs.js';
 
 // Exports one course: downloads it with the crawler, and then turns its pages into a copy that works offline
 export class Exporter {
+  title = ''; // of the course
+  /** @type {Counts} */
   count = { pages: 0, files: 0, bytes: 0, reused: 0 };
-  report = { failed: [], skipped: [], fresh: [], lost: [] }; // lost: [file, reason, what the copy cannot do without it]
+  /** @type {ExportReport} */
+  report = { failed: [], skipped: [], fresh: [], lost: [] };
 
   // dir: the folder that holds the courses. maxMB: size limit, or 0. interactive: include lessons and SCORM. linked: save
   // public files on other sites
-  // ui: { title(text), log(message), stats(counts), preparing(progress, from 0 to 1),
-  //       pause('login'|'offline'): Promise that settles when it is worth trying again, resume() }
+  /** @param {{ root: string, course: string, dir: FileSystemDirectoryHandle, maxMB?: number, interactive?: boolean, linked?: boolean, ui: ExportUi }} options */
   constructor({ root, course, dir, maxMB = 0, interactive = false, linked = false, ui }) {
     const { count, report } = this;
     const rules = new Rules(root, course), stopper = new Stopper(), outline = new Outline();
     const net = new Network({ rules, stopper, ui });
+    /** @type {Disk} */ // these refer to each other, so their types cannot be inferred
     const disk = new Disk({ stopper, inUse: key => crawler.recs.has(key) });
     const tabs = new Tabs({ rules, stopper, interactive });
+    /** @type {ExportState} */
     const state = new ExportState({ disk, courseUrl: rules.courseUrl, pages: () => [...crawler.recs.values()].filter(r => r.path && !r.path.startsWith('files/')).map(r => r.key) });
     const reader = new DocumentReader({ disk, idle: () => stopper.stopped || this.partial });
     const downloader = new Downloader({ net, disk, state, outline, reader, report, count, ui, add: (url, ctx) => crawler.add(url, ctx), maxBytes: maxMB * 1048576 });
+    /** @type {Crawler} */
     const crawler = new Crawler({ rules, stopper, net, disk, tabs, outline, state, downloader, report, count, ui, interactive, linked, stop: () => this.stop(), progress: () => ui.stats({ ...count, left: crawler.left, failed: report.failed.length }) });
     const assets = new Assets({ rules, net, disk, ui, report });
     const rewriter = new Rewriter({ rules, assets, resolve: url => crawler.resolve(url), index: () => state.index });
-    Object.assign(this, { parent: dir, ui, rules, stopper, net, disk, tabs, state, reader, downloader, crawler, assets, rewriter, outline });
+    this.parent = dir; this.ui = ui; this.rules = rules; this.stopper = stopper; this.net = net; this.disk = disk; this.tabs = tabs; this.state = state;
+    this.reader = reader; this.downloader = downloader; this.crawler = crawler; this.assets = assets; this.rewriter = rewriter; this.outline = outline;
   }
 
   stop(why) { this.stopper.stop(why); this.tabs.close(); this.crawler.wake(); }
   // Stopped, but what was already downloaded still makes a working copy
   finishEarly() { this.partial = true; this.stopper.reset(); this.ui.log(t('finishing')); }
 
-  // => { partial, folder, since, fresh, failed, skipped }
   async run() {
     const me = await chrome.tabs.getCurrent();
     const closed = id => { if (this.tabs.ids.includes(id)) this.stop(t('tabClosed')); };
@@ -71,6 +76,7 @@ export class Exporter {
   async download() {
     const { crawler, rules } = this;
     // The course page comes first: its name and sections are needed to organise the files
+    /** @type {Rec} */
     const first = { key: rules.courseUrl, kind: 'page', status: 'queued' };
     crawler.recs.set(first.key, first);
     await crawler.doPage(first, this.tabs.ids[0]); first.status = 'done';

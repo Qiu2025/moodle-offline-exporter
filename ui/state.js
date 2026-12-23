@@ -15,7 +15,7 @@ export function state(s) {
   const [icon = '', label = ''] = LOOK[s], start = s === 'idle' || s === 'folder', going = /^(run|login|offline)$/.test(s);
   $('glyph').setAttribute('href', '#' + icon); $('go-text').textContent = label; $('go').disabled = false; $('go').hidden = s === 'done' && !page.view; $('view').hidden = s !== 'fail' || !page.view;
   $('start').hidden = $('ask').hidden = s !== 'none'; $('from').hidden = $('way').hidden = $('to').hidden = $('left').hidden = s === 'none';
-  $('change').hidden = $('courses').hidden = $('options').hidden = $('notes').hidden = !start; showPast(); $('flow').ariaHidden = !going;
+  $('change').hidden = $('courses').hidden = $('options').hidden = $('notes').hidden = !start; showPast(); $('flow').ariaHidden = String(!going);
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = '';
   $('now').hidden = true; $('head').hidden = start; $('title').hidden = !start;

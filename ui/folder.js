@@ -5,6 +5,7 @@ import { $ } from './dom.js';
 import { chosen, page, root } from './page.js';
 import { placeName, prepare, state } from './state.js';
 
+/** @type {string | null} */
 let copyOf = null; // the course whose own copy was chosen as the folder, which is not remembered for others
 
 // The folder is remembered, so that the next export takes one click

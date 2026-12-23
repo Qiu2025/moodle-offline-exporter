@@ -4,7 +4,9 @@ import { day, lines } from './format.js';
 import { page, root } from './page.js';
 
 // What was exported from this browser, most recent first. It is stored only here, and the user can clear it
+/** @returns {HistoryEntry[]} */
 export function past() { try { return JSON.parse(localStorage.history).filter(e => e?.date); } catch { return []; } }
+/** @param {Result[]} results @param {HistoryEntry[]} courses */
 export function remember(results, courses) {
   const all = past(), date = new Date().toISOString();
   for (const r of results) if (r.ex) {

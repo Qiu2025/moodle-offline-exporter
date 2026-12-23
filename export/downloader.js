@@ -7,8 +7,13 @@ export class Downloader {
   activityDirs = new Map(); // course module id -> folder
   limit = limiter(4);
   // add(url, context): queues a page or file. maxBytes: larger files are skipped, unless it is 0
-  constructor({ net, disk, state, outline, reader, report, count, ui, add, maxBytes }) { Object.assign(this, { net, disk, state, outline, reader, report, count, ui, add, maxBytes }); }
+  /** @param {Pick<ExportParts, 'net' | 'disk' | 'state' | 'outline' | 'reader' | 'report' | 'count' | 'ui'> & { add: (url: string, context: Partial<Rec>) => string | null; maxBytes: number }} options */
+  constructor({ net, disk, state, outline, reader, report, count, ui, add, maxBytes }) {
+    this.net = net; this.disk = disk; this.state = state; this.outline = outline; this.reader = reader;
+    this.report = report; this.count = count; this.ui = ui; this.add = add; this.maxBytes = maxBytes;
+  }
 
+  /** @param {Rec} rec */
   async download(rec) {
     const old = this.state.prev[rec.key], kept = old && await this.state.usable(old);
     if (kept && (rec.source || REVISION.test(rec.key))) return this.reuse(rec, old);
@@ -27,6 +32,7 @@ export class Downloader {
     }
   }
   // A public file on another site
+  /** @param {Rec} rec */
   async downloadExternal(rec) {
     try {
       const r = await this.net.get(rec.source);
@@ -38,6 +44,7 @@ export class Downloader {
       rec.status = 'skipped'; this.report.skipped.push([rec.where || '', rec.key, t('notPublic')]);
     }
   }
+  /** @param {Rec} rec @param {SavedFile} old @param {string} [etag] */
   reuse(rec, old, etag) {
     this.disk.taken.add(old.path.toLowerCase()); rec.path = old.path; this.state.files[rec.key] = etag ? { ...old, etag } : old;
     this.count.files++; this.count.reused++; this.reader.read(rec);
@@ -45,10 +52,13 @@ export class Downloader {
   }
 
   // The name of the section, for the list of new files
+  /** @param {Rec} rec */
   sectionOf(rec) { return (rec.path.match(/^files\/\d+ - ([^/]+)\//)?.[1] || this.outline.sections.get(rec.section) || '').replace(/^\d+ - /, ''); }
+  /** @param {Rec} rec */
   isNew(rec) { if (this.state.since && !rec.pack) this.report.fresh.push([rec.path.split('/').pop(), rec.path, this.state.before.has(rec.path), this.sectionOf(rec)]); }
 
   // Where to save a file. html: it is a web page
+  /** @param {Rec} rec @param {boolean} html */
   place(rec, html) {
     const p = rec.source ? { dirs: [], name: rec.title } : parsePluginfile(rec.key);
     const cm = this.outline.cms.get(rec.cmid);
@@ -61,12 +71,14 @@ export class Downloader {
     return this.disk.unique([this.activityDirs.get(rec.cmid), ...dirs, safeName(p.name, 64)].join('/'), rec.key);
   }
   // A file linked from its own activity takes the name of the activity
+  /** @param {Rec} rec @param {Response} r */
   externalName(rec, r) {
     let own = headerName(r.headers.get('content-disposition'));
     if (!own) try { own = decodeURIComponent(new URL(rec.key).pathname.split('/').pop()); } catch { own = 'file'; }
     const ext = own.match(/\.\w{1,8}$/)?.[0] || '';
     return rec.label ? rec.label + (rec.label.toLowerCase().endsWith(ext.toLowerCase()) ? '' : ext) : own;
   }
+  /** @param {Rec} rec @param {Response} r */
   async save(rec, r) {
     const size = +r.headers.get('content-length') || 0;
     const name = rec.title = rec.source ? this.externalName(rec, r) : parsePluginfile(r.url.includes('/pluginfile.php') ? r.url : rec.key).name;

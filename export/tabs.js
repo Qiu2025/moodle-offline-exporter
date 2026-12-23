@@ -4,8 +4,13 @@ import { quicken, waitReady, snapshot } from './capture.js';
 
 // The background tabs where the pages of the course are loaded
 export class Tabs {
+  /** @type {number[]} */
   ids = [];
+  /** @type {number} */
+  group; // tab group that holds them
+  /** @type {number[]} */
   guards = []; // rules that block requests in these tabs
+  /** @param {Pick<ExportParts, 'rules' | 'stopper'> & { interactive: boolean }} options */
   constructor({ rules, stopper, interactive }) { this.rules = rules; this.stopper = stopper; this.interactive = interactive; }
 
   async open(windowId) {
@@ -15,7 +20,7 @@ export class Tabs {
     }
     // Keep them out of the way in a collapsed group
     try {
-      this.group = await chrome.tabs.group({ tabIds: this.ids, createProperties: { windowId } });
+      this.group = await chrome.tabs.group({ tabIds: /** @type {[number, ...number[]]} */ (this.ids), createProperties: { windowId } });
       await chrome.tabGroups.update(this.group, { title: t('saving'), color: 'orange', collapsed: this.rules.root.startsWith('https:') || /^http:\/\/(localhost|127\.)/.test(this.rules.root) }); // locks require a secure context
     } catch { /* the user is dragging a tab */ }
     // Opening a page can make Moodle save which panels are open, or make an H5P activity report on the user. Prevent both here

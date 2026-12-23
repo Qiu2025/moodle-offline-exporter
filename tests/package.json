@@ -2,10 +2,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "types": "tsc",
     "test": "node --test rules.test.js locales.test.js texts.test.js",
     "test:browser": "node --test export.test.js"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "@types/chrome": "0.3.10",
+    "@types/wicg-file-system-access": "2023.10.7",
+    "playwright": "1.63.0",
+    "typescript": "5.9.3"
   }
 }

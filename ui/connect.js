@@ -5,12 +5,14 @@ import { $, glyph, make } from './dom.js';
 import { keep, page, q } from './page.js';
 import { state, title } from './state.js';
 
+/** @type {() => Promise<void>} */
 export let openMoodle; // goes to the Moodle whose address the user typed
 
 // Opened outside Moodle: continue automatically as soon as a tab shows one that the extension can access. Otherwise ask for
 // its address and look for it in a separate tab, which the user sees only if they have to log in
 export async function findMoodle() {
   let gone = false, called = false; // called: the user was sent to a tab from here, so bring them back
+  /** @type {{ id: number, host: string, url: string, root: string, sent?: string, shown?: boolean, timer?: ReturnType<typeof setTimeout> } | null} */
   let mine = null; // the tab opened from here: { id, host, root: its Moodle once known, sent: to log in, shown, timer }
   const tried = new Map(); // tab -> its address and when to look at it again
   const inspect = async tab => {
@@ -48,7 +50,7 @@ export async function findMoodle() {
     const typing = s === 'start' || s === 'seek', away = s === 'signin' || s === 'course';
     $('glyph').setAttribute('href', s === 'seek' ? '#i-wait' : '#i-link');
     $('go-text').textContent = s === 'seek' ? t('looking') : away ? t('goToMoodle') : t('showCourses'); $('go').removeAttribute('aria-label');
-    $('go').hidden = s === 'several'; $('go').ariaDisabled = s === 'seek';
+    $('go').hidden = s === 'several'; $('go').ariaDisabled = String(s === 'seek');
     $('connect').hidden = !typing; $('site').hidden = typing; $('sites').hidden = s !== 'several';
     $('site-name').textContent = mine?.host || '';
     $('hint').textContent = s === 'signin' && !mine.root ? t('orIcon') : '';
@@ -56,7 +58,7 @@ export async function findMoodle() {
     if (s !== 'start') wrong('');
     $('status').textContent = s === 'start' ? '' : s === 'seek' ? t('looking') : page.name;
   };
-  const wrong = text => { $('wrong').textContent = text; $('wrong').hidden = !text; $('address').ariaInvalid = !!text; };
+  const wrong = text => { $('wrong').textContent = text; $('wrong').hidden = !text; $('address').ariaInvalid = String(!!text); };
   // Forget the tab opened from here, and close it if the user never saw it
   const leave = () => { if (!mine) return; clearTimeout(mine.timer); if (!mine.shown) chrome.tabs.remove(mine.id).catch(() => {}); mine = null; };
   const startAgain = (text = '') => { leave(); step('start'); wrong(text); $('address').focus(); $('address').select(); };

@@ -10,6 +10,7 @@ const waiting = new Map();
 chrome.runtime.onMessage.addListener((from, sender, answer) => { answer(waiting.get(from)); waiting.delete(from); });
 
 chrome.action.onClicked.addListener(async (tab) => {
+  /** @type {Record<string, any>} */
   let info = { error: 'not-moodle' };
   try {
     const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: detect });

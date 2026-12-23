@@ -7,12 +7,17 @@ Plain HTML, CSS and JavaScript, without a framework or build step.
 
 ```bash
 npm ci --prefix tests                   # once
+npm run types --prefix tests            # type check, configured in tests/tsconfig.json
 npm test --prefix tests                 # link rules, file names, interface text
 npm run test:browser --prefix tests     # full export in a real Chromium
 for f in *.js export/*.js ui/*.js; do node --input-type=module --check < "$f" || echo "$f"; done
 ```
 
 CI runs the same checks on every pull request.
+
+Types come from JSDoc comments, and those shared by several modules are declared
+in `tests/types.d.ts`. Correct the type or the code instead of adding
+`@ts-ignore`.
 
 The browser tests use a small mock Moodle, with site permissions and the folder
 picker stubbed. After changing the crawler or page capture, also export a course

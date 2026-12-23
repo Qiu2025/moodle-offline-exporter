@@ -17,8 +17,9 @@
     try { ref = decodeURIComponent(ref); } catch (e) { /* badly encoded */ }
     return document.getElementById(ref.slice(1));
   }
+  var hiding; // timer that hides the message
   function toast(msg, href) {
-    var t = document.getElementById('mo-toast');
+    var t = /** @type {HTMLElement} */ (document.getElementById('mo-toast'));
     if (!t) {
       t = document.createElement('div'); t.id = 'mo-toast'; t.setAttribute('role', 'status');
       t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2125;color:#fff;padding:10px 16px;border-radius:8px;z-index:99999;font:14px/1.5 system-ui,sans-serif;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.3)';
@@ -29,7 +30,7 @@
       var a = document.createElement('a'); a.href = href; a.rel = 'noreferrer';
       a.textContent = window.moText.online; a.style.cssText = 'color:#9cf;margin-left:12px'; t.appendChild(a);
     }
-    t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 5000);
+    t.hidden = false; clearTimeout(hiding); hiding = setTimeout(function () { t.hidden = true; }, 5000);
   }
   function setCollapse(target, open) {
     target.classList.toggle('show', open);
@@ -57,13 +58,13 @@
     if (d.classList.contains('drawer-right')) document.body.classList.toggle('drawer-open-block', open);
   }
   // The course index covers the page on a phone, so it starts closed there; elsewhere it stays as the reader left it
-  var wide = window.innerWidth >= 992, index = null;
-  try { index = localStorage.getItem('mo-index'); } catch (e) { /* the browser keeps nothing for files */ }
-  $$('.drawer.show').forEach(function (d) { if (wide && !(index === 'closed' && d.classList.contains('drawer-left'))) return; d.style.transition = 'none'; setDrawer(d, false); requestAnimationFrame(function () { requestAnimationFrame(function () { d.style.transition = ''; }); }); });
+  var wide = window.innerWidth >= 992, saved = null;
+  try { saved = localStorage.getItem('mo-index'); } catch (e) { /* the browser keeps nothing for files */ }
+  $$('.drawer.show').forEach(function (d) { if (wide && !(saved === 'closed' && d.classList.contains('drawer-left'))) return; d.style.transition = 'none'; setDrawer(d, false); requestAnimationFrame(function () { requestAnimationFrame(function () { d.style.transition = ''; }); }); });
   var here = document.querySelector('.courseindex .pageitem, #courseindex .pageitem'), pane = here && here.closest('.drawercontent');
   if (pane) pane.scrollTop += here.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 2;
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target : e.target.parentElement;
+    var at = /** @type {Element} */ (e.target), el = at.closest ? at : at.parentElement;
     if (!el) return;
     var b;
     if ((b = el.closest('[data-toggler="drawers"]'))) { e.preventDefault(); drawer(b); return; }
@@ -83,7 +84,7 @@
       e.preventDefault();
       var m = b.parentNode.querySelector('.dropdown-menu');
       closeMenus(m);
-      if (m) { var o = !m.classList.contains('show'); m.classList.toggle('show', o); m.parentNode.classList.toggle('show', o); b.setAttribute('aria-expanded', String(o)); }
+      if (m) { var o = !m.classList.contains('show'); m.classList.toggle('show', o); m.parentElement.classList.toggle('show', o); b.setAttribute('aria-expanded', String(o)); }
       return;
     }
     if ((b = el.closest('[data-toggle="tab"],[data-bs-toggle="tab"],[data-toggle="pill"],[data-bs-toggle="pill"]'))) {
@@ -195,7 +196,7 @@
       if (at >= 0 && names[e[0]] > 1 && e[2]) tag(e[2]); // tells apart those with one name
       else if (e[4] && at >= 0) tag(e[4]);
       if (at >= 0 && e[3].indexOf('\f') >= 0) {
-        tag(window.moText.page.replace('#', number + 1));
+        tag(window.moText.page.replace('#', String(number + 1)));
         if (/\.pdf$/i.test(e[1])) a.setAttribute('href', a.getAttribute('href') + '#page=' + (number + 1));
       }
       marked(small, at < 0 ? e[2] : (from ? '…' : '') + text.slice(from, at + 120), words);
@@ -230,9 +231,9 @@
         (all[all.indexOf(document.activeElement) + step] || (step < 0 ? input : all[all.length - 1])).focus();
       });
       document.body.appendChild(box);
-      if (courses) { box.dataset.busy = 1; loadAll(0, []); } else load(index, function (texts) { window.moSearch = texts || []; if (!texts) lost = window.moText.lost; find(); });
+      if (courses) { box.dataset.busy = '1'; loadAll(0, []); } else load(index, function (texts) { window.moSearch = texts || []; if (!texts) lost = window.moText.lost; find(); });
     }
-    if (courses) document.documentElement.classList.toggle('mo-dark', window.getComputedStyle(document.body, null).backgroundColor.match(/\d+/)[0] < 128);
+    if (courses) document.documentElement.classList.toggle('mo-dark', Number(window.getComputedStyle(document.body, null).backgroundColor.match(/\d+/)[0]) < 128);
     if (!box.open) box.showModal();
     input.select();
   }
@@ -255,7 +256,7 @@
     if (brand) bar.style.color = window.getComputedStyle(brand).color;
     lens.addEventListener('click', function (e) { e.stopPropagation(); openSearch(); });
     document.addEventListener('keydown', function (e) {
-      var typing = /^(input|textarea|select)$/i.test(e.target.tagName);
+      var typing = /^(input|textarea|select)$/i.test(/** @type {Element} */ (e.target).tagName);
       if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); openSearch(); }
     });
   }

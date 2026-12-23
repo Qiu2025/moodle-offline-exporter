@@ -19,18 +19,24 @@ function wrapped(doc, base) {
 
 // Finds everything that belongs to the course, starting from its page, and sends each item to a tab or to the downloader
 export class Crawler {
-  recs = new Map();  // key -> record of a page or file
+  /** @type {Map<string, Rec>} */
+  recs = new Map();
+  /** @type {Rec[]} */
   queue = [];
-  later = [];        // failed once: retried when everything else is done
+  /** @type {Rec[]} */
+  later = []; // failed once: retried when everything else is done
   running = 0;
   // stop(): stops the export. progress(): something was completed. linked: save public files on other sites
+  /** @param {Pick<ExportParts, 'rules' | 'stopper' | 'net' | 'disk' | 'tabs' | 'outline' | 'state' | 'downloader' | 'report' | 'count' | 'ui'> & { interactive: boolean; linked: boolean; stop: () => void; progress: () => void }} options */
   constructor({ rules, stopper, net, disk, tabs, outline, state, downloader, report, count, ui, interactive, linked, stop, progress }) {
-    Object.assign(this, { rules, stopper, net, disk, tabs, outline, state, downloader, report, count, ui, interactive, linked, stop, progress });
+    this.rules = rules; this.stopper = stopper; this.net = net; this.disk = disk; this.tabs = tabs; this.outline = outline; this.state = state; this.downloader = downloader;
+    this.report = report; this.count = count; this.ui = ui; this.interactive = interactive; this.linked = linked; this.stop = stop; this.progress = progress;
   }
 
   get left() { return this.queue.length + this.running + this.later.length; }
 
   // ---------- Queue ----------
+  /** @param {string} url @param {Partial<Rec>} ctx */
   add(url, ctx = {}) {
     const c = this.rules.classify(url);
     if (c.kind !== 'page' && c.kind !== 'file') return null;
@@ -43,17 +49,23 @@ export class Crawler {
       return c.key;
     }
     if (!this.recs.has(c.key)) {
+      /** @type {Rec} */
       const rec = { key: c.key, kind: c.kind, mod: c.mod, cmid: c.cmid || ctx.cmid, section: ctx.section, pack: ctx.pack, status: 'queued' };
       this.recs.set(c.key, rec); this.queue.push(rec);
     }
     return c.key;
   }
   // Queues a file on another site, if the user chose to save them or an earlier export did. => whether it was accepted
+  /** @param {string} url @param {Partial<Rec>} context */
   addExternal(url, { label, where, ...ctx }) {
     if (this.rules.classify(url).kind !== 'external') return false;
     const key = noHash(url), source = outsideFile(key);
     if (!source || !(this.linked || this.state.prev[key])) return false;
-    if (!this.recs.has(key)) { const rec = { key, kind: 'file', source, label, where: label || where, ...ctx, status: 'queued' }; this.recs.set(key, rec); this.queue.push(rec); }
+    if (!this.recs.has(key)) {
+      /** @type {Rec} */
+      const rec = { ...ctx, key, kind: 'file', source, label, where: label || where, status: 'queued' };
+      this.recs.set(key, rec); this.queue.push(rec);
+    }
     return true;
   }
   // Processes the queue until nothing is left
@@ -90,10 +102,12 @@ export class Crawler {
   }
   wake() { const w = this.idle || []; this.idle = null; w.forEach(f => f()); }
   // The record for what rec turned out to be after a redirect, or null if there is already another one for it
+  /** @param {Rec} rec @param {string} key @param {'page' | 'file'} kind @returns {Rec | null} */
   become(rec, key, kind) {
     rec.alias = key;
     const known = this.recs.get(key);
     if (known) return known.from === rec ? known : null; // its own, from a failed attempt
+    /** @type {Rec} */
     const f = { ...rec, key, kind, alias: undefined, from: rec, status: 'done' };
     this.recs.set(key, f); return f;
   }
@@ -101,6 +115,7 @@ export class Crawler {
   leaveOut(name, url, why) { if (why) this.report.skipped.push([name, url, why]); }
 
   // ---------- Pages ----------
+  /** @param {Rec} rec @param {number} tab */
   async doPage(rec, tab) {
     let url = rec.key;
     if (rec.mod === 'url') { // forceview prevents a URL activity from redirecting, so that its real address can be read
@@ -179,6 +194,7 @@ export class Crawler {
     return safeName([...base, ...[...u.searchParams].map(([k, v]) => (k === 'id' ? v : k + v))].filter(Boolean).join('-').replace(/\.php/g, ''), 60) + '.html';
   }
   // Queues everything that a page links to or embeds
+  /** @param {Document} doc @param {string} base @param {Rec} rec */
   discover(doc, base, rec) {
     const ctxOf = el => {
       const m = el.closest('[id^="module-"]');
@@ -208,6 +224,7 @@ export class Crawler {
 
   // ---------- Results ----------
   // Where an address leads in the copy
+  /** @param {string} url @returns {{ path?: string, external?: string } | null} */
   resolve(url) { // => { path } | { external } | null
     const c = this.rules.classify(url);
     if (c.kind === 'external') { const path = this.recs.get(noHash(url))?.path; return path ? { path } : null; }
@@ -217,10 +234,12 @@ export class Crawler {
     return r?.path ? { path: r.path } : r?.external ? this.resolve(r.external) || { external: r.external } : null;
   }
   // How to refer to an item that could not be saved
+  /** @param {Rec} r */
   nameOf(r) {
     const file = decode(new URL(r.key).pathname.split('/').pop());
     return r.title || (r.kind !== 'file' && this.outline.cms.get(r.cmid)?.name) || file || r.key;
   }
+  /** @param {Rec} r */
   pageTitle(r) { return (/\/view\.php\?id=\d+$/.test(r.key) && this.outline.cms.get(r.cmid)?.name) || (r.title || '').split(' | ')[0]; }
   // [title, path, section, text] of every page and file
   contents() {
