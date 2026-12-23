@@ -22,7 +22,7 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 4. Espera mientras descarga el curso y crea la copia sin conexión, hasta que diga que está guardado. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado «Saving…»: ahí se leen las páginas.
 5. Pulsa **Open** (**Open my courses** si has guardado varios), o abre `index.html` en la carpeta del curso cuando quieras. La página muestra también qué hay de nuevo desde la última vez y qué falta, con su motivo.
 
-Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensión busca ahí tus cursos y solo te muestra Moodle si tienes que iniciar sesión; después vuelve sola. Si la dirección es una página con enlaces a varios Moodle, te pregunta cuál es el tuyo.
+Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensión busca ahí tus cursos y solo te muestra Moodle si tienes que iniciar sesión; después cierra esa pestaña y vuelve sola. Si la dirección es una página con enlaces a varios Moodle, te pregunta cuál es el tuyo.
 
 El reloj de abajo a la derecha muestra qué has exportado y cuándo. Pulsa una entrada para exportar ese curso de nuevo.
 
@@ -30,7 +30,7 @@ Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Cou
 
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
 
-- **Your session has expired** (la sesión ha caducado): pulsa **Log in**. Cuando hayas entrado, la página de exportación vuelve y continúa.
+- **Your session has expired** (la sesión ha caducado): pulsa **Log in**. Cuando hayas entrado, esa pestaña se cierra y la página de exportación vuelve y continúa.
 - **No connection** (sin conexión), o **Moodle is not responding** (Moodle no responde): continúa por sí sola.
 - **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y al final se indica qué falta; **Continue** sigue desde ahí. Una copia completa anterior se queda como estaba.
 - **El antivirus o el navegador bloquea un archivo**: la exportación sigue sin él y lo nombra al final. Si es un archivo de la propia copia, dice qué no podrá hacer sin él, como buscar.

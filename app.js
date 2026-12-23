@@ -24,7 +24,7 @@ const LOOK = { // state -> [icon, name of the button]
 };
 let copyOf = null; // the course whose own copy was chosen as the folder, which is not remembered for others
 let view = null; // opens what was saved, once there is something
-let away = false, openMoodle, ex, wake = () => {}, best = 0, name = '', place = null; // place: the folder chosen the last time
+let away = 0, openMoodle, ex, wake = () => {}, knocked = false, best = 0, name = '', place = null; // away: the tab opened to log in; knocked: worth trying again, but it was already being tried; place: the folder chosen the last time
 
 function state(s) {
   document.body.dataset.state = s; delete document.body.dataset.end;
@@ -88,7 +88,7 @@ async function findMoodle() {
   const go = async found => {
     if (gone) return true;
     gone = true;
-    if (called) await comeBack();
+    if (called) await comeBack(mine?.shown && mine.id, found.root);
     leave();
     const { list: courses, ...rest } = found; keep(rest.root, JSON.parse(courses));
     location.replace('app.html?' + new URLSearchParams(rest)); return true;
@@ -199,7 +199,13 @@ async function findMoodle() {
   step('start'); $('address').focus();
 }
 
-async function comeBack() { const me = await chrome.tabs.getCurrent(); chrome.tabs.update(me.id, { active: true }); chrome.windows.update(me.windowId, { focused: true }); }
+// Back to this page. The tab opened from it to log in is closed, unless it shows something else by now
+async function comeBack(id, root) {
+  const me = await chrome.tabs.getCurrent();
+  await chrome.tabs.update(me.id, { active: true }); chrome.windows.update(me.windowId, { focused: true });
+  const tab = id && await chrome.tabs.get(id).catch(() => null);
+  if (tab?.url?.startsWith(root + '/')) await chrome.tabs.remove(id).catch(() => {});
+}
 
 // The user is probably somewhere else: tell them when they are needed, and when it is over
 async function tell(text) {
@@ -380,16 +386,22 @@ $('go').onclick = () => {
   else if (s === 'idle') { localStorage.about = 1; start(); }
   else if (s === 'run') { if (Date.now() - began > 600) ex.stop(); } // not with a double click on Save
   else if (s === 'offline') wake();
-  else if (s === 'login') { away = true; chrome.tabs.create({ url: ex.rules.courseUrl }); }
+  else if (s === 'login') logIn();
   else if (s === 'fail') start();
   else if (s === 'done') view();
   else if (s === 'none') openMoodle();
 };
+async function logIn() {
+  if (away && await chrome.tabs.update(away, { active: true }).catch(() => null)) return; // still open
+  const me = await chrome.tabs.getCurrent();
+  away = (await chrome.tabs.create({ url: ex.rules.courseUrl, index: me.index + 1, openerTabId: me.id })).id;
+}
 // Continue by itself once the user is back from logging in, or the network returns
 addEventListener('focus', () => wake());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 addEventListener('online', () => wake());
-chrome.tabs.onUpdated.addListener((id, change, tab) => { if (change.status === 'complete' && root && tab.url?.startsWith(root + '/')) wake(); });
+// As soon as a page of Moodle opens after the login, as some never finish loading
+chrome.tabs.onUpdated.addListener((id, change, tab) => { if ((change.url || change.status === 'complete') && root && tab.url?.startsWith(root + '/') && !tab.url.startsWith(root + '/login/')) wake(); });
 
 // The folder is remembered, so that exporting again takes one click
 function setPlace(dir) {
@@ -465,7 +477,7 @@ function counts({ pages, files, bytes, reused }) {
 let busy = false, began = 0;
 async function start() {
   if (busy) return;
-  busy = true; $('hint').textContent = '';
+  busy = true; away = 0; $('hint').textContent = '';
   let release, lock;
   await new Promise(held => { lock = navigator.locks.request('export', { mode: 'shared' }, () => { held(); return new Promise(r => { release = r; }); }); });
   try { await run(); }
@@ -499,8 +511,8 @@ async function run() {
     },
     preparing: done => { if (done === 0) { phase(2); say(''); } progress(100 * done); },
     // Ends when the user is back or clicks, and by itself now and then
-    pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('expired')); } const timer = setTimeout(() => wake(), 15000); wake = () => { wake = () => {}; clearTimeout(timer); r(); }; }),
-    resume: () => { if (document.body.dataset.state !== 'run') state('run'); if (away) { away = false; comeBack(); } },
+    pause: why => new Promise(r => { if (document.body.dataset.state !== why) { state(why); if (why === 'login') tell(t('expired')); } const timer = setTimeout(() => wake(), 15000), again = knocked; knocked = false; wake = () => { wake = () => { knocked = true; }; clearTimeout(timer); r(); }; if (again) wake(); }),
+    resume: () => { if (document.body.dataset.state !== 'run') state('run'); wake = () => {}; knocked = false; if (away) { comeBack(away, root); away = 0; } },
   };
   const leave = e => e.preventDefault(); addEventListener('beforeunload', leave);
   const me = await chrome.tabs.getCurrent(); await chrome.tabs.update(me.id, { autoDiscardable: false }).catch(() => {});

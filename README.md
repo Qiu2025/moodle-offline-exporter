@@ -22,7 +22,7 @@ To update, replace the contents of that folder with the new release and click th
 4. Wait while it downloads the course and creates the offline copy, until it says that the course is saved. Until then, keep the export page and the folded group of tabs called “Saving…”: the pages are read there.
 5. Click **Open** (**Open my courses** if you saved several), or open `index.html` in the course folder whenever you like. The page also shows what is new since the last time, and what is missing, with its reason.
 
-If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.
+If you click the icon outside Moodle, type the address of yours. The extension finds your courses there, and shows you Moodle only if you have to log in; then it closes that tab and comes back by itself. If the address is a page that links to several Moodles, it asks which one is yours.
 
 The clock at the bottom right shows what you exported and when. Click an entry to export that course again.
 
@@ -30,7 +30,7 @@ For several courses, click the icon on your Moodle dashboard, or choose **Course
 
 The tab's title shows the progress, so you can do something else meanwhile. A notification tells you when it ends or needs you to log in. If something gets in the way:
 
-- **Your session has expired**: click **Log in**. Once you are in, the export page comes back and continues.
+- **Your session has expired**: click **Log in**. Once you are in, that tab is closed, and the export page comes back and continues.
 - **No connection**, or **Moodle is not responding**: it continues by itself.
 - **You stop it, or close a tab it uses**: what was already read becomes a copy that works, and the export says what is missing; **Continue** goes on from there. A complete copy from before is left as it was.
 - **The antivirus or the browser blocks a file**: the export goes on without it and names it at the end. If it is a file of the copy itself, it says what the copy cannot do without it, such as the search.
