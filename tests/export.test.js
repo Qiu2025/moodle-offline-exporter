@@ -210,7 +210,7 @@ test('says so when there is no Moodle at the address, or nothing at all', async 
     if (!tab.isClosed()) await tab.waitForEvent('close', { timeout: 3000 });
   }
   await app.evaluate(() => { chrome.permissions.request = async () => false; }); await app.click('#go');
-  assert.match(await app.innerText('#wrong'), /permission/);
+  assert.match(await app.innerText('#wrong'), /Permission is required/);
   await app.close();
 });
 
@@ -289,7 +289,7 @@ test('files over the size the user sets are left out, and the size is remembered
   await app.reload(); await ready(app); assert.ok(await app.isChecked('#cap')); assert.equal(await app.inputValue('#max'), '50');
   await app.fill('#max', ''); assert.ok(!await app.isChecked('#cap')); await app.click('#cap'); assert.equal(await app.inputValue('#max'), '100', 'a limit without a size');
   await app.fill('#max', '0.00001'); await clear(app); await begin(app); await state(app, 'done'); // about ten bytes
-  assert.match(await outcome(app), /Guía\S*[^\n]* MB, over the limit/);
+  assert.match(await outcome(app), /Guía\S*[^\n]* MB, exceeds the size limit/);
   const out = path.join(tmp, 'limit'), files = await save(app, out); assert.ok(!files.some(f => /Guía\.pdf$/.test(f)), 'saved all the same');
   assert.match(fs.readFileSync(path.join(out, 'Curso de prueba/index.html'), 'utf8'), /data-mo-online="[^"]*resource\/view\.php\?id=2">Guía/, 'no link to it in Moodle');
   await app.evaluate(() => { localStorage.max = ''; }); await app.reload(); await ready(app); assert.ok(!await app.isChecked('#cap'));
@@ -1041,7 +1041,7 @@ test('a search refused by the antivirus costs only the search, and the next expo
   try {
     const page = await (await viewer.newContext({ offline: true })).newPage();
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
-    await page.locator('#mo-lens').click(); await page.getByText('The text for the search was not saved').waitFor();
+    await page.locator('#mo-lens').click(); await page.getByText('The search index was not saved').waitFor();
     await page.keyboard.type('guia'); assert.doesNotMatch(await page.innerText('#mo-search'), /No results/);
   } finally { await viewer.close(); }
 
@@ -1072,7 +1072,7 @@ test('files refused by the antivirus or the browser are listed, and one it takes
   const report = await app.locator('#results .part', { has: app.locator('.bad') }).locator('li').evaluateAll(all => all.map(l => l.textContent));
   assert.ok(report.some(l => l.startsWith('notas.pdfBlocked by')), report); assert.equal(await app.locator('#results .part > button').innerText(), 'Try again');
   const limits = await app.locator('#results .limit').evaluateAll(all => all.map(l => `${l.textContent} ${l.title}`)); assert.equal(limits.length, 2);
-  for (const [what, file] of [[/^Menus, collapsible sections/, 'assets/offline.js'], [/^Switching between light and dark/, 'assets/theme.js']]) assert.ok(limits.some(l => what.test(l) && l.includes('Blocked by') && l.endsWith(' ' + file)), `${file}: ${limits}`);
+  for (const [what, file] of [[/^Menus, collapsible sections/, 'assets/offline.js'], [/^Light and dark mode cannot be toggled/, 'assets/theme.js']]) assert.ok(limits.some(l => what.test(l) && l.includes('Blocked by') && l.endsWith(' ' + file)), `${file}: ${limits}`);
   const files = await save(app, path.join(tmp, 'blocked')), guide = files.find(f => f.endsWith('Guía.pdf'));
   assert.ok(guide && files.includes('pages/page-1.html') && !files.some(f => /notas\.pdf|offline\.js|theme\.js/.test(f)), 'something was left of what was refused');
   await app.reload();
@@ -1100,8 +1100,8 @@ test('a refused list of what is saved does not cost the export, nor makes one ba
 test('a refused list of courses is said at the end and leaves nothing in its place', async () => {
   const app = await openApp({ query: { root: site.root, pick: '7,8', list: [['7', 'Curso de prueba'], ['8', 'Otro & curso']] } }); await clear(app); await refuse(app, '^Moodle', true);
   await begin(app); await state(app, 'done');
-  assert.match(await app.locator('#results > *').first().innerText(), /all your courses is missing\s+Blocked by/);
-  assert.match(await app.innerText('#hint'), /index\.html in the folder of each course/);
+  assert.match(await app.locator('#results > *').first().innerText(), /course list page is missing\s+Blocked by/);
+  assert.match(await app.innerText('#hint'), /index\.html in each course folder/);
   assert.deepEqual(await app.evaluate(async () => { const all = []; for await (const n of (await navigator.storage.getDirectory()).keys()) all.push(n); return all.sort(); }), ['Curso de prueba', 'Otro & curso']);
   await app.close();
 });
@@ -1149,7 +1149,7 @@ test('the copy opens at once from the end of the export, and works as from its f
   await tab.goBack(); page = await shown(tab, 'index.html');
   await tab.evaluate(() => { location.hash = 'pages/assign-14.html'; }); page = await shown(tab, 'pages/assign-14.html');
   assert.equal(await page.frameLocator('iframe.h5p-player').getByText('Ejercicio interactivo').count(), 1, 'an H5P exercise cannot be seen');
-  await tab.evaluate(() => { location.hash = 'pages/no-existe.html'; }); await tab.getByText('not in the offline copy').waitFor();
+  await tab.evaluate(() => { location.hash = 'pages/no-existe.html'; }); await tab.getByText('not included in the offline copy').waitFor();
   await tab.getByRole('button').click(); await shown(tab, 'index.html');
   assert.deepEqual(wrong, []);
   await tab.close(); await app.close();
@@ -1214,7 +1214,7 @@ test('nothing in an uploaded page runs, leaves or reaches another course when sh
   for (const id of ['#js', '#ping', '#f button']) await page.click(id);
   await page.press('#f input', 'Enter'); await nothing(tab, 'clicked');
   for (const id of ['#otro', '#puntos', '#barras']) {
-    await page.click(id); await tab.getByText('not in the offline copy').waitFor(); await nothing(tab, id);
+    await page.click(id); await tab.getByText('not included in the offline copy').waitFor(); await nothing(tab, id);
     page = await open('files/01 - Tema/entrega.html');
   }
   await open('files/01 - Tema/dibujo.svg'); await nothing(tab, 'svg');
@@ -1296,7 +1296,7 @@ test('a copy that cannot be opened says why, and asks again when the browser for
     if (!window.chrome?.tabs) return; let may = sessionStorage.may || 'prompt';
     FileSystemHandle.prototype.queryPermission = async () => may; FileSystemHandle.prototype.requestPermission = async () => { may = sessionStorage.may = navigator.userActivation.isActive ? 'granted' : 'denied'; return may; };
   });
-  await tab.getByText('will ask you to allow access').waitFor(); await tab.getByRole('button', { name: 'Open' }).click();
+  await tab.getByText('will ask for access to this folder again').waitFor(); await tab.getByRole('button', { name: 'Open' }).click();
   const page = await shown(tab, 'index.html');
   assert.equal(await page.frameLocator('iframe').getByText('Dentro').getAttribute('href'), null, 'a link that leads to nothing');
   const [got] = await Promise.all([tab.waitForEvent('download'), page.getByText('Tarea').click()]); // what the browser cannot show
