@@ -83,12 +83,15 @@ export class Downloader {
     const size = +r.headers.get('content-length') || 0;
     const name = rec.title = rec.source ? this.externalName(rec, r) : parsePluginfile(r.url.includes('/pluginfile.php') ? r.url : rec.key).name;
     if (this.maxBytes && size > this.maxBytes) { r.body?.cancel(); throw new SkipError(t('tooLarge', (size / 1048576).toFixed(0))); }
+    // The server may not send the size, or send the compressed size, so the limit also applies while downloading
+    let n = 0;
+    const track = chunk => { n += chunk.byteLength; if (this.maxBytes && n > this.maxBytes) throw new SkipError(t('overLimit')); };
     const html = isHtml(r.headers.get('content-type')) || /\.x?html?$/i.test(name);
     const old = this.state.previousFiles[rec.key];
     if (rec.main && old && await this.state.isReusable(old)) { r.body?.cancel(); return this.reuse(rec, old); }
     let path = rec.dest ??= this.choosePath(rec, html), same = false;
     if (html || /\.css$/i.test(name)) { // an uploaded website: keep its folder structure and follow its references to other files
-      const buf = await this.net.bytes(r); const text = new TextDecoder().decode(buf);
+      const buf = await this.net.bytes(r, track); const text = new TextDecoder().decode(buf);
       same = !!old && await this.disk.hasContent(path, buf);
       if (!same) { await this.disk.write(path, buf); this.count.bytes += buf.byteLength; }
       const refs = html
@@ -99,16 +102,15 @@ export class Downloader {
       for (const x of refs) { const u = x && abs(x, rec.key); if (u && u.startsWith(pack)) this.add(u, { cmid: rec.cmid, section: rec.section, pack: true }); }
       this.state.files[rec.key] = { path, size: buf.byteLength, html: true };
     } else {
-      let n = 0;
       await this.limit(() => this.disk.attempt(async () => {
         const w = await this.disk.open(path).catch(e => { if (e instanceof BlockedError) throw e; // Windows does not allow paths longer than 260 characters: try a shorter one
           const [top, section, ...rest] = path.split('/');
           path = rec.dest = this.disk.uniquePath([top, safeName(section, 12), safeName(rest.at(-1) || section, 32)].join('/'), rec.key); return this.disk.open(path);
         });
-        await this.net.watch(r, c => { n += c.byteLength; this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
+        await this.net.watch(r, c => { track(c); this.count.bytes += c.byteLength; }).pipeTo(w, { preventClose: true });
         if (size && n !== size && !r.headers.get('content-encoding')) { await w.abort(); throw new Error(t('incomplete')); }
         await this.disk.close(w);
-      })).catch(async e => { if (e instanceof BlockedError) await this.disk.removeIfEmpty(path); throw e; });
+      })).catch(async e => { if (e instanceof BlockedError || e instanceof SkipError) await this.disk.removeIfEmpty(path); throw e; });
       this.state.files[rec.key] = { path, size: n, etag: r.headers.get('etag') || undefined };
     }
     rec.path = path; this.count.files++; if (same) this.count.reused++; this.reader.read(rec);

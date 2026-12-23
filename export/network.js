@@ -76,7 +76,7 @@ export class Network {
       flush: () => clearTimeout(timer),
     }));
   }
-  /** @param {Response} r */
-  bytes(r) { return r.body ? new Response(this.watch(r)).arrayBuffer() : r.arrayBuffer(); }
+  /** @param {Response} r @param {(chunk: Uint8Array) => void} [each] */
+  bytes(r, each) { return r.body ? new Response(this.watch(r, each)).arrayBuffer() : r.arrayBuffer(); }
   async html(r) { return new DOMParser().parseFromString(new TextDecoder().decode(await this.bytes(r)), 'text/html'); }
 }

@@ -292,6 +292,9 @@ test('skips files over the size limit, and remembers the limit', async () => {
   assert.match(await outcome(app), /Guía\S*[^\n]* MB, exceeds the size limit/);
   const out = path.join(tmp, 'limit'), files = await save(app, out); assert.ok(!files.some(f => /Guía\.pdf$/.test(f)), 'saved a file over the limit');
   assert.match(fs.readFileSync(path.join(out, 'Curso de prueba/index.html'), 'utf8'), /data-mo-online="[^"]*resource\/view\.php\?id=2">Guía/, 'the skipped file does not link to Moodle');
+  site.unsized = true; await clear(app); await app.reload(); await begin(app); await state(app, 'done'); site.unsized = false;
+  assert.match(await outcome(app), /Guía\S*Exceeds the size limit/);
+  assert.ok(!(await save(app, path.join(tmp, 'unsized'))).some(f => /Guía\.pdf$/.test(f)), 'left part of a file whose size was not known in advance');
   await app.evaluate(() => { localStorage.max = ''; }); await app.reload(); await ready(app); assert.ok(!await app.isChecked('#cap'));
   await app.close();
 });
