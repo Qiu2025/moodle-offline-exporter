@@ -1,12 +1,12 @@
 import { t } from '../i18n.js';
-import { POLICY, abs, noHash } from './common.js';
+import { POLICY, abs, withoutHash } from './common.js';
 import { clean } from './clean.js';
-import { hasSecret, relPath, watchable } from './rules.js';
+import { hasSecret, relPath, youtubePageUrl } from './rules.js';
 
 const ownTitle = el => /^((youtube )?video player)?$/i.test(el.title.trim()) ? '' : el.title.trim(); // title of an embedded video, unless it is the player's default
 
 // The address that the element opens in a new window when clicked
-export const popup = el => { const m = (el.getAttribute('onclick') || '').match(/window\.open\(\s*['"]([^'"]+)['"]/); return m && m[1].replace(/\\\//g, '/'); };
+export const popupUrl = el => { const m = (el.getAttribute('onclick') || '').match(/window\.open\(\s*['"]([^'"]+)['"]/); return m && m[1].replace(/\\\//g, '/'); };
 
 // Turns a captured page into one that works offline
 export class Rewriter {
@@ -15,13 +15,13 @@ export class Rewriter {
   constructor({ rules, assets, resolve, index }) { this.rules = rules; this.assets = assets; this.resolve = resolve; this.index = index; }
 
   // A link that replaces a frame whose content is not available offline
-  instead(doc, url, title) {
+  replacementLink(doc, url, title) {
     const own = this.rules.classify(url).kind !== 'external';
     if (own && (hasSecret(url) || !/\/pluginfile\.php\/|\/mod\/\w+\/view\.php/.test(url))) return [];
     const u = new URL(url);
     const a = doc.createElement('a'), host = doc.createElement('small');
     if (own) { a.setAttribute('href', '#'); a.setAttribute('data-mo-online', url); }
-    else { a.setAttribute('href', watchable(url)); a.setAttribute('rel', 'noreferrer'); }
+    else { a.setAttribute('href', youtubePageUrl(url)); a.setAttribute('rel', 'noreferrer'); }
     a.className = 'mo-embed'; host.textContent = u.hostname.replace(/^www\./, '');
     a.append(...[title, host].filter(Boolean));
     return [a];
@@ -49,7 +49,7 @@ export class Rewriter {
     }
     for (const v of $('video,audio')) { v.setAttribute('controls', ''); v.removeAttribute('autoplay'); v.removeAttribute('class'); v.removeAttribute('data-setup-lazy'); if (v.localName === 'video') v.style.maxWidth = '100%'; }
 
-    for (const el of $('[onclick]')) { const w = popup(el); if (w && el.localName === 'a') { const u = abs(w, base); if (this.resolve(u)) el.setAttribute('href', u); } }
+    for (const el of $('[onclick]')) { const w = popupUrl(el); if (w && el.localName === 'a') { const u = abs(w, base); if (this.resolve(u)) el.setAttribute('href', u); } }
     for (const el of $('a[target],area[target]')) if (/^_?(blank|new)$/i.test(el.getAttribute('target'))) el.removeAttribute('target'); // links open in the same tab, unless the user asks for a new one
     for (const el of $('*')) {
       for (const a of [...el.attributes]) if (/^on/i.test(a.name) || a.name === 'integrity' || a.name === 'crossorigin' || a.name === 'nonce' || (a.name !== 'href' && a.name !== 'srcdoc' && /sesskey/i.test(a.value))) el.removeAttribute(a.name);
@@ -64,7 +64,7 @@ export class Rewriter {
       const u = abs(raw, base);
       if (!u || /^(javascript|blob):/i.test(u)) { el.setAttribute('href', '#'); continue; }
       const hash = u.includes('#') ? u.slice(u.indexOf('#')) : '';
-      if (hash && noHash(u) === noHash(base)) { el.setAttribute('href', hash); continue; }
+      if (hash && withoutHash(u) === withoutHash(base)) { el.setAttribute('href', hash); continue; }
       const t = this.resolve(u);
       if (t?.path) { el.setAttribute('href', relPath(from, t.path) + hash); el.removeAttribute('download'); }
       else if (t?.external) el.setAttribute('href', t.external);
@@ -90,7 +90,7 @@ export class Rewriter {
       const t = this.resolve(u);
       if (t?.path) el.setAttribute(attr, relPath(from, t.path));
       else if (/^(video|audio|source|track)$/.test(el.localName)) { if (hasSecret(u)) el.removeAttribute(attr); else el.setAttribute(attr, t?.external || u); }
-      else el.replaceWith(...this.instead(doc, t?.external || u, ownTitle(el)));
+      else el.replaceWith(...this.replacementLink(doc, t?.external || u, ownTitle(el)));
     }
     for (const el of $('param[name="src"],param[name="movie"]')) el.remove();
     for (const f of $('iframe[srcdoc]')) jobs.push(this.rewrite(f.getAttribute('srcdoc'), base, from, false).then(h => f.setAttribute('srcdoc', h)));

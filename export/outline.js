@@ -8,7 +8,7 @@ export class Outline {
   cms = new Map();      // course module id -> { name, section }
   order = 0;
 
-  learn(doc) {
+  collect(doc) {
     const text = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.accesshide,.sr-only,.visually-hidden').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
     const section = (id, num, name) => {
       if (!id) return null;

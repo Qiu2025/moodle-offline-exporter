@@ -1,6 +1,6 @@
 // Extracts the text of documents for the search index. Everything is processed locally.
 
-const MAX_FILE = 80 * 1048576, MAX_PART = 50 * 1048576, MAX_TEXT = 1500000, PATIENCE = 60000;
+const MAX_FILE = 80 * 1048576, MAX_PART = 50 * 1048576, MAX_TEXT = 1500000, PDF_TIMEOUT = 60000;
 const PLAIN = /\.(txt|md|csv|tex|py|java|c|h|cpp|hpp|cs|js|ts|sql|r|m|sh|asm|s|vhd|vhdl|v|hs|ml|php|kt|go|rs)$/i;
 
 // => the text, with \f between pages or slides; '' if there is none or it cannot be read
@@ -20,7 +20,7 @@ async function pdf(blob) {
   lib ??= import(vendored('pdf.min.mjs')).then(m => { m.GlobalWorkerOptions.workerSrc = vendored('pdf.worker.min.mjs'); return m; });
   const task = (await lib).getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false, disableFontFace: true, verbosity: 0 });
   const pages = []; let length = 0, late = false;
-  const timer = setTimeout(() => { late = true; task.destroy(); }, PATIENCE); // keep the pages read so far
+  const timer = setTimeout(() => { late = true; task.destroy(); }, PDF_TIMEOUT); // keep the pages read so far
   try {
     const doc = await task.promise;
     for (let n = 1; n <= doc.numPages && length < MAX_TEXT; n++) {

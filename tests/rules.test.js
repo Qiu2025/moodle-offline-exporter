@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { watchable, outsideFile, headerName, Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../export/rules.js';
+import { youtubePageUrl, externalDownloadUrl, headerName, Rules, hasSecret, blockReason, parsePluginfile, relPath, safeName } from '../export/rules.js';
 
 const root = 'https://example.com/campus';
 const rules = new Rules(root, 7);
@@ -21,13 +21,13 @@ test('never opens a link that could change something', () => {
 });
 
 test('does not open activities with side effects', () => {
-  for (const mod of ['page', 'forum', 'quiz', 'assign', 'choicegroup']) assert.equal(whyNot(mod, false), null, mod);
-  for (const mod of ['lesson', 'scorm']) { assert.equal(whyNot(mod, false), 'mayStart', mod); assert.equal(whyNot(mod, true), null, mod); }
-  for (const [mod, why] of [['lti', 'sendsData'], ['someplugin', 'unknownType'], ['vpl', 'unknownType'], ['zoom', 'sendsData']]) for (const opted of [false, true]) assert.equal(whyNot(mod, opted), why, mod);
+  for (const mod of ['page', 'forum', 'quiz', 'assign', 'choicegroup']) assert.equal(blockReason(mod, false), null, mod);
+  for (const mod of ['lesson', 'scorm']) { assert.equal(blockReason(mod, false), 'mayStart', mod); assert.equal(blockReason(mod, true), null, mod); }
+  for (const [mod, why] of [['lti', 'sendsData'], ['someplugin', 'unknownType'], ['vpl', 'unknownType'], ['zoom', 'sendsData']]) for (const opted of [false, true]) assert.equal(blockReason(mod, opted), why, mod);
 });
 
 test('browser filters block the same activities as the link rules', () => {
-  const why = (path, opted = false) => rules.whyBlocked(root + path, opted);
+  const why = (path, opted = false) => rules.filterReason(root + path, opted);
   for (const path of ['/mod/page/view.php?id=1', '/mod/page/index.php?id=7', '/mod/lti/index.php?id=7', '/mod/forum/discuss.php?d=1', '/mod/quiz/review.php?attempt=1', '/course/view.php?id=7']) assert.equal(why(path), null, path);
   for (const [path, reason] of [['/mod/lti/launch.php?id=1', 'sendsData'], ['/mod/lesson/view.php?id=1', 'mayStart'], ['/mod/wiki/create.php?wid=1', 'mayChange'], ['/mod/quiz/attempt.php?attempt=1', 'mayChange'], ['/mod/someplugin/index.php?id=7', 'unknownType'], ['/mod/l%74i/view%2Ephp?id=1', 'sendsData']]) assert.equal(why(path), reason, path);
   assert.equal(why('/mod/lesson/view.php?id=1', true), null); assert.equal(why('/mod/lti/view.php?id=1', true), 'sendsData');
@@ -83,19 +83,19 @@ test('parses file addresses and creates relative links', () => {
 
 test('finds the download address of files on other sites', () => {
   const id = 'AbC-1_2';
-  assert.equal(outsideFile(`https://drive.google.com/file/d/${id}/view?usp=sharing`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`);
-  assert.equal(outsideFile(`https://drive.google.com/open?id=${id}&resourcekey=0-k`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t&resourcekey=0-k`);
-  assert.equal(outsideFile(`https://docs.google.com/spreadsheets/d/${id}/edit#gid=0`), `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`);
-  assert.equal(outsideFile(`https://docs.google.com/presentation/d/${id}/edit`), `https://docs.google.com/presentation/d/${id}/export/pdf`);
-  assert.equal(outsideFile('https://x.sharepoint.com/:x:/g/personal/a/b?e=1'), 'https://x.sharepoint.com/:x:/g/personal/a/b?e=1&download=1');
-  assert.equal(outsideFile('https://example.com/a/tema.PDF?x=1'), 'https://example.com/a/tema.PDF?x=1');
-  for (const no of [`https://drive.google.com/drive/folders/${id}`, `https://docs.google.com/forms/d/${id}/viewform`, `https://docs.google.com/document/d/e/${id}/pub`, 'https://www.youtube.com/watch?v=1', 'https://example.com/', 'javascript:1', 'https://x.sharepoint.com/:f:/g/a']) assert.equal(outsideFile(no), null, no);
+  assert.equal(externalDownloadUrl(`https://drive.google.com/file/d/${id}/view?usp=sharing`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`);
+  assert.equal(externalDownloadUrl(`https://drive.google.com/open?id=${id}&resourcekey=0-k`), `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t&resourcekey=0-k`);
+  assert.equal(externalDownloadUrl(`https://docs.google.com/spreadsheets/d/${id}/edit#gid=0`), `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`);
+  assert.equal(externalDownloadUrl(`https://docs.google.com/presentation/d/${id}/edit`), `https://docs.google.com/presentation/d/${id}/export/pdf`);
+  assert.equal(externalDownloadUrl('https://x.sharepoint.com/:x:/g/personal/a/b?e=1'), 'https://x.sharepoint.com/:x:/g/personal/a/b?e=1&download=1');
+  assert.equal(externalDownloadUrl('https://example.com/a/tema.PDF?x=1'), 'https://example.com/a/tema.PDF?x=1');
+  for (const no of [`https://drive.google.com/drive/folders/${id}`, `https://docs.google.com/forms/d/${id}/viewform`, `https://docs.google.com/document/d/e/${id}/pub`, 'https://www.youtube.com/watch?v=1', 'https://example.com/', 'javascript:1', 'https://x.sharepoint.com/:f:/g/a']) assert.equal(externalDownloadUrl(no), null, no);
   assert.equal(headerName("attachment; filename=\"a.pdf\"; filename*=UTF-8''Gu%C3%ADa%201.pdf"), 'Guía 1.pdf');
   assert.equal(headerName('attachment; filename=b.pdf'), 'b.pdf'); assert.equal(headerName(null), '');
 });
 
 test('converts YouTube embed addresses to video page addresses', () => {
-  assert.equal(watchable('https://www.youtube.com/embed/abcdefghijk?controls=0&origin=https%3A%2F%2Fexample.com&widgetid=2'), 'https://www.youtube.com/watch?v=abcdefghijk');
-  assert.equal(watchable('https://www.youtube-nocookie.com/embed/abcdefghijk'), 'https://www.youtube.com/watch?v=abcdefghijk');
-  for (const as of ['https://www.youtube.com/embed/videoseries?list=1', 'https://example.com/embed/abcdefghijk', 'no es una dirección']) assert.equal(watchable(as), as);
+  assert.equal(youtubePageUrl('https://www.youtube.com/embed/abcdefghijk?controls=0&origin=https%3A%2F%2Fexample.com&widgetid=2'), 'https://www.youtube.com/watch?v=abcdefghijk');
+  assert.equal(youtubePageUrl('https://www.youtube-nocookie.com/embed/abcdefghijk'), 'https://www.youtube.com/watch?v=abcdefghijk');
+  for (const as of ['https://www.youtube.com/embed/videoseries?list=1', 'https://example.com/embed/abcdefghijk', 'no es una dirección']) assert.equal(youtubePageUrl(as), as);
 });

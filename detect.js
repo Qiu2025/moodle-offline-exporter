@@ -32,7 +32,7 @@ export async function detect(links = false) {
 
 // Finds the Moodle sites that a page links to, such as the home page of a university with several of them.
 // => [address, name] for each. Uses the same public endpoint as the Moodle app, without cookies, so the requests are anonymous
-export async function moodlesIn(links) {
+export async function findMoodleSites(links) {
   const names = new Map();
   for (const [href, name] of links) {
     const root = href.replace(/[?#].*/, '').replace(/\/(?:(?:login|my|course)\/.*|index\.php)?$/, '');
@@ -51,7 +51,7 @@ export async function moodlesIn(links) {
   return all.map(m => [m.root, clear ? m.name : m.sitename]);
 }
 
-export async function loggedIn(root) {
+export async function isLoggedIn(root) {
   try {
     const r = await fetch(root + '/my/', { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(6000) });
     return r.ok && r.url.startsWith(root + '/my/') && !/<body[^>]*\bnotloggedin\b/.test(await r.text());
