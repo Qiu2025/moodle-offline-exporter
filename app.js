@@ -32,7 +32,7 @@ function state(s) {
   $('glyph').setAttribute('href', '#' + icon); $('go-text').textContent = label; $('go').disabled = false; $('go').hidden = s === 'done' && !view; $('view').hidden = s !== 'fail' || !view;
   $('start').hidden = $('ask').hidden = s !== 'none'; $('scene').hidden = s === 'none';
   if (!start) $('courses').hidden = $('more').hidden = true;
-  $('more-options').hidden = $('change').hidden = $('last-text').hidden = !start; $('flow').ariaHidden = !going;
+  $('change').hidden = $('last-text').hidden = !start; showPast(); $('flow').ariaHidden = !going;
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = '';
   $('now').hidden = true; $('head').hidden = start || s === 'none';
@@ -220,22 +220,22 @@ function remember(results, courses) {
   }
   // Those that were in the folder from before there was a history
   for (const c of courses) if (!all.some(e => e.root === c.root && e.id === c.id)) all.push(c);
-  localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100)); $('past').hidden = false;
+  localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100));
 }
+// Under the button, before saving. Without a Moodle there is only the history
 function showPast() {
-  const all = past(), busy = /^(run|login|offline)$/.test(document.body.dataset.state);
+  const all = past(), s = document.body.dataset.state;
+  $('menu').hidden = !(s === 'idle' || s === 'folder' || s === 'none' && all.length); $('history').hidden = !all.length; $('options').hidden = $('about').hidden = s === 'none';
   $('entries').replaceChildren(...all.map(e => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), bad = e.partial ? t('unfinished') : e.failed ? `${t('failed')}: ${e.failed}` : '';
     n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
     const icon = glyph(bad ? 'i-alert' : 'i-done'); icon.classList.toggle('bad', !!bad);
-    b.append(icon, n, bad && make('span', 'sr', bad), when); b.disabled = busy; b.title = lines(bad, !busy && t('exportAgain'));
+    b.append(icon, n, bad && make('span', 'sr', bad), when); b.title = lines(bad, t('exportAgain'));
     b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name }));
     li.append(b); return li;
   }));
-  $('history').showModal();
 }
-$('past').onclick = showPast; $('past').hidden = !past().length;
-$('forget').onclick = () => { localStorage.removeItem('history'); $('past').hidden = true; $('history').close(); };
+$('forget').onclick = () => { localStorage.removeItem('history'); $('history').open = false; showPast(); };
 
 // The list to choose several courses from
 function showCourses() {
@@ -355,25 +355,18 @@ function finish(results, kept) {
   tell(one && end === 'bad' && one.error ? `${head}: ${one.error}` : head); $('head').focus({ preventScroll: true });
 }
 
-// Opens a dialog; true if the user agreed, false if they declined or pressed Escape
-function ask(id) {
-  const d = $(id); d.returnValue = ''; d.showModal();
-  return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'ok'), { once: true }));
-}
-const explain = (heading, button) => { $('about-title').textContent = heading; $('about').querySelector('button').textContent = button; return ask('about'); };
-$('info').onclick = () => explain(t('about'), t('understood'));
-$('inter').onchange = async () => { if ($('inter').checked) { $('inter').checked = false; $('inter').checked = await ask('risk'); } };
+// Open until the first course is saved
+$('about').open = !localStorage.about; document.body.toggleAttribute('data-first', !localStorage.about);
 // Remembered, except lessons and SCORM: those are agreed to each time
 localStorage.removeItem('ext'); // of versions before 1.18, which left these files out unless told to
 $('ext').checked = localStorage.others !== 'no'; $('max').value = localStorage.max || '';
 $('ext').addEventListener('change', () => { localStorage.others = $('ext').checked ? '' : 'no'; });
 $('max').onchange = () => { localStorage.max = $('max').value; };
 $('view').onclick = () => view();
-$('more-options').onclick = () => $('options').showModal();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
   if (s === 'folder') choosePlace().catch(refused);
-  else if (s === 'idle') { if (localStorage.about) start(); else explain(t('beforeSaving'), savesText()).then(ok => { if (ok) { localStorage.about = 1; start(); } }); }
+  else if (s === 'idle') { localStorage.about = 1; start(); }
   else if (s === 'run') { if (Date.now() - began > 600) ex.stop(); } // not with a double click on Save
   else if (s === 'offline') wake();
   else if (s === 'login') { away = true; chrome.tabs.create({ url: ex.rules.courseUrl }); }

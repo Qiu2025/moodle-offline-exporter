@@ -87,11 +87,11 @@ body:not([data-end=ok], [data-end=some]) #saved, body:not([data-end=bad]) #warn,
 
 /* Before saving */
 main { padding: max(24px, 20vh - 80px) 24px 32px; }
-[data-many]:is([data-state=idle], [data-state=folder]) main { height: 100vh; min-height: 560px; } /* only the list scrolls */
 .text { padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--link); font: inherit; cursor: pointer; }
 .text:hover { text-decoration: underline; }
 #courses { width: 100%; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-#courses { display: flex; flex-direction: column; min-height: 150px; max-height: 60vh; margin-top: 24px; }
+#courses { display: flex; flex-direction: column; flex: none; max-height: max(190px, 80vh - 380px); margin-top: 24px; } /* what is under it fits too */
+[data-first] #courses { max-height: 190px; }
 #all { flex: none; }
 #courses header { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--line); color: var(--dim); }
 #list { overflow: auto; }
@@ -101,10 +101,26 @@ main { padding: max(24px, 20vh - 80px) 24px 32px; }
 #list label:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
 #list input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--hot); }
 
-#more-options { margin-top: 14px; padding: 8px 12px; }
-#options label:first-of-type { margin-top: -8px; }
-#options label { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 12px 0; color: var(--dim); cursor: pointer; }
-#options label + label { border-top: 1px solid var(--line); }
+/* Options, history and privacy: rows that open in place, as those at the end */
+#menu > details > :not(summary) { margin: 0 50px 0 54px; }
+#menu > details > :last-child { margin-bottom: 14px; }
+.points { display: grid; gap: 14px; padding: 4px 0 6px; list-style: none; }
+.points li { display: flex; gap: 14px; }
+.points svg { width: 22px; height: 22px; flex: none; color: var(--hot); }
+#options > label:has(#inter:not(:checked)) + #risks { display: none; }
+#risks { padding: 2px 0 16px; }
+#entries { padding: 0; max-height: 236px; overflow: auto; scrollbar-width: thin; list-style: none; }
+#entries li + li { border-top: 1px solid var(--line); }
+#entries button { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 14px; width: 100%; padding: 10px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+#entries button:hover b { color: var(--link); text-decoration: underline; }
+#entries button:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; border-radius: 6px; }
+#entries b { font-weight: 400; overflow-wrap: anywhere; }
+#entries time { color: var(--dim); font-size: 13px; }
+#entries svg { width: 22px; height: 22px; color: var(--ok); }
+#entries .bad { color: var(--bad); }
+#menu > details > #forget { margin-left: 46px; }
+#options label { display: flex; align-items: center; gap: 8px; padding: 10px 0; color: var(--dim); cursor: pointer; }
+#options :is(label, ul) + label { border-top: 1px solid var(--line); }
 #options label > span { flex: 1; margin-right: 8px; }
 #options label b { display: block; color: var(--fg); font-weight: 500; }
 #options small { display: block; font-size: 13px; line-height: 1.4; }
@@ -149,6 +165,7 @@ main { padding: max(24px, 20vh - 80px) 24px 32px; }
 
 [data-state=none] #go { width: 360px; max-width: 100%; margin-top: 16px; }
 [data-state=none] #hint { margin-top: 16px; }
+[data-state=none] #menu { max-width: 360px; }
 #hint:has(img) { display: flex; align-items: center; gap: 12px; width: 320px; max-width: 100%; text-align: left; }
 #hint img { width: 32px; height: 32px; }
 [data-step=start] #go svg { display: none; }
@@ -157,12 +174,12 @@ main { padding: max(24px, 20vh - 80px) 24px 32px; }
 @keyframes turn { to { transform: rotate(1turn); } }
 
 /* At the end: only what is new, and what is not in the copy */
-#results { flex: none; width: 100%; margin-top: 28px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-#results > * + *, .course .part { border-top: 1px solid var(--line); }
+#results, #menu { flex: none; width: 100%; margin-top: 28px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+#results > * + *, #menu > * + *, .course .part { border-top: 1px solid var(--line); }
 .row, summary { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 11px 18px; }
 .row { padding-right: 50px; } /* the facts end where they do in a row that opens */
-#results svg { width: 22px; height: 22px; flex: none; color: var(--dim); }
-#results b { font-weight: 500; overflow-wrap: anywhere; }
+#results svg, #menu summary svg { width: 22px; height: 22px; flex: none; color: var(--dim); }
+#results b, #menu summary b { font-weight: 500; overflow-wrap: anywhere; }
 /* What it is on the left, one fact about it on the right */
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: baseline; gap: 0 20px; overflow-wrap: anywhere; line-height: 1.5; }
 #results small { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; text-wrap: balance; }
@@ -190,31 +207,8 @@ details[open] > summary svg:last-child { transform: rotate(180deg); }
 #corner svg { display: block; width: 20px; height: 20px; }
 #corner button:hover { background: var(--line); color: var(--fg); }
 
-dialog { max-width: min(420px, calc(100vw - 48px)); padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--fg); }
-#history { width: 480px; max-width: calc(100vw - 48px); }
-#entries { gap: 0; max-height: 50vh; overflow: auto; scrollbar-width: thin; }
-#entries li { display: block; }
-#entries li + li { border-top: 1px solid var(--line); }
-#entries button { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 14px; width: 100%; height: auto; padding: 12px; border: 0; border-radius: 8px; text-align: left; }
-#entries button:hover:enabled { background: color-mix(in srgb, var(--hot) 8%, transparent); }
-#entries button:disabled { cursor: default; }
-#entries b { font-weight: 500; overflow-wrap: anywhere; }
-#entries time { color: var(--dim); font-size: 13px; }
-#entries svg { width: 22px; height: 22px; color: var(--ok); }
-#entries .bad { color: var(--bad); }
 #list time { margin-left: auto; flex: none; color: var(--dim); font-size: 13px; }
-dialog::backdrop { background: rgb(0 0 0 / .45); }
-dialog h2:focus { outline: none; }
-dialog h2 { margin: 0 0 20px; font-size: 20px; font-weight: 600; }
-dialog ul { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
-dialog li { display: flex; gap: 14px; }
-dialog li svg { width: 24px; height: 24px; flex: none; color: var(--hot); }
-dialog form { display: flex; justify-content: flex-end; gap: 10px; margin-top: 28px; }
-dialog button { height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 20px; background: none; color: var(--fg); font: inherit; cursor: pointer; }
-dialog button:hover { background: var(--line); }
-dialog button.main { border-color: var(--fg); background: var(--fg); color: var(--bg); }
-dialog button.main:hover { background: color-mix(in srgb, var(--fg) 86%, var(--bg)); }
-dialog button:focus-visible, #corner button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+#corner button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 900px) { main { padding-top: 6vh; } [data-state=none] main { padding-top: calc(6vh + 82px); } #corner { position: static; align-self: flex-end; margin-top: auto; } }
 @media (max-width: 480px) { [data-state=none] main { padding-top: calc(6vh + 45px); } #scene { grid-template-columns: 1fr 44px 1fr; } #flow { height: 128px; } #scene h1, #place-name { font-size: 16px; -webkit-line-clamp: 4; } }

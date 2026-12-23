@@ -95,12 +95,6 @@
   "aboutCopy": {
     "message": "The copy includes your grades and your classmates’ names, so do not share it"
   },
-  "understood": {
-    "message": "OK"
-  },
-  "riskTitle": {
-    "message": "Include lessons and SCORM?"
-  },
   "riskTimer": {
     "message": "Lessons start immediately, and some have a time limit"
   },
@@ -109,12 +103,6 @@
   },
   "riskSeen": {
     "message": "Your teachers can see this, and it cannot be undone"
-  },
-  "riskInclude": {
-    "message": "Include"
-  },
-  "riskSkip": {
-    "message": "Leave out"
   },
   "chooseFolder": {
     "message": "Choose folder"
@@ -202,9 +190,6 @@
   },
   "forget": {
     "message": "Clear history"
-  },
-  "close": {
-    "message": "Close"
   },
   "unfinished": {
     "message": "Incomplete"
@@ -329,9 +314,6 @@
   "options": {
     "message": "Options"
   },
-  "beforeSaving": {
-    "message": "Before you save"
-  },
   "expired": {
     "message": "Your session has expired"
   },
@@ -397,9 +379,6 @@
   },
   "phase2": {
     "message": "Create offline copy"
-  },
-  "done": {
-    "message": "Done"
   },
   "openEach": {
     "message": "Open index.html in the folder of each course"
