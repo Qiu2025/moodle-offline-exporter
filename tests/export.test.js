@@ -21,12 +21,12 @@ before(async () => {
   site = await startMoodle();
   const ext = path.join(tmp, 'ext');
   fs.mkdirSync(ext);
-  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(icons|_locales|vendor)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
+  for (const f of fs.readdirSync(repo)) if (/\.(js|html|css)$|^(export|ui|icons|_locales|vendor)$|^manifest\.json$/.test(f)) fs.cpSync(path.join(repo, f), path.join(ext, f), { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')));
   manifest.host_permissions = ['http://127.0.0.1/*', 'http://127.0.0.2/*'];
   fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(manifest));
   // Shorter patience with a silent connection and with a panel that never loads
-  for (const [f, from, to] of [['crawler.js', 'STALL = 60000', 'STALL = 3000'], ['crawler.js', 'HUSH = 15000', 'HUSH = 1000'], ['crawler.js', 'LOAD = 45000', 'LOAD = 4000'], ['crawler.js', 'NOTE = 5000', 'NOTE = 0'], ['capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
+  for (const [f, from, to] of [['export/common.js', 'STALL = 60000', 'STALL = 3000'], ['export/common.js', 'HUSH = 15000', 'HUSH = 1000'], ['export/common.js', 'LOAD = 45000', 'LOAD = 4000'], ['export/common.js', 'NOTE = 5000', 'NOTE = 0'], ['export/capture.js', 'const until = Date.now() + 8000; unloaded', 'const until = Date.now() + 1500; unloaded']]) {
     const code = fs.readFileSync(path.join(ext, f), 'utf8'); assert.ok(code.includes(from), f);
     fs.writeFileSync(path.join(ext, f), code.replace(from, to));
   }
@@ -1277,7 +1277,7 @@ test('the list of courses opens too, searches all of them and leads to each', as
   const app = await openApp(); await clear(app);
   await put(app, { ...course(1, { search: 'assets/search-1.html' }), 'Curso 1/assets/search-1.html': '<article><h2><a href="../pages/%C3%B1u.html">Página ñu</a></h2><small>Tema</small><p>raíces</p></article>', 'Curso 1/pages/ñu.html': '<title>ñu</title>Raíces cuadradas',
     ...course(2), 'Curso 2/assets/search.js': 'window.moSearch = [["Vieja","index.html","","raíces de antes"]];' }); // as versions before 1.13.1 left it
-  const tab = await openTab(app, () => app.evaluate(async () => { const dir = await navigator.storage.getDirectory(); await (await import('./crawler.js')).writeLibrary(dir); await (await import('./open.js')).openCopy(dir); }));
+  const tab = await openTab(app, () => app.evaluate(async () => { const dir = await navigator.storage.getDirectory(); await (await import('./export/library.js')).writeLibrary(dir); await (await import('./open.js')).openCopy(dir); }));
   let page = await shown(tab, 'index.html');
   assert.deepEqual(await page.locator('li a').evaluateAll(a => a.map(x => x.firstChild.textContent)), ['Curso 1', 'Curso 2']);
   await page.click('#mo-lens'); await page.fill('#mo-search input', 'raices');

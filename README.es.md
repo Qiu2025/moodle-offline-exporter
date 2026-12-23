@@ -105,15 +105,22 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost), y en 4.5 con Cla
 | --- | --- |
 | `background.js` `detect.js` `access.js` | Encuentra el Moodle del usuario, el curso abierto y la lista de cursos |
 | `app.html` `app.css` `app.js` | La página de exportación |
+| `ui/page.js` `state.js` `dom.js` `format.js` | Lo que comparten sus módulos: los datos actuales, qué muestra cada estado y funciones auxiliares |
+| `ui/connect.js` `courses.js` `folder.js` `options.js` | Encuentran un Moodle y permiten elegir cursos, carpeta y opciones |
+| `ui/run.js` `progress.js` `attention.js` | Guardan los cursos elegidos, muestran el progreso y avisan al usuario |
+| `ui/summary.js` `results.js` `history.js` | Muestran los resultados y las exportaciones anteriores |
 | `help.html` `help.js` | La página de ayuda |
-| `rules.js` | Qué enlaces se pueden abrir, y los nombres de archivo |
-| `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |
-| `capture.js` | Espera a que cargue una página de Moodle y la captura |
-| `clean.js` | Quita de una página lo que solo funciona con conexión |
+| `export/exporter.js` | Dirige la exportación de un curso, desde la primera página hasta la copia terminada |
+| `export/crawler.js` `rules.js` `outline.js` | Encuentran las páginas y los archivos del curso, y deciden qué enlaces se pueden abrir |
+| `export/tabs.js` `capture.js` | Cargan las páginas en pestañas en segundo plano y las capturan |
+| `export/network.js` `downloader.js` `stopper.js` | Hacen las peticiones, descargan los archivos y pausan o detienen la exportación |
+| `export/disk.js` `state.js` `library.js` | Escriben en la carpeta, registran lo guardado y crean la lista de cursos |
+| `export/rewrite.js` `clean.js` `assets.js` | Convierten las páginas capturadas en páginas que funcionan sin conexión |
+| `export/search.js` `texts.js` | Crean el índice del buscador, con el texto de los documentos |
+| `export/common.js` | Tiempos de espera, errores y funciones que comparten los módulos anteriores |
 | `open.js` `copy.html` `copy.js` | Muestran una copia desde la extensión |
 | `frame.html` `frame.js` | El marco aislado donde se dibujan sus páginas |
 | `offline.js` `theme-copy.js` | Secciones, menús, búsqueda y colores en la copia sin conexión |
-| `texts.js` | Lee el texto de los documentos para el buscador |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), que lee los PDF |
 | `i18n.js` `_locales/` | Los textos de la interfaz |
 | `tests/` | Pruebas automáticas, no hacen falta para usar la extensión |

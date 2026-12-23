@@ -9,7 +9,7 @@ Plain HTML, CSS and JavaScript, without a framework or build step.
 npm ci --prefix tests                   # once
 npm test --prefix tests                 # link rules, file names, interface text
 npm run test:browser --prefix tests     # full export in a real Chromium
-for f in *.js; do node --input-type=module --check < "$f" || echo "$f"; done
+for f in *.js export/*.js ui/*.js; do node --input-type=module --check < "$f" || echo "$f"; done
 ```
 
 CI runs the same checks on every pull request.
