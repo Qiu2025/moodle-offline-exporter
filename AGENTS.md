@@ -49,8 +49,7 @@ from a real Moodle and open the copy offline, or say that this was not done.
   `fix(ui): resume immediately after login`, not `come back at once after a
   login`.
 - Squash-merge with the pull request title and description as the message,
-  excluding any tool-generated footer. Do not credit AI tools in commits; CI
-  enforces this for the maintainer's bot account.
+  excluding any tool-generated footer.
 - Merging a new version in `manifest.json` publishes a release. Follow SemVer,
   and never edit or replace a release.
 - Never include course content, exported files or personal data. Use
