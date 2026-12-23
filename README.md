@@ -26,7 +26,7 @@ If you click the icon outside Moodle, type the address of yours. The extension f
 
 The clock at the bottom right shows what you exported and when. Click an entry to export that course again.
 
-For several courses, click the icon on your Moodle dashboard, or choose **More courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all and searches in all of them at once. A course that fails does not stop the rest; to try it again, click the button at the end.
+For several courses, click the icon on your Moodle dashboard, or choose **Courses** on the export page, and tick the ones you want. They are saved one after another, each in its own folder, and `Moodle.html` next to them lists them all and searches in all of them at once. A course that fails does not stop the rest; to try it again, click the button at the end.
 
 The tab's title shows the progress, so you can do something else meanwhile. A notification tells you when it ends or needs you to log in. If something gets in the way:
 

@@ -31,7 +31,6 @@ function state(s) {
   const [icon = '', label = ''] = LOOK[s], start = s === 'idle' || s === 'folder', going = /^(run|login|offline)$/.test(s);
   $('glyph').setAttribute('href', '#' + icon); $('go-text').textContent = label; $('go').disabled = false; $('go').hidden = s === 'done' && !view; $('view').hidden = s !== 'fail' || !view;
   $('start').hidden = $('ask').hidden = s !== 'none'; $('scene').hidden = s === 'none';
-  if (!start) $('courses').hidden = $('more').hidden = true;
   $('change').hidden = $('last-text').hidden = !start; showPast(); $('flow').ariaHidden = !going;
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = '';
@@ -49,7 +48,7 @@ function prepare() {
   if (!/^(idle|folder)$/.test(document.body.dataset.state)) return;
   state(place ? 'idle' : 'folder');
   const n = chosen.size, one = n === 1 && list.find(c => chosen.has(c[0]));
-  if (!$('courses').hidden) title(n ? coursesOf(n) : t('yourCourses')); else if (one) title(one[1]);
+  title(one ? one[1] : n ? coursesOf(n) : t('yourCourses')); document.body.toggleAttribute('data-many', !one);
   $('place-name').textContent = $('place-name').title = placeName(); $('place-name').hidden = !place; $('change').title = place ? t('change') : t('chooseFolder'); $('change').ariaLabel = place ? `${t('change')}: ${placeName()}` : t('chooseFolder'); $('example').hidden = !!place;
   $('from-note').textContent = $('to-note').textContent = '';
   const last = place && one && past().find(e => e.root === root && e.id === one[0] && e.folder === place.name && !e.partial);
@@ -225,8 +224,9 @@ function remember(results, courses) {
 // Under the button, before saving. Without a Moodle there is only the history
 function showPast() {
   const all = past(), s = document.body.dataset.state;
-  $('menu').hidden = !(s === 'idle' || s === 'folder' || s === 'none' && all.length); $('history').hidden = !all.length; $('options').hidden = $('about').hidden = s === 'none';
-  $('entries').replaceChildren(...all.map(e => {
+  $('menu').hidden = !(s === 'idle' || s === 'folder' || s === 'none' && all.length); $('history').hidden = !all.length; $('options').hidden = $('about').hidden = s === 'none'; $('courses').hidden = s === 'none' || list.length < 2;
+  const last = all.filter((e, i) => all.findIndex(o => o.root === e.root && o.id === e.id) === i); // of each course, only the last time
+  $('entries').replaceChildren(...last.map(e => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), bad = e.partial ? t('unfinished') : e.failed ? `${t('failed')}: ${e.failed}` : '';
     n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
     const icon = glyph(bad ? 'i-alert' : 'i-done'); icon.classList.toggle('bad', !!bad);
@@ -234,25 +234,36 @@ function showPast() {
     b.onclick = () => location.assign('app.html?' + new URLSearchParams({ root: e.root, course: e.id, name: e.name }));
     li.append(b); return li;
   }));
+  while ($('entries').nextElementSibling !== $('forget')) $('entries').nextElementSibling.remove();
+  $('entries').after(...[fewer($('entries'))].filter(Boolean));
 }
 $('forget').onclick = () => { localStorage.removeItem('history'); $('history').open = false; showPast(); };
 
-// The list to choose several courses from
-function showCourses() {
+// A long list starts with its first rows, and the button for the rest is returned, to go under it
+function fewer(ul) {
+  const rest = [...ul.children].slice(8);
+  if (rest.length < 3) return null;
+  const b = make('button', 'text', t('showAll', ul.children.length)); b.type = 'button';
+  rest.forEach(li => { li.hidden = true; });
+  b.onclick = () => { rest.forEach(li => { li.hidden = false; }); rest[0].tabIndex = -1; rest[0].focus({ preventScroll: true }); b.remove(); };
+  return b;
+}
+
+// The list to choose the courses from
+function listCourses() {
   const all = past();
   const boxes = list.map(([id, label]) => {
-    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+    const l = make('label', 'pick'), i = document.createElement('input'), last = all.find(e => e.root === root && e.id === id && !e.partial);
     i.type = 'checkbox'; i.checked = chosen.has(id); i.onchange = () => { if (i.checked) chosen.add(id); else chosen.delete(id); refresh(); };
-    s.textContent = label; l.append(i, s); $('list').append(l);
-    const last = all.find(e => e.root === root && e.id === id && !e.partial);
-    if (last) { const d = document.createElement('time'); d.textContent = '✓ ' + day(last.date); d.title = t('lastSaved'); l.append(d); }
-    return i;
+    l.append(i, make('span', '', label));
+    if (last) { const d = make('time', '', '✓ ' + day(last.date)); d.title = t('lastSaved'); l.append(d); }
+    $('list').append(l); return i;
   });
-  const refresh = () => { $('all').textContent = chosen.size === list.length ? t('selectNone') : t('selectAll'); prepare(); ownPlace(); };
-  $('all').onclick = () => { const on = chosen.size < list.length; list.forEach(([id], n) => { boxes[n].checked = on; if (on) chosen.add(id); else chosen.delete(id); }); refresh(); };
-  $('courses').hidden = false; $('more').hidden = true; document.body.dataset.many = ''; refresh();
+  const count = () => { const n = chosen.size; $('all').checked = n === list.length; $('all').indeterminate = n > 0 && n < list.length; $('picked').textContent = t('picked', n, list.length); };
+  const refresh = () => { count(); prepare(); ownPlace(); };
+  $('all').onchange = () => { list.forEach(([id], n) => { if (boxes[n].checked = $('all').checked) chosen.add(id); else chosen.delete(id); }); refresh(); };
+  count();
 }
-$('more').onclick = () => { showCourses(); $('list').querySelector('input').focus(); };
 
 // Shows what is being saved. item: it was just saved, and there may be many in a second
 let shown = 0;
@@ -289,7 +300,7 @@ function parts(r) {
       const mark = old && make('span', 'mark', glyph('i-retry'), make('span', 'sr', t('updated'))); if (mark) mark.title = t('updated');
       return make('li', 'pair', a, note && make('small', '', note), mark);
     }));
-    const all = make('details', 'part', make('summary', cls, ...line(icon, text, String(rows.length)), glyph('i-more')), list, last);
+    const all = make('details', 'part', make('summary', cls, ...line(icon, text, String(rows.length)), glyph('i-more')), list, fewer(list), last);
     all.open = open; return all;
   };
   // Trying again does not bring what is gone or not for this user
@@ -355,8 +366,8 @@ function finish(results, kept) {
   tell(one && end === 'bad' && one.error ? `${head}: ${one.error}` : head); $('head').focus({ preventScroll: true });
 }
 
-// Open until the first course is saved
-$('about').open = !localStorage.about; document.body.toggleAttribute('data-first', !localStorage.about);
+// Before the first course is saved it comes first and is open, whatever else is
+if (!localStorage.about) { $('about').removeAttribute('name'); $('menu').prepend($('about')); $('about').open = true; }
 // Remembered, except lessons and SCORM: those are agreed to each time
 localStorage.removeItem('ext'); // of versions before 1.18, which left these files out unless told to
 $('ext').checked = localStorage.others !== 'no'; $('max').value = localStorage.max || '';
@@ -513,6 +524,6 @@ giveBack().catch(console.error); // of an export cut short
 if (!root || !list.length) findMoodle();
 else {
   new BroadcastChannel('moodle').postMessage('found');
-  state('idle'); $('more').hidden = list.length < 2; prepare();
-  if (!course || chosen.size !== 1 || !chosen.has(course)) showCourses();
+  state('idle'); listCourses(); prepare();
+  $('courses').open = list.length > 1 && (!course || chosen.size !== 1 || !chosen.has(course));
 }

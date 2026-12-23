@@ -26,7 +26,7 @@ Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensió
 
 El reloj de abajo a la derecha muestra qué has exportado y cuándo. Pulsa una entrada para exportar ese curso de nuevo.
 
-Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **More courses** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera y permite buscar en todos a la vez. Si un curso falla, los demás continúan; para volver a intentarlo, pulsa el botón que aparece al final.
+Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Courses** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera y permite buscar en todos a la vez. Si un curso falla, los demás continúan; para volver a intentarlo, pulsa el botón que aparece al final.
 
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
 

@@ -49,6 +49,8 @@ visual elements, not through a pile of text.
 - Use the structures there are before making another, so that every screen looks
   known: under the button there is always one list, and its rows open in place.
   No dialogs.
+- Only the page scrolls, never a list inside it. A long list to read starts with
+  its first rows and a button for the rest, and the main button stays in sight.
 - Say things in the user's words, short, and name the result rather than the
   mechanism. An option says what it includes or skips, and what it risks.
 - Text stays where a wrong guess would cost the user something, such as a

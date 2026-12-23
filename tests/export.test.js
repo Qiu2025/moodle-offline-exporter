@@ -272,7 +272,7 @@ test('what an export leaves in Moodle is shown before the first one, and folded 
   const app = await openApp({ informed: false }); await folder(app);
   const seen = () => app.locator('#about .points').isVisible();
   assert.ok(await seen()); assert.match(await app.innerText('#about'), /your teachers/);
-  await app.click('#options summary'); assert.ok(!await seen(), 'two rows are open'); await app.click('#about summary');
+  await app.click('#options summary'); assert.ok(await seen(), 'another row folded it');
   await app.click('#go'); await state(app, 'run'); assert.ok(await app.locator('#menu').isHidden());
   await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail');
   assert.equal(await app.evaluate(() => localStorage.about), '1');
@@ -587,7 +587,7 @@ test('exports several courses, goes on after one that is closed, and lists them'
   const app = await openApp({ query }); await clear(app);
   await folder(app); assert.ok(await app.locator('#go').isDisabled(), 'nothing is chosen yet');
   await app.click('#all');
-  assert.equal(await app.locator('#courses input:checked').count(), 3);
+  assert.equal(await app.locator('#list input:checked').count(), 3);
   await folder(app);
   await app.evaluate(() => { // every change of the headline, and of the bars in the row of each course
     window.heads = new Set(); window.bars = {};
@@ -804,9 +804,31 @@ test('a click on the icon opens the course, with the names of the others out of 
   const app = await opened; await ready(app);
   assert.match(app.url(), /course=7/); assert.doesNotMatch(decodeURIComponent(app.url()), /cerrado|Otro/);
   assert.equal(await app.evaluate(() => JSON.parse(sessionStorage.list).courses.length), 3);
-  await app.reload(); await ready(app); await app.click('#more');
+  await app.reload(); await ready(app); await app.click('#courses summary');
   assert.equal(await app.locator('#list label').count(), 3, 'the courses were forgotten on reload');
   await app.close(); await tab.close();
+});
+
+test('long lists start short, open whole, and never scroll inside', async () => {
+  const app = await openApp(); await ready(app);
+  await app.evaluate(() => {
+    const root = new URLSearchParams(location.search).get('root'), names = Array.from({ length: 12 }, (_, i) => [String(i + 1), 'Curso ' + (i + 1)]);
+    sessionStorage.list = JSON.stringify({ root, courses: names });
+    localStorage.kept = localStorage.history || '[]';
+    localStorage.history = JSON.stringify([...names, names[0]].map(([id, name], i) => ({ root, id, name, date: '2026-12-20T09:00:00Z', folder: 'Moodle', partial: i === 12 })));
+  });
+  const url = new URL(app.url()); url.searchParams.delete('course'); url.searchParams.delete('name');
+  await app.goto(url.href); await ready(app);
+  const picked = () => app.innerText('#picked'), all = app.locator('#all');
+  assert.ok(await app.locator('#list label').last().isVisible()); assert.equal(await picked(), '0 of 12');
+  await app.locator('#list input').nth(11).click(); assert.equal(await picked(), '1 of 12'); assert.ok(await all.evaluate(e => e.indeterminate));
+  assert.ok(await app.locator('#go').evaluate(e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }), 'the button is out of sight');
+  await all.click(); assert.equal(await picked(), '12 of 12'); await all.click(); assert.equal(await picked(), '0 of 12');
+  await app.click('#history summary');
+  const rows = app.locator('#entries li:visible'); assert.equal(await rows.count(), 8);
+  await app.click('#history .text >> nth=0'); assert.equal(await rows.count(), 12, 'a course is there twice');
+  assert.ok(await app.locator('#list, #entries').evaluateAll(a => a.every(e => e.scrollHeight <= e.clientHeight + 1)), 'a list scrolls inside');
+  await app.evaluate(() => { localStorage.history = localStorage.kept; delete localStorage.kept; }); await app.close();
 });
 
 test('keeps a history that starts a course again and can be cleared', async () => {

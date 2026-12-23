@@ -47,7 +47,6 @@
       </svg>
       <h1 id="title"></h1>
       <small id="from-note" class="note"></small>
-      <button id="more" class="text" data-text="moreCourses"></button>
     </div>
     <div id="flow" role="progressbar" data-label="progress"></div>
     <div id="to">
@@ -67,15 +66,16 @@
       <button id="change" data-title="change" data-label="change"></button>
     </div>
   </section>
-  <section id="courses" aria-labelledby="which" hidden>
-    <header><b id="which" data-text="chooseCourses"></b><button id="all" class="text"></button></header>
-    <div id="list"></div>
-  </section>
   <h2 id="head" tabindex="-1" hidden></h2>
   <p id="now" hidden></p>
-  <button id="go"><svg aria-hidden="true"><use id="glyph" href="#i-save"/></svg><span id="go-text"></span></button>
+  <div id="bar"><button id="go"><svg aria-hidden="true"><use id="glyph" href="#i-save"/></svg><span id="go-text"></span></button></div>
   <p id="hint" role="status"></p>
   <section id="menu" hidden>
+    <details id="courses" name="menu">
+      <summary><svg aria-hidden="true"><use href="#i-page"/></svg><span class="pair"><b data-text="courses"></b><small id="picked"></small></span><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
+      <label class="pick"><input type="checkbox" id="all"><span data-text="selectAll"></span></label>
+      <div id="list"></div>
+    </details>
     <details id="options" name="menu">
       <summary><svg aria-hidden="true"><use href="#i-options"/></svg><b data-text="options"></b><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
       <label><span><b data-text="images"></b><small data-text="imagesHint"></small></span><input type="checkbox" id="ext"></label>
