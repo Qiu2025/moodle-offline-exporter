@@ -20,20 +20,26 @@
   "retry": {
     "message": "Try again"
   },
-  "images": {
-    "message": "Files from other sites"
+  "external": {
+    "message": "Include external files"
   },
-  "imagesHint": {
-    "message": "Public files on Google Drive, Dropbox and similar"
+  "externalHint": {
+    "message": "Public files on Google Drive, Dropbox and other sites"
+  },
+  "capBefore": {
+    "message": "Skip files over"
+  },
+  "capHint": {
+    "message": "Larger files stay as links to Moodle"
+  },
+  "capLabel": {
+    "message": "Maximum file size in MB"
   },
   "lessons": {
-    "message": "Lessons and SCORM"
+    "message": "Include lessons and SCORM"
   },
   "lessonsHint": {
-    "message": "Opening them may use an attempt or start a timer"
-  },
-  "maxLabel": {
-    "message": "Maximum file size"
+    "message": "May affect your grades"
   },
   "failed": {
     "message": "Not saved"
@@ -48,7 +54,7 @@
     "message": "You do not have access"
   },
   "mayStart": {
-    "message": "Turned off in Options"
+    "message": "The option was off"
   },
   "tabClosed": {
     "message": "A tab used for saving was closed"
@@ -80,29 +86,32 @@
   "unknownType": {
     "message": "Unsupported activity type"
   },
-  "about": {
-    "message": "Privacy"
-  },
   "aboutLog": {
-    "message": "The course log will show your teachers that you opened almost everything within a few minutes, and this cannot be undone"
-  },
-  "aboutTicks": {
-    "message": "Some activities and messages will be marked as viewed"
+    "message": "Teachers can see in the course log what you opened"
   },
   "aboutNever": {
     "message": "Nothing is submitted, posted or voted on your behalf, and no quiz is started"
   },
   "aboutCopy": {
-    "message": "The copy includes your grades and your classmates’ names, so do not share it"
+    "message": "The copy includes your grades and classmates’ names, so you shouldn’t share it"
   },
   "riskTimer": {
-    "message": "Lessons start immediately, and some have a time limit"
+    "message": "Opening a lesson can start its time limit"
   },
   "riskAttempt": {
-    "message": "SCORM packages may record an attempt, and attempts can be limited"
+    "message": "Opening a SCORM package can use up an attempt"
   },
   "riskSeen": {
-    "message": "Your teachers can see this, and it cannot be undone"
+    "message": "Your teachers see it, and it cannot be undone"
+  },
+  "riskHead": {
+    "message": "This may affect your grades"
+  },
+  "riskNo": {
+    "message": "Leave them out"
+  },
+  "riskYes": {
+    "message": "Include anyway"
   },
   "chooseFolder": {
     "message": "Choose folder"
@@ -149,11 +158,11 @@
   "selectAll": {
     "message": "Select all"
   },
-  "courses": {
-    "message": "Courses"
+  "selectNone": {
+    "message": "Clear"
   },
   "picked": {
-    "message": "$1 of $2"
+    "message": "$1 of $2 selected"
   },
   "showAll": {
     "message": "Show all $1"
@@ -311,9 +320,6 @@
   "yourCourses": {
     "message": "Your courses"
   },
-  "options": {
-    "message": "Options"
-  },
   "expired": {
     "message": "Your session has expired"
   },
@@ -385,5 +391,104 @@
   },
   "outside": {
     "message": "Leads to a page outside the course"
+  },
+  "help": {
+    "message": "Help"
+  },
+  "helpLog": {
+    "message": "Can my teachers see that I used this?"
+  },
+  "helpLog1": {
+    "message": "They can see in the course log that you opened almost every page within a few minutes, and this cannot be undone"
+  },
+  "helpLog2": {
+    "message": "Some activities and forum posts will also be marked as viewed"
+  },
+  "helpChange": {
+    "message": "Can it change anything in Moodle?"
+  },
+  "helpRisk": {
+    "message": "Why can lessons and SCORM packages affect my grades?"
+  },
+  "helpRisk1": {
+    "message": "Opening a lesson can start its time limit, and opening a SCORM package can use up one of your attempts"
+  },
+  "helpRisk2": {
+    "message": "They are left out unless you include them, which is safest once the course is over"
+  },
+  "helpExternal": {
+    "message": "What are external files?"
+  },
+  "helpExternal1": {
+    "message": "Public files that your teachers link to on other sites, such as Google Drive, Dropbox or a PDF on a website"
+  },
+  "helpExternal2": {
+    "message": "Your accounts on those sites are not used, so files that only you can open are not saved"
+  },
+  "helpAccess": {
+    "message": "Why does the browser ask for access to all sites?"
+  },
+  "helpAccess1": {
+    "message": "Only to save external files, because they can be on any site, and the access is given back when saving ends"
+  },
+  "helpAccess2": {
+    "message": "Without external files, it only asks for access to your Moodle"
+  },
+  "helpMissing": {
+    "message": "What is not saved?"
+  },
+  "helpMissing1": {
+    "message": "Content on sites such as YouTube or Teams stays as a link"
+  },
+  "helpMissing2": {
+    "message": "H5P activities are saved as a picture of their first screen"
+  },
+  "helpMissing3": {
+    "message": "Anything that needs the server, such as submitting or posting, does not work in the copy"
+  },
+  "helpMeanwhile": {
+    "message": "Can I use the browser while a course is being saved?"
+  },
+  "helpMeanwhile1": {
+    "message": "Yes, but keep the export page and the group of tabs called “Saving…” open"
+  },
+  "helpOpen": {
+    "message": "How do I open a copy later?"
+  },
+  "helpOpen1": {
+    "message": "Open index.html in the folder of the course, or Moodle.html next to it for all your courses"
+  },
+  "helpOpen2": {
+    "message": "It needs neither the internet nor this extension"
+  },
+  "helpAgain": {
+    "message": "What happens if I save a course again?"
+  },
+  "helpAgain1": {
+    "message": "Only files that are new or have changed are downloaded, and the result says which ones"
+  },
+  "helpBlocked": {
+    "message": "What if my antivirus blocks a file?"
+  },
+  "helpBlocked1": {
+    "message": "Everything else is saved, and the result says which file is missing and what the copy cannot do without it"
+  },
+  "helpShare": {
+    "message": "Can I share a copy?"
+  },
+  "helpShare1": {
+    "message": "You shouldn’t: it includes your grades, your classmates’ names and your teachers’ material"
+  },
+  "helpKept": {
+    "message": "What does the extension remember?"
+  },
+  "helpKept1": {
+    "message": "Your options, the last folder, the address of your Moodle, and what you saved and when"
+  },
+  "helpKept2": {
+    "message": "All of it stays on this computer"
+  },
+  "forgotten": {
+    "message": "History cleared"
   }
 }
