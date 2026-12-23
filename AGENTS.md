@@ -46,6 +46,9 @@ visual elements, not through a pile of text.
 - A drawing does not explain itself: each part has its name under it. The course
   and its folder stay in the same place from the first click to the end, and the
   state is written under them, over the button.
+- Use the structures there are before making another, so that every screen looks
+  known: under the button there is always one list, and its rows open in place.
+  No dialogs.
 - Say things in the user's words, short, and name the result rather than the
   mechanism. An option says what it includes or skips, and what it risks.
 - Text stays where a wrong guess would cost the user something, such as a

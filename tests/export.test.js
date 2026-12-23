@@ -268,15 +268,17 @@ test('comes back from a page that never finishes loading, past a tab that does n
   await again.close(); await tab.close(); await stuck.close({ runBeforeUnload: false });
 });
 
-test('the first export explains its traces and starts only once they are accepted', async () => {
+test('what an export leaves in Moodle is shown before the first one, and folded after it', async () => {
   const app = await openApp({ informed: false }); await folder(app);
-  await app.click('#go');
-  assert.ok(await app.locator('#about').isVisible()); assert.equal(await app.innerText('#about button'), await app.innerText('#go'), 'the button does not say what it does');
-  await app.keyboard.press('Escape');
-  assert.equal(await app.getAttribute('body', 'data-state'), 'idle');
-  await app.click('#go'); await app.click('#about button');
-  await state(app, 'run'); await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail');
+  const seen = () => app.locator('#about .points').isVisible();
+  assert.ok(await seen()); assert.match(await app.innerText('#about'), /your teachers/);
+  await app.click('#options summary'); assert.ok(!await seen(), 'two rows are open'); await app.click('#about summary');
+  await app.click('#go'); await state(app, 'run'); assert.ok(await app.locator('#menu').isHidden());
+  await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail');
+  assert.equal(await app.evaluate(() => localStorage.about), '1');
   await app.close();
+  const again = await openApp(); await ready(again); assert.ok(await again.locator('#about summary').isVisible()); assert.ok(!await again.locator('#about .points').isVisible(), 'open again');
+  await again.close();
 });
 
 test('the folder is remembered, and asked for again once it is gone', async () => {
@@ -304,17 +306,14 @@ test('the folder is remembered, and asked for again once it is gone', async () =
   await app.close();
 });
 
-test('lessons and SCORM are opened only after a second confirmation', async () => {
+test('lessons and SCORM are opened only once turned on, which says what it risks and is not remembered', async () => {
   const app = await openApp();
-  await folder(app); await app.click('#more-options');
-  const toggle = app.locator('label:has(#inter)');
-  const closed = () => app.waitForFunction(() => !document.querySelector('#risk[open]') && new Promise(r => setTimeout(r, 100, true)));
-  await toggle.click(); await app.keyboard.press('Escape'); await closed();
-  assert.ok(!await app.isChecked('#inter'), 'on after Escape');
-  await toggle.click(); await app.click('#risk button[value=""]'); await closed();
-  assert.ok(!await app.isChecked('#inter'), 'on after declining');
-  await toggle.click(); await app.click('#risk button[value=ok]');
-  await app.waitForSelector('#inter:checked', { state: 'attached', timeout: 2000 }); await app.click('#options button');
+  await folder(app); await app.click('#options summary');
+  const toggle = app.locator('label:has(#inter)'), risks = app.locator('#risks');
+  assert.ok(!await app.isChecked('#inter'), 'on from the start'); assert.ok(await risks.isHidden());
+  await toggle.click(); assert.ok(await risks.isVisible(), 'turned on without saying what it risks'); assert.match(await risks.innerText(), /attempt/);
+  await app.reload(); await ready(app); assert.ok(!await app.isChecked('#inter'), 'still on the next time');
+  await app.click('#options summary'); await toggle.click();
   site.hits.length = 0;
   await begin(app); await state(app, 'done');
   assert.ok(site.hits.includes('/mod/lesson/view.php?id=3'));
@@ -648,7 +647,7 @@ test('exports a course that opens straight on its only activity', async () => {
   // Again, with the files of other sites
   const more = await openApp({ query: { root: site.root, course: '12', name: 'x' } });
   await more.evaluate(() => { chrome.permissions.contains = async () => true; chrome.permissions.remove = async () => true; });
-  await more.click('#more-options'); await more.locator('label:has(#ext)').click(); await more.click('#options button'); await begin(more); await state(more, 'done');
+  await more.click('#options summary'); await more.locator('label:has(#ext)').click(); await begin(more); await state(more, 'done');
   const now = await save(more, path.join(tmp, 'single'));
   assert.ok(now.some(f => /^files\/.+\/Tema- repaso\.pdf$/.test(f)), `got ${now.filter(f => f.startsWith('files'))}`);
   assert.match(index(), /href="files\/[^"]+\/Tema-%20repaso\.pdf"/);
@@ -779,7 +778,7 @@ test('gives back access to every site however the export ends', async () => {
   await app.evaluate(() => { window.removed = 0; let all = false;
     chrome.permissions.contains = async () => all; chrome.permissions.request = async o => { window.asked = o.origins; return all = true; }; chrome.permissions.remove = async () => { all = false; window.removed++; return true; };
     window.showDirectoryPicker = async () => { throw new DOMException('', 'AbortError'); }; });
-  await app.click('#more-options'); await app.locator('label:has(#ext)').click(); await app.click('#options button'); await begin(app);
+  await app.click('#options summary'); await app.locator('label:has(#ext)').click(); await begin(app);
   await app.waitForFunction(() => window.removed === 1);
   assert.ok((await app.evaluate(() => window.asked)).includes('http://127.0.0.1/*'), 'access to Moodle would be lost with the rest');
   await app.evaluate(() => localStorage.removeItem('others')); await app.close();
@@ -822,12 +821,12 @@ test('keeps a history that starts a course again and can be cleared', async () =
   await app.goto(app.url().replace(/&course=7.*/, ''));
   await ready(app);
   assert.equal(await app.locator('#list time').count(), 1, 'the list does not say what is saved');
-  await app.click('#past');
+  await app.click('#history summary');
   assert.deepEqual(await app.locator('#entries b').allInnerTexts(), ['Curso de prueba', 'Antiguo']);
   await app.locator('#entries button').first().click(); await app.waitForURL(/course=7/); await ready(app);
   assert.equal(await app.innerText('#title'), 'Curso de prueba');
-  await app.click('#past'); await app.click('#forget');
-  assert.ok(await app.locator('#past').isHidden(), 'offers an empty history');
+  await app.click('#history summary'); await app.click('#forget');
+  assert.ok(await app.locator('#history').isHidden(), 'offers an empty history');
   await app.close();
 });
 

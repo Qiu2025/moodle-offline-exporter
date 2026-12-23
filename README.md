@@ -44,7 +44,7 @@ Click **Options** under the button. The defaults suit most courses. Your choices
 | Option | Default | When on |
 | --- | --- | --- |
 | Files from other sites | On | Also saves images and public files that the course links to on other sites: Google Drive and Docs, Dropbox, SharePoint, and direct links to PDFs, videos and the like. Your accounts on those sites are not used, so a file only you can open is not saved. Needs access to all sites, which the browser asks for and which is given back when the export ends. If you refuse, the option turns off and the course is saved without those files. |
-| Lessons and SCORM | Off, skipped | Opens them too, after a second confirmation. See below for the consequences. |
+| Lessons and SCORM | Off, skipped | Opens them too. What this risks is written under the option when you turn it on, and below. |
 | Maximum file size | No limit | Skips files larger than the number of MB you enter. |
 
 ## What you get

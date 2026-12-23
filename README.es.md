@@ -44,7 +44,7 @@ Pulsa **Options** bajo el botón. Tal como vienen sirven para la mayoría de los
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
 | Files from other sites | Activada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que el navegador te pide y que se retira al terminar la exportación. Si lo rechazas, la opción se desactiva y el curso se guarda sin esos archivos. |
-| Lessons and SCORM | Desactivada, se omiten | Los abre también, tras una segunda confirmación. Más abajo se explican las consecuencias. |
+| Lessons and SCORM | Desactivada, se omiten | Los abre también. Los riesgos aparecen bajo la opción al activarla, y se explican más abajo. |
 | Maximum file size | Sin límite | Omite los archivos que superen los MB que indiques. |
 
 ## Qué obtienes
