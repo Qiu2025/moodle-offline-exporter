@@ -124,7 +124,8 @@ export class Crawler {
       const only = wrappedTarget(d, r.url), a = d.querySelector('.urlworkaround a[href]');
       const to = only || a && abs(a.getAttribute('href'), r.url);
       if (/^https?:/.test(to)) {
-        this.addExternal(to, { cmid: rec.cmid, section: rec.section, label: this.outline.cms.get(rec.cmid)?.name });
+        const ctx = { cmid: rec.cmid, section: rec.section };
+        if (!this.add(to, ctx)) this.addExternal(to, { ...ctx, label: this.outline.cms.get(rec.cmid)?.name });
         if (only) { rec.external = youtubePageUrl(to); return; }
       }
       url = r.url;

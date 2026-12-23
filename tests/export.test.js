@@ -675,6 +675,7 @@ test('exports a course that redirects to its only activity', async () => {
   // However the teacher configured each item, a click opens its content in the same tab
   const link = n => index().match(new RegExp(`<a [^>]*href="([^"]+)"[^>]*>m${n}<`))[1];
   assert.match(link(123), /^files\/.*ventana\.pdf$/); assert.match(link(124), /^files\/.*dentro\.pdf$/); assert.equal(link(126), 'https://www.youtube.com/watch?v=abcdefghijk');
+  assert.match(link(127), /^files\/.*programa\.pdf$/, 'a URL activity that points to a file in Moodle was not saved');
   assert.equal(link(125), 'pages/resource-125.html', 'the teacher\'s description is missing'); assert.match(fs.readFileSync(path.join(at, link(125)), 'utf8'), /apartado 2[^]*href="\.\.\/files\/.*explicado\.pdf"/);
   assert.ok(!files.some(f => /resource-12[34]|url-126/.test(f)), 'saved a page that only links to its content'); assert.doesNotMatch(index(), / target=/);
   await app.close();
