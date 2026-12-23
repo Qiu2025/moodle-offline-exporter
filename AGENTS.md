@@ -162,7 +162,7 @@ Always run the following. CI runs the same checks on every pull request:
 
 ```bash
 cd tests && npm ci   # once
-for f in ../*.js; do node --input-type=module --check < "$f" || echo "$f"; done
+for f in ../*.js ../export/*.js; do node --input-type=module --check < "$f" || echo "$f"; done
 npm test               # link rules, file names and translations
 npm run test:browser   # a full export in a real Chromium, opened offline
 git diff --check

@@ -1,4 +1,7 @@
-import { Exporter, StopError, DiskError, writeLibrary, homeFor } from './crawler.js';
+import { DiskError, StopError } from './export/common.js';
+import { Exporter } from './export/exporter.js';
+import { writeLibrary } from './export/library.js';
+import { homeFor } from './export/state.js';
 import { t, translatePage } from './i18n.js';
 import { detect, moodlesIn, loggedIn } from './detect.js';
 import { EVERYWHERE, giveBack } from './access.js';

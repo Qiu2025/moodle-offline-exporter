@@ -24,7 +24,7 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
       - name: Syntax
-        run: for f in ../*.js; do node --input-type=module --check < "$f" || exit 1; done
+        run: for f in ../*.js ../export/*.js; do node --input-type=module --check < "$f" || exit 1; done
       - name: Rules
         run: npm test
       - run: npx playwright install --with-deps chromium
@@ -55,6 +55,6 @@ jobs:
           if gh release view "v$version" > /dev/null 2>&1; then echo "v$version is already out"; exit 0; fi
           name=moodle-offline-exporter
           mkdir "$name"
-          cp -r manifest.json ./*.js ./*.html ./*.css icons _locales vendor "$name"
+          cp -r manifest.json ./*.js ./*.html ./*.css export icons _locales vendor "$name"
           zip -r "$name-$version.zip" "$name"
           gh release create "v$version" "$name-$version.zip" --target "$GITHUB_SHA" --title "$version" --generate-notes

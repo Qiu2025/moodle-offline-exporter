@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { watchable, outsideFile, headerName, Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../rules.js';
+import { watchable, outsideFile, headerName, Rules, hasSecret, whyNot, parsePluginfile, relPath, safeName } from '../export/rules.js';
 
 const root = 'https://example.com/campus';
 const rules = new Rules(root, 7);

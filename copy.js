@@ -3,8 +3,10 @@
 // them to frame.html, which the manifest makes a sandbox, with an origin of its own, no extension and no network. What
 // the frame asks for is checked as if a stranger had sent it.
 import { store } from './open.js';
-import { readState, swapUrls, viewerText, LIBRARY } from './crawler.js';
-import { relPath, decode } from './rules.js';
+import { swapUrls } from './export/assets.js';
+import { viewerText } from './export/library.js';
+import { relPath, decode } from './export/rules.js';
+import { LIBRARY, readState } from './export/state.js';
 import { t, translatePage } from './i18n.js';
 
 const TOP = 'http://copy'; // stands for the folder of the course, so that no address leads out of it
