@@ -90,12 +90,13 @@ main { padding: max(24px, 20vh - 80px) 24px 32px; }
 .text { padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--link); font: inherit; cursor: pointer; }
 .text:hover { text-decoration: underline; }
 #courses { width: 100%; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-#courses { display: flex; flex-direction: column; flex: none; max-height: max(190px, 80vh - 380px); margin-top: 24px; } /* what is under it fits too */
-[data-first] #courses { max-height: 190px; }
+#courses { display: flex; flex-direction: column; flex: none; margin-top: 24px; }
 #all { flex: none; }
 #courses header { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--line); color: var(--dim); }
-#list { overflow: auto; }
-#list, .part ul { scrollbar-width: thin; background: linear-gradient(var(--bg), var(--bg)) bottom / 100% 32px no-repeat local, linear-gradient(transparent, light-dark(#0002, #0009)) bottom / 100% 14px no-repeat; } /* a shade while there is more below */
+/* What is under the lists fits too, and half of the next row shows that there is more */
+#list { overflow: auto; max-height: 152px; max-height: calc(round(down, max(131px, 80vh - 490px), 43.5px) + 21.5px); } /* a row is 43.5px; round() is new in Chrome 125 */
+[data-first] #list { max-height: 152px; }
+#list, .part ul, #entries { scrollbar-width: thin; background: linear-gradient(var(--bg), var(--bg)) bottom / 100% 32px no-repeat local, linear-gradient(transparent, light-dark(#0002, #0009)) bottom / 100% 14px no-repeat; } /* a shade while there is more below */
 #list label { display: flex; align-items: center; gap: 14px; padding: 10px 18px; cursor: pointer; overflow-wrap: anywhere; }
 #list label + label { border-top: 1px solid var(--line); }
 #list label:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
@@ -109,7 +110,7 @@ main { padding: max(24px, 20vh - 80px) 24px 32px; }
 .points svg { width: 22px; height: 22px; flex: none; color: var(--hot); }
 #options > label:has(#inter:not(:checked)) + #risks { display: none; }
 #risks { padding: 2px 0 16px; }
-#entries { padding: 0; max-height: 236px; overflow: auto; scrollbar-width: thin; list-style: none; }
+#entries { padding: 0; max-height: 239px; overflow: auto; list-style: none; }
 #entries li + li { border-top: 1px solid var(--line); }
 #entries button { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 14px; width: 100%; padding: 10px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 #entries button:hover b { color: var(--link); text-decoration: underline; }
@@ -212,5 +213,5 @@ details[open] > summary svg:last-child { transform: rotate(180deg); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 900px) { main { padding-top: 6vh; } [data-state=none] main { padding-top: calc(6vh + 82px); } #corner { position: static; align-self: flex-end; margin-top: auto; } }
 @media (max-width: 480px) { [data-state=none] main { padding-top: calc(6vh + 45px); } #scene { grid-template-columns: 1fr 44px 1fr; } #flow { height: 128px; } #scene h1, #place-name { font-size: 16px; -webkit-line-clamp: 4; } }
-@media (max-height: 700px) { main { padding-top: 6vh; } [data-state=none] main { padding-top: calc(6vh + 42px); } .tile { width: 150px; } #flow { height: 130px; } #head { margin-top: 20px; } }
+@media (max-height: 700px) { main { padding-top: 6vh; } #courses { margin-top: 18px; } [data-state=none] main { padding-top: calc(6vh + 42px); } .tile { width: 150px; } #flow { height: 130px; } #head { margin-top: 20px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
