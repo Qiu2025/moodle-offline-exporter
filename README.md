@@ -82,7 +82,7 @@ Exporting means opening the course page by page with your account, so Moodle rec
 | SCORM attempts recorded, which may be limited | No | **Yes** |
 | Work submitted, quizzes started, votes, posts, messages, settings changed | Never | Never |
 
-You cannot undo these yourself. If the course is still running and this matters to you, wait until it ends.
+You cannot undo these yourself. If this matters to you, save the course once its work is done, but before you lose access: some universities remove students soon after a course ends. The copy you saved stays.
 
 External tools and activity types the extension does not know are never opened. A tool could receive your name and email, and there is no telling what an unknown activity does. Besides Moodle's own activities, it knows these plugins, which only record the visit: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire and Scheduler. They are listed with their links at the end of the export.
 
