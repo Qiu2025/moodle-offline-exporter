@@ -60,6 +60,10 @@ async function openApp({ informed = true, query = { root: site.root, course: '7'
 }
 const state = (app, s) => app.waitForSelector(`body[data-state=${s}]`, { timeout: 60000 });
 const second = app => app.waitForSelector('#steps li:last-child[aria-current]', { timeout: 60000 }); // the copy is being prepared
+// Asks again until it is so. waitForFunction does not wait for a promise: it takes any as a yes
+const until = async (so, ms = 5000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise(r => setTimeout(r, 50))) if (await so()) return true; return false; };
+// Where a login leads. The page may be closed by the extension before it has loaded
+const enter = (tab, url) => tab.goto(url, { waitUntil: 'commit' }).catch(e => { if (!tab.isClosed()) throw e; });
 const ready = app => app.waitForSelector('body:is([data-state=idle], [data-state=folder])', { timeout: 60000 });
 // The button asks for a folder until there is one, and then it saves
 const folder = async app => { await app.waitForSelector('body[data-state]'); if (await app.getAttribute('body', 'data-state') === 'folder') { await app.click('#go'); await state(app, 'idle'); } };
@@ -132,7 +136,7 @@ test('opens Moodle from its address, waits for the login, and comes back', async
   const [tab] = await Promise.all([browser.waitForEvent('page'), app.keyboard.press('Enter')]);
   await app.waitForSelector('body[data-step=signin]');
   assert.equal(await app.getAttribute('body', 'data-state'), 'none', 'went on without a login');
-  site.loggedIn = true; await tab.goto(site.root + '/my/courses.php');
+  site.loggedIn = true; await enter(tab, site.root + '/my/courses.php');
   await ready(app);
   assert.equal(await app.evaluate(() => localStorage.wanted), new URL(site.root).origin.replace(/:\d+$/, '') + '/*', 'asked for more than this site');
   assert.equal(await app.evaluate(async () => (await chrome.tabs.getCurrent()).active), true, 'did not come back');
@@ -160,13 +164,12 @@ test('goes to the login from a front page that is open to everyone, or lets visi
     const opened = browser.waitForEvent('page'); await type(app, site.root + '/');
     await step(app, 'signin'); const tab = await opened;
     assert.equal(tab.url(), site.root + '/login/index.php', 'left on a page that asks for nothing');
-    await app.waitForFunction(async () => !(await chrome.tabs.getCurrent()).active, null, { timeout: 5000 });
-    assert.equal(await inFront(app), tab.url(), 'the login is not what the user sees');
+    assert.ok(await until(async () => await inFront(app) === tab.url()), 'the login is not what the user sees');
     assert.equal(await app.innerText('#site-name'), new URL(site.root).host);
-    site.loggedIn = true; await tab.goto(site.root + '/');
+    site.loggedIn = true; await enter(tab, site.root + '/');
     await ready(app);
     assert.equal(await inFront(app), 'exporter', 'did not come back');
-    await tab.close(); await app.close();
+    assert.ok(await until(() => tab.isClosed()), 'left the Moodle it opened'); await app.close();
   }
   site.guests = false;
 });
@@ -181,7 +184,7 @@ test('asks which Moodle when the address only links to several, and goes on with
   assert.ok(!site.told, 'asked every address in the name of the user');
   await app.keyboard.press('Enter'); await step(app, 'signin'); // the first one has the focus
   assert.equal(tab.url(), site.root + '/login/index.php');
-  site.loggedIn = true; await tab.goto(site.root + '/my/');
+  site.loggedIn = true; await enter(tab, site.root + '/my/');
   await ready(app);
   await tab.close(); await app.close();
 });
@@ -451,15 +454,30 @@ test('pauses when the session expires, resumes, and reuses saved files', async (
   await begin(app); await state(app, 'login');
   assert.equal(await app.innerText('#head'), 'Your session has expired'); assert.equal(await app.innerText('#go'), 'Log in');
   const [tab] = await Promise.all([browser.waitForEvent('page'), app.click('#go')]); await tab.waitForLoadState();
-  site.loggedIn = true; await tab.goto(site.root + '/course/view.php?id=7');
-  await app.waitForFunction(async () => (await chrome.tabs.getCurrent()).active, null, { timeout: 8000 });
-  await state(app, 'done'); await tab.close();
+  site.loggedIn = true; await enter(tab, site.root + '/course/view.php?id=7');
+  assert.ok(await until(async () => await inFront(app) === 'exporter'), 'did not come back');
+  assert.ok(await until(() => tab.isClosed()), 'left the Moodle it opened'); await state(app, 'done');
   const told = await app.evaluate(() => told);
   assert.equal(told.length, 2); assert.match(told[0], /session has expired/); assert.match(told[1], /: 4 items are missing$/);
   const said = (await app.evaluate(() => said)).filter(x => x && !x.endsWith('index.html'));
   assert.equal(said.at(-1).replaceAll('\u00a0', ' '), '2 files'); assert.ok(!said.some(x => /new/.test(x)), `counts as new what was already there: ${said}`);
   const { files, reused, mb } = await latest(app); assert.deepEqual([files, reused, mb], [2, 2, 0]);
   await app.close();
+});
+
+test('comes back from the login at once although the page never finishes loading, and closes only a tab with Moodle', async () => {
+  for (const [sso, goes] of [[false, true], [true, true], [false, false]]) {
+    const app = await openApp(); await clear(app); site.loggedIn = false; site.sso = sso;
+    await begin(app); await state(app, 'login');
+    const [tab] = await Promise.all([browser.waitForEvent('page'), app.click('#go')]); await tab.waitForLoadState();
+    await app.waitForTimeout(1000); assert.notEqual(await inFront(app), 'exporter', 'back before the login');
+    if (!goes) await tab.goto('about:blank');
+    site.loggedIn = true; site.sso = false;
+    if (goes) await enter(tab, site.root + '/my/lento.php'); else await app.evaluate(() => window.dispatchEvent(new Event('focus')));
+    assert.ok(await until(async () => await inFront(app) === 'exporter'), 'did not come back');
+    if (goes) assert.ok(await until(() => tab.isClosed()), 'left the Moodle it opened'); else { await app.waitForTimeout(500); assert.ok(!tab.isClosed(), 'closed a tab with something else'); await tab.close(); }
+    await app.waitForTimeout(700); await app.click('#go'); await state(app, 'fail'); await app.close();
+  }
 });
 
 test('knows a login on another site from a lost connection', async () => {
@@ -734,7 +752,7 @@ test('is not led to an activity that must stay closed, and says why', async () =
   await begin(app); await state(app, 'fail');
   assert.match(await app.innerText('#now'), /outside the course/);
   assert.ok(!site.hits.some(h => h.startsWith('/mod/')), `opened ${site.hits}`);
-  await app.waitForFunction(async () => !(await chrome.declarativeNetRequest.getSessionRules()).length, null, { timeout: 5000 }); // also those of an export cut short
+  assert.ok(await until(() => app.evaluate(async () => !(await chrome.declarativeNetRequest.getSessionRules()).length)), 'left rules behind'); // also those of an export cut short
   await app.close();
 });
 
