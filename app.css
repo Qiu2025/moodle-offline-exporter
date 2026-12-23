@@ -3,14 +3,14 @@
 :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body:not([data-state]) { visibility: hidden; } /* until it is known what to show */
+body:not([data-state]) { visibility: hidden; } /* until the first state is set */
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
 main { min-height: 100vh; margin: auto; display: flex; flex-direction: column; align-items: center; }
 h1 { margin: 0 0 48px; font-size: 26px; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 html { scrollbar-gutter: stable; }
-/* The main button says what it does, and what is going on is written above it */
+/* The main button. Its label is the action; the status is shown above it */
 #go { flex: none; display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: light-dark(#b85500, #ff9838); color: light-dark(#fff, #23211f); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 #go svg { width: 22px; height: 22px; }
 #go:hover:enabled { filter: brightness(1.08); }
@@ -20,7 +20,7 @@ html { scrollbar-gutter: stable; }
 [data-state=run] #go:hover { filter: none; background: var(--line); }
 #head:focus { outline: none; }
 #now { margin: 0 0 12px; color: var(--dim); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
-/* First the course is downloaded, then the copy is prepared: one under the other, each with its own bar, and a tick when it is over */
+/* The two stages of an export, one below the other. Each has a progress bar and shows a tick when it is complete */
 #steps { margin: 0; padding: 0 0 14px 32px; list-style: none; font-size: 13px; }
 #steps li { position: relative; display: flex; gap: 16px; padding: 0 0 9px 22px; color: var(--dim); }
 #steps li + li { margin-top: 12px; }
@@ -36,14 +36,14 @@ html { scrollbar-gutter: stable; }
 #hint { margin: 12px 0 0; color: var(--dim); text-align: center; text-wrap: balance; }
 #hint:empty { margin: 0; }
 
-/* The courses on the left, the folder on the right. What is under each one changes from choosing to the end, but the
-   drawings and the button stay where they are */
+/* Courses on the left, folder on the right. The content below them changes with the state, but the illustrations and the
+   main button never move */
 #page { flex: none; display: grid; grid-template-columns: minmax(0, 410px) 100px minmax(0, 410px); justify-content: center; width: 100%; }
 #from, #to { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; margin-bottom: 22px; text-align: center; }
 #way { position: relative; }
 #left, #right { min-width: 0; }
 #left { grid-column: 1; }
-#right { grid-column: 3; position: sticky; top: 24px; align-self: start; } /* in sight while a long list is read */
+#right { grid-column: 3; position: sticky; top: 24px; align-self: start; } /* stays visible while scrolling a long list */
 .tile { width: 168px; max-width: 100%; overflow: visible; color: var(--dim); }
 .cards { color: var(--hot); }
 .cards rect { fill: color-mix(in srgb, currentColor 12%, transparent); }
@@ -57,7 +57,7 @@ body:not([data-many]) #stack { display: none; }
 #box { fill: color-mix(in srgb, currentColor 7%, transparent); }
 #plus { stroke-width: 4; }
 .tile text { stroke: none; font-size: 17px; }
-/* The folder itself is the button to choose another */
+/* Clicking the folder changes it */
 #change { position: absolute; inset: -8px 0; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
 #change:focus-visible { outline: 2px solid var(--link); }
 #to:has(#change:hover) .tile { color: var(--hot); }
@@ -71,7 +71,7 @@ body:not([data-state=folder]) #plus { display: none; }
 #flow::before { content: ""; flex: 1; height: 5px; background: radial-gradient(circle, var(--edge) 0 2px, transparent 2.5px) 0 50% / 12px 5px repeat-x; opacity: .7; }
 #flow::after { content: ""; width: 9px; height: 9px; margin: 0 4px 0 -8px; border: solid var(--edge); border-width: 2px 2px 0 0; border-radius: 1px; transform: rotate(45deg); }
 
-/* While saving, what is on the left moves to the right. At the end, the way between them says how far it got */
+/* While downloading, the dots flow from left to right. At the end, they are replaced by a bar with the overall progress */
 [data-state=run]:has(#steps li:first-child[aria-current]) #flow::before { background-image: radial-gradient(circle, var(--hot) 0 2px, transparent 2.5px); opacity: 1; animation: flow .8s linear infinite; }
 @keyframes flow { to { background-position-x: 12px; } }
 [data-state=run]:has(#steps li:first-child[aria-current]) #flow::after { border-color: var(--hot); }
@@ -89,7 +89,7 @@ body:not([data-end=ok], [data-end=some]) #saved, body:not([data-end=bad]) #warn 
 #count circle { fill: var(--bad); stroke: var(--bg); stroke-width: 5; }
 #count text { fill: var(--bg); font-weight: 700; text-anchor: middle; }
 
-/* Before saving */
+/* Choosing courses and options */
 main { padding: max(24px, 14vh - 62px) 24px 24px; }
 .text { padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--link); font: inherit; cursor: pointer; }
 .text:hover { text-decoration: underline; }
@@ -117,7 +117,7 @@ main { padding: max(24px, 14vh - 62px) 24px 24px; }
 #notes svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 #max:focus-visible, #risk-no:focus-visible, .text:focus-visible, .pick [type=checkbox]:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 
-/* What was saved from here, while no Moodle is known */
+/* Export history, shown until a Moodle site is known */
 #history { margin-top: 40px; }
 #entries { margin: 0; padding: 0; list-style: none; }
 #entries button { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 14px; width: 100%; padding: 8px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
@@ -129,10 +129,10 @@ main { padding: max(24px, 14vh - 62px) 24px 24px; }
 #entries .bad { color: var(--bad); }
 #history > .text { display: block; margin: 6px 0 0 24px; }
 
-/* Before a Moodle is known: its address, or what is needed in it */
+/* Connecting to a Moodle site */
 #mark { display: none; flex: none; margin-bottom: 24px; }
 [data-state=none] #mark { display: block; }
-[data-state=none] main { padding-top: calc(14vh + 82px); } /* the headline is where the name of the course will be */
+[data-state=none] main { padding-top: calc(14vh + 82px); } /* aligns the headline with the course name on the next screen */
 #ask { margin-bottom: 28px; }
 #mark > * { display: block; width: 64px; height: 64px; }
 #mark svg { padding: 16px; border-radius: 50%; background: color-mix(in srgb, var(--hot) 12%, transparent); color: var(--hot); }
@@ -169,12 +169,12 @@ main { padding: max(24px, 14vh - 62px) 24px 24px; }
 [data-step=seek] #go svg { animation: turn 1s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 
-/* Each course while it is saved, and at the end what is new and what is not in the copy */
+/* Progress of each course and, at the end, its new and missing items */
 .row, summary { display: flex; align-items: flex-start; gap: 14px; padding: 9px 0; line-height: 22px; }
 #left .row > svg, summary > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--dim); stroke-width: 2; }
 #left b, summary b { font-weight: 400; overflow-wrap: anywhere; }
 summary b { flex: 1; }
-/* What it is on the left, one fact about it on the right */
+/* The item on the left, one detail on the right */
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: baseline; gap: 0 20px; overflow-wrap: anywhere; }
 #left small { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; text-wrap: balance; }
 .row > span, summary > span { flex: 1; min-width: 0; }
@@ -187,7 +187,7 @@ details[open] > summary svg:last-child { transform: rotate(180deg); }
 #results .limit svg { color: var(--hot); }
 #results summary.new svg:first-child { color: var(--hot); }
 #results svg:has(+ .good) { color: var(--ok); }
-#results div:has(> .row):not(.live) { color: var(--dim); } /* still to come */
+#results div:has(> .row):not(.live) { color: var(--dim); } /* not started yet */
 .course > :is(.part, .row) { margin-left: 32px; }
 .part ul { margin: 0; padding: 0 0 8px 32px; list-style: none; }
 .part li { position: relative; padding: 4px 0; }
@@ -196,7 +196,7 @@ details[open] > summary svg:last-child { transform: rotate(180deg); }
 .part > .text { margin: 0 0 8px 24px; }
 .part a { color: inherit; text-decoration: none; }
 .part a:hover, .part a:focus-visible { color: var(--link); text-decoration: underline; }
-/* Questions and answers */
+/* Help page */
 [data-state=help] main { max-width: 640px; margin: auto; }
 [data-state=help] h1 { margin-bottom: 28px; }
 #answers { width: 100%; }
@@ -214,7 +214,7 @@ details[open] > summary svg:last-child { transform: rotate(180deg); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 1100px) { #corner { position: static; align-self: flex-end; margin-top: auto; } }
 @media (max-width: 960px) { #page { grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); } #flow { padding: 0 6px; } }
-/* One under the other: the button, the courses and the options */
+/* Single column: the main button, then the courses, then the options */
 @media (max-width: 720px) {
   body:not([data-state=none]) { & #page { grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); } & #right { display: contents; } & :is(#left, #right > *) { grid-column: 1 / -1; } & #left { order: 1; margin-top: 16px; } & :is(#options, #notes) { order: 2; } }
   .tile { width: 130px; } #flow { height: 113px; } #sum { bottom: calc(100% - 38px); font-size: 13px; }

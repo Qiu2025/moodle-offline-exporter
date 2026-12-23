@@ -6,9 +6,9 @@ import { chosen, page, root } from './page.js';
 import { placeName, prepare, state } from './state.js';
 
 /** @type {string | null} */
-let copyOf = null; // the course whose own copy was chosen as the folder, which is not remembered for others
+let copyOf = null; // id of the course whose own folder was chosen as the destination. That choice is not remembered for other courses
 
-// The folder is remembered, so that the next export takes one click
+// Updates the page after the folder changes
 function setPlace(dir) {
   page.place = dir || null; prepare();
 }
@@ -23,14 +23,14 @@ export async function choosePlace() {
   if (!copyOf) await store('readwrite', s => s.put(home, 'folder')).catch(console.error);
   setPlace(home);
 }
-// The folder of a copy can only be used for its own course
+// A course folder can only be used for that course, so go back to the remembered folder if the selection changes
 export async function ownPlace() { if (copyOf && (chosen.size > 1 || !chosen.has(copyOf))) { copyOf = null; setPlace(await store('readonly', s => s.get('folder'))); } }
-// The chosen folder, if it still exists and the user allows access to it
+// => the chosen folder, or null if it no longer exists or the user denies access to it
 export async function openPlace() {
   if (await page.place.requestPermission({ mode: 'readwrite' }) !== 'granted') { $('hint').textContent = t('needFolder'); return null; }
   try { await page.place.keys().next(); return page.place; } catch { const gone = placeName(); state('idle'); setPlace(null); $('hint').textContent = t('folderGone', gone); return null; } // moved or deleted
 }
 $('change').onclick = () => choosePlace().catch(refused);
-// Closed without choosing a folder. The browser may have rejected it, which it does not report
+// Handles a folder picker that was closed without a choice. The browser may have rejected the folder, but it does not say so
 export function refused(e) { if (e.name !== 'AbortError') console.error(e); $('hint').textContent = page.place ? '' : t('newFolder'); }
 export const ready = store('readonly', s => s.get('folder')).then(setPlace).catch(() => {});

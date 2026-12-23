@@ -16,7 +16,7 @@ import { Tabs } from './tabs.js';
 
 // Exports one course: downloads it with the crawler, and then turns its pages into a copy that works offline
 export class Exporter {
-  title = ''; // of the course
+  title = ''; // course title
   /** @type {Counts} */
   count = { pages: 0, files: 0, bytes: 0, reused: 0 };
   /** @type {ExportReport} */
@@ -29,7 +29,7 @@ export class Exporter {
     const { count, report } = this;
     const rules = new Rules(root, course), stopper = new Stopper(), outline = new Outline();
     const net = new Network({ rules, stopper, ui });
-    /** @type {Disk} */ // these refer to each other, so their types cannot be inferred
+    /** @type {Disk} */ // these objects refer to each other, so their types cannot be inferred
     const disk = new Disk({ stopper, inUse: key => crawler.recs.has(key) });
     const tabs = new Tabs({ rules, stopper, interactive });
     /** @type {ExportState} */
@@ -45,7 +45,7 @@ export class Exporter {
   }
 
   stop(why) { this.stopper.stop(why); this.tabs.close(); this.crawler.wake(); }
-  // Stopped, but what was already downloaded still makes a working copy
+  // The export was stopped, but the pages already downloaded are turned into a working copy
   finishEarly() { this.partial = true; this.stopper.reset(); this.ui.log(t('finishing')); }
 
   async run() {
@@ -87,7 +87,7 @@ export class Exporter {
     this.ui.title(this.title);
     crawler.add(`${rules.root}/grade/report/user/index.php?id=${rules.course}`);
     try { await crawler.drain(); }
-    catch (e) { // stopped: create a working copy from what there is, unless there is already a complete one
+    catch (e) { // stopped: create a working copy from what was downloaded, unless a complete copy already exists
       if (!(e instanceof StopError) || this.state.last) throw e;
       this.finishEarly();
       for (const r of [...crawler.queue, ...crawler.later]) this.report.failed.push([this.outline.cms.get(r.cmid)?.name || r.key, r.key, t('notReached')]);
@@ -103,7 +103,7 @@ export class Exporter {
     while (reader.pending.size) { // documents take longer to read than to download
       const [[, done]] = reader.pending; ui.preparing(share * (1 - reader.pending.size / documents) || .001);
       try { this.stopper.check(); await this.stopper.orStop(done); }
-      catch (e) { if (!(e instanceof StopError) || state.last) throw e; this.finishEarly(); break; } // everything is saved except the search index
+      catch (e) { if (!(e instanceof StopError) || state.last) throw e; this.finishEarly(); break; } // only the search index will be incomplete
     }
     for (const path of ['assets/offline.js', 'assets/theme.js', state.index]) disk.taken.add(path);
     await this.tabs.close(); // every page has been read
@@ -141,7 +141,7 @@ export class Exporter {
   async complete(pages) {
     const { crawler, disk, state, report } = this;
     if (state.seen) for (const r of pages) if (r.path && !state.seen.has(r.key)) report.fresh.push([crawler.pageTitle(r), r.path, false, this.downloader.sectionOf(r)]);
-    if (Object.keys(state.prev).length && !state.written) await disk.remove('report.html'); // of versions before 1.13.1
+    if (Object.keys(state.prev).length && !state.written) await disk.remove('report.html'); // created by versions before 1.13.1
     state.written = await this.own(state.index, searchPage({ title: this.title, index: state.index, rows: crawler.contents() }), t('lostSearch')) ? state.index : null;
     const old = []; // indexes of earlier exports, or the empty one of this export if it was rejected
     try { for await (const name of (await disk.getDir('assets')).keys()) if (INDEXES.test(name) && 'assets/' + name !== state.written) old.push('assets/' + name); } catch { /* nothing was saved there */ }

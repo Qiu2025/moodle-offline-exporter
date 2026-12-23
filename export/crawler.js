@@ -6,8 +6,8 @@ import { LACKS, decode, outsideFile, safeName, watchable, whyNot } from './rules
 
 const lacks = why => LACKS.has(why) ? t(why) : '';
 
-// The file or address that a resource or URL page only wraps: "Click on … to open it", or a frame that shows it. Null if
-// the teacher added a description, in which case the page itself is worth saving
+// The target of a resource or URL page that only links to it ("Click on … to open it") or embeds it. Null if the teacher
+// added a description, in which case the page itself is saved
 function wrapped(doc, base) {
   for (const box of doc.querySelectorAll('#intro, #resourceintro, #urlintro, .activity-description')) {
     const said = box.cloneNode(true); said.querySelectorAll('.resourcedetails, .activity-information, [data-region="activity-information"], script, style').forEach(e => e.remove());
@@ -101,17 +101,17 @@ export class Crawler {
     try { await Promise.all(lanes); } catch (e) { this.stop(); await Promise.allSettled(lanes); throw e; }
   }
   wake() { const w = this.idle || []; this.idle = null; w.forEach(f => f()); }
-  // The record for what rec turned out to be after a redirect, or null if there is already another one for it
+  // Returns the record for the page or file that rec redirected to, or null if another record already covers it
   /** @param {Rec} rec @param {string} key @param {'page' | 'file'} kind @returns {Rec | null} */
   become(rec, key, kind) {
     rec.alias = key;
     const known = this.recs.get(key);
-    if (known) return known.from === rec ? known : null; // its own, from a failed attempt
+    if (known) return known.from === rec ? known : null; // created by an earlier, failed attempt of the same record
     /** @type {Rec} */
     const f = { ...rec, key, kind, alias: undefined, from: rec, status: 'done' };
     this.recs.set(key, f); return f;
   }
-  // Reports an item that was not opened if the copy lacks it. A link does not count, since it still leads to the original
+  // Reports an item that was not opened. why is empty for plain links, which are not reported because they still lead to the original
   leaveOut(name, url, why) { if (why) this.report.skipped.push([name, url, why]); }
 
   // ---------- Pages ----------
@@ -129,7 +129,7 @@ export class Crawler {
       }
       url = r.url;
     }
-    if (rec.mod === 'resource' || rec.mod === 'url') { // these can turn out to be a file; any other page is opened only once
+    if (rec.mod === 'resource' || rec.mod === 'url') { // these may turn out to be files, so request them first; other pages are only opened in a tab
       const r = await this.net.get(url);
       if (!isHtml(r.headers.get('content-type')) || this.rules.classify(r.url).kind === 'file') {
         const c = this.rules.classify(r.url); // mod/resource redirected to its file
@@ -155,8 +155,8 @@ export class Crawler {
       if (!rec) return;
     }
     if (!new RegExp(`(^|\\s)course-${this.rules.course}(\\s|$)`).test(snap.bodyClass)) {
-      if (/(^|\s)course-1(\s|$)/.test(snap.bodyClass)) { rec.path = rec.html = null; return; } // a page of the site itself, such as its contact page
-      throw new SkipError(''); // of another course
+      if (/(^|\s)course-1(\s|$)/.test(snap.bodyClass)) { rec.path = rec.html = null; return; } // a site page, such as the contact page
+      throw new SkipError(''); // belongs to another course
     }
     rec.html = snap.html; rec.url = snap.url; rec.title = snap.title;
     rec.path = rec.key === this.rules.courseUrl ? 'index.html' : this.disk.unique('pages/' + this.pageName(rec.key));
@@ -167,7 +167,7 @@ export class Crawler {
     this.count.pages++;
     this.ui.log(this.pageTitle(rec), 'i-page');
   }
-  // Loads a page in a tab, and tries again if it fails
+  // Loads a page in a tab, retrying if it fails
   async load(tab, url) {
     for (let i = 0; ; i++) {
       let err;
@@ -206,7 +206,7 @@ export class Crawler {
     for (const el of doc.querySelectorAll('a[href],area[href]')) {
       if (el.closest('.commands,.usermenu')) continue;
       const u = abs(el.getAttribute('href'), base);
-      if (!u || (el.closest('footer,#page-footer,.navbar') && this.rules.classify(u).mod)) continue; // the same on every page of the site
+      if (!u || (el.closest('footer,#page-footer,.navbar') && this.rules.classify(u).mod)) continue; // site-wide links that appear on every page
       if (!this.add(u, ctxOf(el)) && el.closest('#region-main,[role="main"],main')) this.addExternal(u, { ...ctxOf(el), where: this.pageTitle(rec) });
     }
     for (const el of doc.querySelectorAll('video[src],audio[src],source[src],track[src],iframe[src],embed[src],object[data]')) {
@@ -214,7 +214,7 @@ export class Crawler {
       if (!u) continue;
       if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track') this.addExternal(u, { ...ctxOf(el), where: this.pageTitle(rec) });
       const why = /^i?frame$/.test(el.localName) && this.rules.classify(u).kind === 'internal' && this.rules.whyBlocked(u, this.interactive);
-      if (why && !this.recs.has(u)) { this.recs.set(u, { key: u, status: 'skipped' }); this.leaveOut(this.pageTitle(rec), u, lacks(why) || t('outside')); } // the page has a gap in its place rather than a link
+      if (why && !this.recs.has(u)) { this.recs.set(u, { key: u, status: 'skipped' }); this.leaveOut(this.pageTitle(rec), u, lacks(why) || t('outside')); } // the page would show a gap here instead of a link
     }
     for (const f of doc.querySelectorAll('iframe[srcdoc]')) {
       const d = new DOMParser().parseFromString(f.getAttribute('srcdoc'), 'text/html');
@@ -223,7 +223,7 @@ export class Crawler {
   }
 
   // ---------- Results ----------
-  // Where an address leads in the copy
+  // Resolves an address to its location in the copy
   /** @param {string} url @returns {{ path?: string, external?: string } | null} */
   resolve(url) { // => { path } | { external } | null
     const c = this.rules.classify(url);
@@ -233,7 +233,7 @@ export class Crawler {
     for (let i = 0; r?.alias && i < 5; i++) r = this.recs.get(r.alias);
     return r?.path ? { path: r.path } : r?.external ? this.resolve(r.external) || { external: r.external } : null;
   }
-  // How to refer to an item that could not be saved
+  // Display name of an item that could not be saved
   /** @param {Rec} r */
   nameOf(r) {
     const file = decode(new URL(r.key).pathname.split('/').pop());

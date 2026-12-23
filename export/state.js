@@ -5,7 +5,7 @@ import { safeName } from './rules.js';
 export const STATE = 'export-data.json';
 export const LIBRARY = 'Moodle.html';
 
-// The state an export saved in its folder, or null
+// The state that an earlier export saved in this folder, or null
 /** @param {FileSystemDirectoryHandle} dir @returns {Promise<SavedState | null>} */
 export async function readState(dir) {
   try { return JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { return null; }
@@ -33,13 +33,13 @@ export class ExportState {
   /** @type {Record<string, SavedFile>} */
   prev = {};    // saved by every earlier export
   /** @type {SavedState | null} */
-  last = null;  // the last complete export, and from it: since (date), before (paths of its files), seen (keys of its pages)
+  last = null;  // the last complete export. Derived from it: since (its date), before (paths of its files), seen (keys of its pages)
   title = '';
-  folder = ''; // name of the folder of the copy
+  folder = ''; // folder name of the copy
   /** @type {string | undefined} */
   since;
   /** @type {string | null} */
-  written = null; // the search index in the folder
+  written = null; // path of the search index in the folder
   finished = false;
 
   // pages(): keys of the pages saved in this export
@@ -56,7 +56,7 @@ export class ExportState {
       this.folder = n > 1 ? `${name} (${n})` : name;
       let dir, empty = true;
       try { dir = await parent.getDirectoryHandle(this.folder, { create: true }); }
-      catch (e) { if (e.name === 'TypeMismatchError') continue; throw e; } // a file has that name
+      catch (e) { if (e.name === 'TypeMismatchError') continue; throw e; } // the name is taken by a file
       const saved = await readState(dir);
       for await (const _ of dir.keys()) { empty = false; break; }
       if (!empty && saved?.course !== this.courseUrl) continue;

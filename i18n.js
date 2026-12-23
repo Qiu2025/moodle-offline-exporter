@@ -1,4 +1,4 @@
-// The texts of _locales. English is the only language there and the fallback; dates and numbers follow the text, not the browser.
+// Messages from _locales, where English is the only language. Dates and numbers use the language of the messages, not of the browser.
 export const t = (key, ...args) => chrome.i18n.getMessage(key, args.map(String));
 
 export function translatePage() {

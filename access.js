@@ -1,8 +1,8 @@
-// Access to every site, which only "Files from other sites" needs, and only while exporting
+// Access to all sites. Only the "Include external files" option needs it, and only during an export
 export const EVERYWHERE = ['http://*/*', 'https://*/*'];
 
-// Gives it back, and takes away the rules for the tabs of an export and the tabs, unless one is running: the last
-// one may have been cut short
+// Cleans up after an export, which may have been interrupted: closes its tabs, removes its request rules and revokes
+// access to all sites. Does nothing while an export is running
 export const giveBack = () => navigator.locks.request('export', { ifAvailable: true }, async lock => {
   if (!lock) return;
   const rules = await chrome.declarativeNetRequest.getSessionRules();

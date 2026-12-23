@@ -1,4 +1,4 @@
-// The text inside documents, for the search in the copy. Everything is read here, on the user's computer.
+// Extracts the text of documents for the search index. Everything is processed locally.
 
 const MAX_FILE = 80 * 1048576, MAX_PART = 50 * 1048576, MAX_TEXT = 1500000, PATIENCE = 60000;
 const PLAIN = /\.(txt|md|csv|tex|py|java|c|h|cpp|hpp|cs|js|ts|sql|r|m|sh|asm|s|vhd|vhdl|v|hs|ml|php|kt|go|rs)$/i;
@@ -9,7 +9,7 @@ export async function documentText(blob, name) {
   const ext = (name.match(/\.(\w+)$/) || [])[1]?.toLowerCase();
   const read = ext === 'pdf' ? pdf : OFFICE[ext] ? b => office(b, OFFICE[ext]) : PLAIN.test(name) && blob.size < 1048576 ? b => b.text() : null;
   if (!read) return '';
-  try { return tidy(await read(blob)); } catch { return ''; } // damaged or with a password: its name can still be found
+  try { return tidy(await read(blob)); } catch { return ''; } // damaged or password-protected: it can still be found by name
 }
 const tidy = text => text.replace(/[^\S\f]+/g, ' ').replace(/ ?\f ?/g, '\f').trim().slice(0, MAX_TEXT);
 
@@ -20,7 +20,7 @@ async function pdf(blob) {
   lib ??= import(vendored('pdf.min.mjs')).then(m => { m.GlobalWorkerOptions.workerSrc = vendored('pdf.worker.min.mjs'); return m; });
   const task = (await lib).getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false, disableFontFace: true, verbosity: 0 });
   const pages = []; let length = 0, late = false;
-  const timer = setTimeout(() => { late = true; task.destroy(); }, PATIENCE); // what was read until then still counts
+  const timer = setTimeout(() => { late = true; task.destroy(); }, PATIENCE); // keep the pages read so far
   try {
     const doc = await task.promise;
     for (let n = 1; n <= doc.numPages && length < MAX_TEXT; n++) {
@@ -70,7 +70,7 @@ async function unzip(blob) {
       const from = start + 30 + head.getUint16(26, true) + head.getUint16(28, true), data = blob.slice(from, from + size);
       const stream = method === 8 ? data.stream().pipeThrough(new DecompressionStream('deflate-raw')) : data.stream();
       const chunks = []; let total = 0;
-      for await (const c of stream) { total += c.length; if (total > MAX_PART) break; chunks.push(c); } // a tiny file can unpack to gigabytes
+      for await (const c of stream) { total += c.length; if (total > MAX_PART) break; chunks.push(c); } // guards against ZIP bombs
       return new Blob(chunks).text();
     }]);
     p += 46 + n + u16(30) + u16(32);

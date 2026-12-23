@@ -85,7 +85,7 @@ export class Assets {
     const p = await this.save(u, true);
     return p ? relPath(from, p) : u;
   }
-  // Waits for the stylesheets, which can add others while they are completed
+  // Waits for all stylesheets, including those added along the way
   async finish() { for (const s of this.sheets) await (this.hurry ? s.done.catch(() => (s.done = s.run())) : s.done); }
   settled() { return Promise.allSettled(this.sheets.map(s => s.done)); }
 }

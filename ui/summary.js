@@ -2,7 +2,7 @@ import { t } from '../i18n.js';
 import { line } from './dom.js';
 import { filesOf, missingOf } from './format.js';
 
-// The row of a course. one: it is the only one, so the headline already says what is wrong
+// The result row of a course. one: set if it is the only course, in which case the headline already shows the problem
 /** @param {Result} r @param {Result | false} [one] */
 export function summary(r, one) {
   if (!r.ex) return line('i-alert', r.label, one ? '' : r.error, 'wrong');

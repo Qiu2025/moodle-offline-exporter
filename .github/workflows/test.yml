@@ -32,14 +32,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Export in a real browser
         shell: bash # with pipefail
-        # Chromium itself has crashed here now and then, a few seconds after starting. Only then, one more try; failed tests are not repeated
+        # Chromium occasionally crashes a few seconds after starting. Retry once in that case only; failed tests are never retried
         run: |
           npm run test:browser 2>&1 | tee "$RUNNER_TEMP/out" && exit
           grep -q 'browser has been closed' "$RUNNER_TEMP/out" || exit 1
           echo "::warning::Chromium crashed: $(grep -m1 -o 'FATAL:.*' "$RUNNER_TEMP/out" || echo 'no details')"
           npm run test:browser
 
-  # Publishes a release whenever main carries a version that has none yet
+  # Publishes a release when main contains a version that has not been released yet
   release:
     if: github.event_name == 'push'
     needs: test
@@ -54,7 +54,7 @@ jobs:
       - name: Package and publish
         run: |
           version=$(jq -r .version manifest.json)
-          if gh release view "v$version" > /dev/null 2>&1; then echo "v$version is already out"; exit 0; fi
+          if gh release view "v$version" > /dev/null 2>&1; then echo "v$version has already been released"; exit 0; fi
           name=moodle-offline-exporter
           mkdir "$name"
           cp -r manifest.json ./*.js ./*.html ./*.css export ui icons _locales vendor "$name"

@@ -8,18 +8,18 @@ import { counts, meter, say } from './progress.js';
 import { headline, placeName, state, title } from './state.js';
 import { summary } from './summary.js';
 
-// What is new in the copy of a course, and what is missing from it
+// The new and missing items of a course
 /** @param {Result} r @param {() => void} retry */
 function parts(r, retry) {
   const { report } = r.ex;
-  const label = (name, url) => { // a file that was never opened has only its address
+  const label = (name, url) => { // files that were never opened have no name, only an address
     if (name && !/^https?:/.test(name)) return name;
     try { const u = new URL(url || name); return decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || u.hostname); } catch { return name || url; }
   };
   const part = (icon, text, cls, rows, open, last) => {
     if (!rows.length) return null;
     const seen = {}, list = make('ul', '', ...rows.map(([name, url, note, old]) => {
-      const text = label(name, url), nth = seen[text + note] = (seen[text + note] || 0) + 1; // several videos of a page have its name
+      const text = label(name, url), nth = seen[text + note] = (seen[text + note] || 0) + 1; // several videos on a page can share its name
       const a = make(/^https?:/.test(url) ? 'a' : 'span', '', nth > 1 ? `${text} (${nth})` : text);
       if (a.localName === 'a') { a.href = url; a.title = url; a.target = '_blank'; a.rel = 'noreferrer'; }
       const mark = old && make('span', 'mark', glyph('i-retry'), make('span', 'sr', t('updated'))); if (mark) mark.title = t('updated');
@@ -28,7 +28,7 @@ function parts(r, retry) {
     const all = make('details', 'part', make('summary', cls, ...line(icon, text, String(rows.length)), glyph('i-more')), list, fewer(list), last);
     all.open = open; return all;
   };
-  // Trying again does not bring what is gone or not for this user
+  // Retrying cannot recover items that no longer exist or that the user has no access to
   let again = null;
   if (!r.partial && report.failed.some(([, , why]) => why !== t('notThere') && why !== t('noAccess'))) {
     again = make('button', 'text', t('retry')); again.type = 'button';
@@ -38,11 +38,11 @@ function parts(r, retry) {
     part('i-alert', t('failed'), 'bad', report.failed, true, again),
     ...report.lost.map(([file, why, effect]) => limit(effect, why, file)),
     part('i-new', t('fresh'), 'new', [...report.fresh].sort((a, b) => Number(a[2]) - Number(b[2])).map(([name, path, old, section]) => [name, path, section, old]), !report.failed.length),
-    r.since && !r.fresh && r.failed && make('div', 'row', ...line('i-new', t('nothingNew', day(r.since)))), // else the headline says it
+    r.since && !r.fresh && r.failed && make('div', 'row', ...line('i-new', t('nothingNew', day(r.since)))), // otherwise the headline says so
     part('i-file', t('leftOut'), '', report.skipped),
   ].filter(Boolean);
 }
-// Something that does not work in the copy because one of its own files was blocked. No course content is missing
+// A feature that does not work because one of the copy's own files was blocked. No course content is missing
 const limit = (effect, why, file) => { const row = make('div', 'row limit', ...line('i-alert', effect, why)); row.title = file; return row; };
 
 // Shows how the export ended. kept: the result of writeLibrary. retry(): exports the chosen courses again
@@ -50,13 +50,13 @@ const limit = (effect, why, file) => { const row = make('div', 'row limit', ...l
 export function finish(results, kept, retry) {
   const bad = results.filter(r => r.error || r.partial), one = results.length === 1 && results[0];
   const sum = f => results.reduce((n, r) => n + (r.ex ? f(r) : 0), 0), missing = sum(r => r.failed);
-  if (bad.length) { // trying again is for the courses that are missing
+  if (bad.length) { // select only the incomplete courses, so that they can be retried
     chosen.clear(); bad.forEach(r => chosen.add(r.id));
     q.set('pick', [...chosen].join()); history.replaceState(null, '', '?' + q);
   } else { page.best = 100; meter(); }
-  // Of several courses, the headline counts those that lack something: as many as are marked in the list
+  // For several courses, the headline counts the incomplete ones, which matches the number marked in the list
   const lacking = results.filter(r => r.error || r.partial || r.failed).length, count = one ? missing : lacking;
-  // stopped: nothing was changed. bad: there is no complete copy. some: there is one, without as many as the headline says
+  // stopped: nothing was changed. bad: there is no complete copy. some: the copy is complete except for the items in the headline
   const [end, head] = one && one.error ? one.error === t('stopped') ? ['stopped', t('stopped')] : ['bad', t('notSaved')]
     : one && one.partial ? ['bad', t('notFinished')]
     : !one && lacking ? [bad.length < results.length ? 'some' : 'bad', unfinishedOf(lacking)]
@@ -72,7 +72,7 @@ export function finish(results, kept, retry) {
   say(one && end === 'bad' && one.error || ''); $('now').hidden = !$('now').textContent;
 
   counts({ pages: sum(r => r.ex.count.pages), files: sum(r => r.ex.count.files), bytes: sum(r => r.ex.count.bytes), reused: sum(r => r.ex.count.reused) });
-  if (!one && !kept?.page && sum(() => 1)) $('hint').textContent = t('openEach'); // there is no list of courses to open
+  if (!one && !kept?.page && sum(() => 1)) $('hint').textContent = t('openEach'); // there is no course list page to open
   if (one?.ex && page.place.name !== one.folder) $('place-name').title = `${placeName()} / ${one.folder}`;
 
   $('results').replaceChildren();

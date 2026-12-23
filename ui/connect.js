@@ -6,19 +6,19 @@ import { keep, page, q } from './page.js';
 import { state, title } from './state.js';
 
 /** @type {() => Promise<void>} */
-export let openMoodle; // goes to the Moodle whose address the user typed
+export let openMoodle; // connects to the Moodle site at the address the user entered
 
-// Opened outside Moodle: continue automatically as soon as a tab shows one that the extension can access. Otherwise ask for
-// its address and look for it in a separate tab, which the user sees only if they have to log in
+// Used when the extension is opened outside Moodle. Continues automatically as soon as an accessible tab shows a Moodle site.
+// Otherwise asks for its address and opens it in a background tab, which is shown only if the user needs to log in
 export async function findMoodle() {
-  let gone = false, called = false; // called: the user was sent to a tab from here, so bring them back
+  let gone = false, called = false; // called: this page sent the user to another tab, so it must bring them back
   /** @type {{ id: number, host: string, url: string, root: string, sent?: string, shown?: boolean, timer?: ReturnType<typeof setTimeout> } | null} */
-  let mine = null; // the tab opened from here: { id, host, root: its Moodle once known, sent: to log in, shown, timer }
-  const tried = new Map(); // tab -> its address and when to look at it again
+  let mine = null; // the tab opened by this page. root: its Moodle site, once known. sent: the site whose login page was opened. shown: the user has seen it
+  const tried = new Map(); // tab id -> its address, and when it may be inspected again
   const inspect = async tab => {
     const last = tried.get(tab.id);
     if (last && last.url === tab.url && last.until > Date.now()) return false;
-    tried.set(tab.id, { url: tab.url, until: Date.now() + 8000 }); // a tab that is frozen or in between pages may never answer
+    tried.set(tab.id, { url: tab.url, until: Date.now() + 8000 }); // a frozen or navigating tab may never respond
     const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', injectImmediately: true, func: detect }).catch(() => []);
     return r?.result?.root ? r.result : false;
   };
@@ -30,8 +30,8 @@ export async function findMoodle() {
     const { list: courses, ...rest } = found; keep(rest.root, JSON.parse(courses));
     location.replace('app.html?' + new URLSearchParams(rest)); return true;
   };
-  // Every tab on its own, so that one that does not answer does not hold up the rest. True once one shows Moodle:
-  // the one used last, if it answers soon after the first
+  // Inspects all tabs in parallel, so that an unresponsive one does not delay the others. => true once a Moodle site is found.
+  // Prefers the most recently used tab, if it responds shortly after the first
   const look = async () => {
     const known = (await chrome.permissions.getAll()).origins.filter(o => !/^(\*|https?):\/\/\*\//.test(o));
     const tabs = known.length ? await chrome.tabs.query({ url: known, discarded: false }) : [];
@@ -43,7 +43,7 @@ export async function findMoodle() {
     return go(first);
   };
 
-  // What the screen shows: start (the address), seek, several (Moodles to choose from), signin, or course (none is known yet)
+  // Steps: start (enter the address), seek (searching), several (choose a site), signin (log in), course (open a course)
   const step = s => {
     state('none'); document.body.dataset.step = s;
     title({ several: t('whichMoodle'), signin: t('logInFirst'), course: t('openACourse') }[s] || t('appName'));
@@ -59,32 +59,32 @@ export async function findMoodle() {
     $('status').textContent = s === 'start' ? '' : s === 'seek' ? t('looking') : page.name;
   };
   const wrong = text => { $('wrong').textContent = text; $('wrong').hidden = !text; $('address').ariaInvalid = String(!!text); };
-  // Forget the tab opened from here, and close it if the user never saw it
+  // Stops tracking the tab opened by this page, and closes it if the user never saw it
   const leave = () => { if (!mine) return; clearTimeout(mine.timer); if (!mine.shown) chrome.tabs.remove(mine.id).catch(() => {}); mine = null; };
   const startAgain = (text = '') => { leave(); step('start'); wrong(text); $('address').focus(); $('address').select(); };
   const show = () => { mine.shown = called = true; chrome.tabs.update(mine.id, { active: true }); };
-  // The user is needed in the tab. It is brought to them once, and not if they are doing something else by now
+  // The user needs to do something in the tab. Switches to it only once, and only if they are still on this page
   const need = s => { if (document.body.dataset.step !== s) { step(s); $('go').focus(); } if (!mine.shown && !document.hidden) show(); };
   const send = path => { const at = mine; chrome.tabs.update(at.id, { url: path }).catch(() => {}); settle(8000); };
 
-  // Once the tab has come to rest: is it a Moodle, does it want a login, or does it only link to some?
+  // Once the tab has settled, check whether it shows a Moodle site, a login page or a page that links to Moodle sites
   const settle = ms => { clearTimeout(mine.timer); mine.timer = setTimeout(judge, ms); };
   const judge = async () => {
     const at = mine, here = () => !gone && mine === at;
     const seen = chrome.scripting.executeScript({ target: { tabId: at.id }, world: 'MAIN', injectImmediately: true, func: detect, args: [true] })
-      .then(([r]) => r.result, e => ({ error: /error/i.test(e.message) ? 'no-answer' : 'elsewhere' })); // elsewhere: on a site without access, such as one to log in
+      .then(([r]) => r.result, e => ({ error: /error/i.test(e.message) ? 'no-answer' : 'elsewhere' })); // elsewhere: a site the extension cannot access, such as an external login page
     const r = await Promise.race([seen, new Promise(r => setTimeout(r, 12000, { error: 'no-answer' }))]);
-    if (!here() || !r) return; // on to another page, which is looked at in its turn
+    if (!here() || !r) return; // the tab has navigated to another page, which will be checked separately
     if (r.root) return go(r);
     if (r.at && r.error !== 'not-moodle') at.root = r.at;
     if (r.error === 'not-course') return need('course');
     if (r.error === 'not-logged-in' && at.sent !== at.root) {
       at.sent = at.root;
-      if (!/\/login\//.test((await chrome.tabs.get(at.id)).url)) return here() && send(at.root + '/login/index.php'); // its front page is for everyone
+      if (!/\/login\//.test((await chrome.tabs.get(at.id)).url)) return here() && send(at.root + '/login/index.php'); // the home page may be public, so open the login page
       if (!here()) return;
     }
     if (at.root || r.error === 'elsewhere') return need('signin');
-    if (at.shown) return; // the user is on their way
+    if (at.shown) return; // the user is still logging in
     if (r.error === 'no-answer') return startAgain(t('noAnswer'));
     const sites = await moodlesIn([...r.links, [new URL('/moodle/', at.url).href, '']]);
     if (!here()) return;
@@ -103,18 +103,18 @@ export async function findMoodle() {
   chrome.tabs.onUpdated.addListener((id, change) => {
     if (!change.status && !change.url) return;
     tried.delete(id); look();
-    if (id === mine?.id) settle(change.status === 'complete' ? 800 : 8000); // a page may send on to another, and some never finish loading
+    if (id === mine?.id) settle(change.status === 'complete' ? 800 : 8000); // allow for redirects, and for pages that never finish loading
   });
   chrome.tabs.onRemoved.addListener(id => { if (id === mine?.id && !gone) { mine.shown = true; startAgain(); } });
   addEventListener('pagehide', leave);
   const soon = () => Promise.race([look(), new Promise(r => setTimeout(r, 2500))]);
-  addEventListener('focus', look); setInterval(look, 1500); // a login goes through several pages, and some never finish loading
-  // Opened from the icon on a Moodle after all: this page has nothing left to wait for
+  addEventListener('focus', look); setInterval(look, 1500); // poll as well, since a login can involve several pages and some never finish loading
+  // The user opened the extension from a Moodle page instead, so this page is no longer needed
   new BroadcastChannel('moodle').onmessage = async () => { if (mine?.shown && !gone) { gone = true; chrome.tabs.remove((await chrome.tabs.getCurrent()).id); } };
 
-  // Without access the browser does not tell which pages are open, so ask for it for this one address
+  // The extension cannot see a tab's address without access to its site, so request access to this address only
   $('address').value = (q.get('at') || localStorage.root || '').replace(/^https:\/\//, '');
-  $('address').oninput = () => { if (document.body.dataset.step === 'seek') { leave(); step('start'); } wrong(''); }; // another address after all
+  $('address').oninput = () => { if (document.body.dataset.step === 'seek') { leave(); step('start'); } wrong(''); }; // the user is entering a different address
   $('site-change').onclick = () => startAgain();
   openMoodle = async () => {
     const now = document.body.dataset.step;
@@ -131,7 +131,7 @@ export async function findMoodle() {
     mine = { id: tab.id, host: u.host, url: u.href, root: again ? root : '' }; settle(8000);
   };
   $('connect').onsubmit = e => { e.preventDefault(); openMoodle(); };
-  // Shown only if there is no Moodle to go on with, so that it does not flash by
+  // Show this step only if no open tab has a Moodle site, to avoid a flash
   if (await soon()) return;
   step('start'); $('address').focus();
 }

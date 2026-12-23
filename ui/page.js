@@ -1,8 +1,8 @@
-// What the modules of the export page share
+// State shared by the modules of the export page
 export const q = new URLSearchParams(location.search);
 export const root = q.get('root');
 const course = q.get('course');
-// The user's courses: [id, name]. Kept in the session rather than in the address, which stays in the browser's history
+// The user's courses: [id, name]. Kept in session storage rather than in the URL, which would be saved in the browser history
 export const keep = (at, courses) => { sessionStorage.list = JSON.stringify({ root: at, courses }); };
 if (q.get('from')) {
   const got = await chrome.runtime.sendMessage(q.get('from')).catch(() => null);
@@ -11,7 +11,7 @@ if (q.get('from')) {
 /** @type {[id: string, name: string][]} */
 export let list = [];
 try { const kept = JSON.parse(sessionStorage.list); if (kept.root === root) list = kept.courses; } catch { /* only the open course is offered */ }
-if (course) list = [list.find(c => c[0] === course) || [course, q.get('name') || `Moodle ${course}`], ...list.filter(c => c[0] !== course)]; // the open one comes first
+if (course) list = [list.find(c => c[0] === course) || [course, q.get('name') || `Moodle ${course}`], ...list.filter(c => c[0] !== course)]; // the open course comes first
 export const chosen = new Set((q.get('pick') || course || '').split(',').filter(id => list.some(c => c[0] === id)));
 
 export const page = {

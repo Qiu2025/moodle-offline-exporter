@@ -1,34 +1,34 @@
-// Which links belong to the course and are safe to open with GET.
-// An allowlist, not a blocklist, so nothing can start a quiz, delete a post or log the user out.
+// Decides which links belong to the course and are safe to open.
+// This is an allowlist rather than a blocklist, so that no link can start a quiz, delete a post or log the user out.
 
-// Parameters of view.php kept besides id, per activity
+// Parameters of view.php to keep in addition to id, by activity type
 const VIEW_PARAMS = {
   book: ['chapterid'], forum: ['f', 'p'], wiki: ['pageid'], data: ['d', 'page', 'rid'],
   glossary: ['page'], resource: ['redirect'],
 };
-// Activities known to be safe to open: Moodle only records the visit
+// Activity types that are safe to open, since Moodle only records the visit
 const SAFE = new Set(['assign', 'bigbluebuttonbn', 'book', 'chat', 'choice', 'data', 'feedback', 'folder', 'forum', 'glossary',
   'h5pactivity', 'imscp', 'label', 'page', 'quiz', 'resource', 'subsection', 'survey', 'url', 'wiki', 'workshop',
-  // Common plugins whose view.php was read: without a form or a sesskey it only shows the page and records the visit
+  // Common plugins, whose source was checked: without a form or sesskey, view.php only shows the page and records the visit
   'attendance', 'choicegroup', 'journal', 'lightboxgallery', 'questionnaire', 'scheduler']);
 
-const LISTED = /^(lti|lesson|scorm)$/; // may not be opened, but the page that lists them is safe
+const LISTED = /^(lti|lesson|scorm)$/; // must not be opened, but the pages that list them are safe
 
-// What the copy lacks because it was not opened. Each has a message that says why. The other reasons not to open something
-// are about links: they lead to another site or do something in Moodle, so nothing is missing from the copy
+// Reasons that mean something is missing from the copy. Each is also the key of a message that explains it. The other
+// reasons apply to links that open another site or change something in Moodle, so nothing is missing without them
 export const LACKS = new Set(['mayStart', 'unknownType']);
 // Why an activity must not be opened, or null if it may be
 export function whyNot(mod, interactive) {
   if (SAFE.has(mod)) return null;
-  if (/^(lti|zoom|googlemeet|teamsmeeting|webexactivity)$/.test(mod)) return 'sendsData';                                  // opening it logs the user in to an outside site
-  if (mod === 'lesson' || mod === 'scorm') return interactive ? null : 'mayStart'; // may start a timer or an attempt
-  return 'unknownType';                                                   // another plugin: no telling what a visit does
+  if (/^(lti|zoom|googlemeet|teamsmeeting|webexactivity)$/.test(mod)) return 'sendsData';                                  // opening it sends the user's details to another service
+  if (mod === 'lesson' || mod === 'scorm') return interactive ? null : 'mayStart'; // opening it may start a timer or an attempt
+  return 'unknownType';                                                   // other plugins: the effects of a visit are unknown
 }
 
-// Text of an address, as it is if it is badly encoded
+// Decodes a URL component, or returns it unchanged if it is malformed
 export const decode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 
-// The path of an address with the plain characters that were written in code, which the server reads the same
+// The path of a URL with percent-encoded ASCII characters decoded, since the server treats both forms alike
 const plain = url => new URL(url).pathname.replace(/%[0-7][0-9a-f]/gi, decodeURIComponent);
 
 const pick = (sp, names) => {
@@ -44,16 +44,16 @@ export class Rules {
     this.courseUrl = `${this.root}/course/view.php?id=${this.course}`;
   }
 
-  // Images, styles and fonts come from any site, but on Moodle only from scripts that serve files:
-  // a page could name another script as an image, to have it called with the user's session
+  // Images, styles and fonts may come from any site, but on Moodle only from scripts that serve files. Otherwise, a page
+  // could use another script as an image source to have it requested with the user's session
   isAsset(url) {
     if (!url.startsWith(this.root + '/')) return true;
     const script = plain(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^.*?\.php(?=\/|$)/i);
     return !script || /^\/(theme\/\w+|pluginfile|tokenpluginfile|user\/pix|filter\/\w+\/\w+|lib\/editor\/\w+\/loader|h5p\/\w+)\.php$/.test(script[0]);
   }
 
-  // The same allowlist as filters for the browser, which applies them before a request leaves: a course page can
-  // redirect to an activity, or hold one in a frame, that no link shows
+  // The same allowlist as URL filters, which the browser applies before sending a request. This covers activities that a
+  // course page redirects to or embeds in a frame, which checking links would miss
   filters(interactive) {
     const at = path => `|${this.root}/mod/${path}`;
     return {
@@ -62,7 +62,7 @@ export class Rules {
         ...['lti', 'lesson', 'scorm'].map(m => at(m + '/index.php')), ...(interactive ? [at('lesson/*.php'), at('scorm/*.php')] : [])],
     };
   }
-  // Why the browser was told not to open an address, as the name of a message, or null if it was not
+  // The reason the filters block an address, or null if they do not
   whyBlocked(url, interactive) {
     const m = url.startsWith(this.root + '/mod/') && plain(url).slice(new URL(this.root).pathname.replace(/\/$/, '').length).match(/^\/mod\/(\w+)\/([\w/]+)\.php/);
     if (!m) return null;
@@ -86,7 +86,7 @@ export class Rules {
     };
     const no = { kind: 'internal', key: u.href };
 
-    if (path === '/pluginfile.php') { // the server has slash arguments turned off
+    if (path === '/pluginfile.php') { // the server does not support slash arguments
       const f = sp.get('file');
       return f ? { kind: 'file', key: `${bare}?file=${encodeURIComponent(f)}` } : no;
     }
@@ -117,7 +117,7 @@ export class Rules {
   }
 }
 
-// Where a file on another site can be downloaded, or null if the link is not to a file
+// The download address of a file on another site, or null if the link does not lead to a file
 const FILE = /\.(pdf|docx?|pptx?|ppsx|xlsx?|od[tsp]|rtf|txt|csv|epub|zip|rar|7z|tgz|gz|mp3|m4a|wav|mp4|m4v|webm|mov)$/i;
 export function outsideFile(href) {
   let u;
@@ -144,11 +144,11 @@ export function outsideFile(href) {
 // The name in a Content-Disposition header, or ''
 export function headerName(value) {
   const star = (value || '').match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-  if (star) try { return decodeURIComponent(star[1].trim()); } catch { /* badly encoded */ }
+  if (star) try { return decodeURIComponent(star[1].trim()); } catch { /* malformed encoding */ }
   return ((value || '').match(/filename\s*=\s*"([^"]*)"|filename\s*=\s*([^;]+)/i) || []).slice(1).find(Boolean)?.trim() || '';
 }
 
-// Addresses that work without logging in, such as private feeds, must not end up in the copy
+// Whether an address contains a token or session key, such as a private feed. These must never be written to the copy
 export const hasSecret = url => /\/(rss\/file|tokenpluginfile)\.php|[?&](authtoken|token|wstoken|key|sesskey)=|sesskey%3D/i.test(url);
 
 // /pluginfile.php/CTX/COMPONENT/AREA/[ITEM/]dir/name  =>  its parts
@@ -165,7 +165,7 @@ export function parsePluginfile(key) {
 export function safeName(name, max = 80) {
   let s = String(name).normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, '')
     .replace(/[<>:"/\\|?*]/g, '-').replace(/~/g, '-').replace(/\s+/g, ' ').trim();
-  if (/\.(url|lnk|scf)$/i.test(s)) s += '.txt'; // the browser refuses to write shortcuts and the system's own files
+  if (/\.(url|lnk|scf)$/i.test(s)) s += '.txt'; // browsers do not allow shortcuts and system files to be written
   const ext = (s.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0];
   let base = ext ? s.slice(0, -ext.length) : s;
   base = [...base].slice(0, Math.max(8, max - ext.length)).join('').replace(/^\.+/, '').replace(/[. ]+$/, '');
@@ -178,7 +178,7 @@ export const relPath = (from, to) => {
   return '../'.repeat(up) + to.split('/').map(encodeURIComponent).join('/');
 };
 
-// The player of a YouTube video does not work on a page of its own: the address of its page does
+// YouTube's embedded player does not work when opened directly, so link to the video page instead
 export function watchable(href) {
   let u; try { u = new URL(href); } catch { return href; }
   const id = /(^|\.)youtube(-nocookie)?\.com$/.test(u.hostname) && u.pathname.match(/^\/embed\/(?!videoseries)([\w-]{11})$/);

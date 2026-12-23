@@ -18,7 +18,7 @@ export function pageText(html) {
 export class DocumentReader {
   pending = new Map(); // path -> Promise
   limit = limiter(2);
-  // idle(): whether the export has stopped, so that no more documents are read
+  // idle(): whether to skip the remaining documents because the export was stopped
   /** @param {Pick<ExportParts, 'disk'> & { idle: () => boolean }} options */
   constructor({ disk, idle }) { this.disk = disk; this.idle = idle; }
 

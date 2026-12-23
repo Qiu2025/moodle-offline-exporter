@@ -3,7 +3,7 @@ import { $, fewer, glyph, make } from './dom.js';
 import { day, lines } from './format.js';
 import { page, root } from './page.js';
 
-// What was exported from this browser, most recent first. It is stored only here, and the user can clear it
+// The export history, most recent first. It is stored only in this browser, and the user can clear it
 /** @returns {HistoryEntry[]} */
 export function past() { try { return JSON.parse(localStorage.history).filter(e => e?.date); } catch { return []; } }
 /** @param {Result[]} results @param {HistoryEntry[]} courses */
@@ -13,15 +13,15 @@ export function remember(results, courses) {
     const { pages, files, bytes, reused } = r.ex.count;
     all.push({ root, id: r.id, name: r.label, date, folder: page.place?.name || r.folder, pages, files, reused, mb: +(bytes / 1048576).toFixed(1), fresh: r.fresh, failed: r.failed, partial: r.partial });
   }
-  // Those saved to the folder before the history existed
+  // Add courses saved to the folder before the history existed
   for (const c of courses) if (!all.some(e => e.root === c.root && e.id === c.id)) all.push(c);
   localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100));
 }
-// Shown only until a Moodle is known: after that, the course list says when each one was saved
+// Shows the history until a Moodle site is known. After that, the course list shows when each course was last saved
 export function showPast() {
   const all = past(), s = document.body.dataset.state;
   $('history').hidden = s !== 'none' || !all.length;
-  const last = all.filter((e, i) => all.findIndex(o => o.root === e.root && o.id === e.id) === i); // of each course, only the last time
+  const last = all.filter((e, i) => all.findIndex(o => o.root === e.root && o.id === e.id) === i); // only the latest export of each course
   $('entries').replaceChildren(...last.map(e => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), bad = e.partial ? t('unfinished') : e.failed ? `${t('failed')}: ${e.failed}` : '';
     n.textContent = e.name; when.textContent = day(e.date); when.title = new Date(e.date).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });

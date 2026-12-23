@@ -10,7 +10,7 @@ import { prepare, state } from './ui/state.js';
 
 translatePage();
 
-// Light or dark: follows the system until the user chooses
+// Follow the system colour scheme until the user chooses one
 $('theme').onclick = () => {
   const dark = (localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
   document.documentElement.dataset.theme = localStorage.theme = dark ? 'light' : 'dark';
@@ -29,9 +29,9 @@ $('go').onclick = () => {
   else if (s === 'none') openMoodle();
 };
 
-// Show nothing until the last folder is known, so that the page does not change while the user is looking at it
+// Wait for the last folder to load before showing anything, to avoid a layout shift
 await Promise.race([ready, new Promise(r => setTimeout(r, 1000))]);
-giveBack().catch(console.error); // from an interrupted export
+giveBack().catch(console.error); // in case the last export was interrupted
 if (!root || !list.length) findMoodle();
 else {
   new BroadcastChannel('moodle').postMessage('found');

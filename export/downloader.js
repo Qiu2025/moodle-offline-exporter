@@ -113,7 +113,7 @@ export class Downloader {
     }
     rec.path = path; this.count.files++; if (same) this.count.reused++; this.reader.read(rec);
     if (!same || this.state.broughtLately(rec.key)) this.isNew(rec);
-    if (Date.now() - this.state.noted > NOTE) { this.state.noted = Date.now(); this.state.save().catch(() => {}); } // in case the browser is closed
+    if (Date.now() - this.state.noted > NOTE) { this.state.noted = Date.now(); this.state.save().catch(() => {}); } // in case the browser is closed during the export
     this.ui.log(path.split('/').pop(), 'i-file');
   }
 }

@@ -1,10 +1,10 @@
 import { t } from '../i18n.js';
 import { DiskError, RefusedError, STALL, sameFile, within } from './common.js';
 
-// Only for opening and closing a file: an interrupted download is a different error, and is retried
+// Detects blocked files. Only used to open and close files, since an AbortError while writing means that the download was interrupted
 const refusable = work => work.catch(e => { throw e.name === 'AbortError' ? new RefusedError(t('blocked')) : e; });
 
-// The folder of the copy
+// Reads and writes files in the folder of the copy
 export class Disk {
   /** @type {FileSystemDirectoryHandle} */
   root = null;         // set once the folder is known
@@ -31,7 +31,7 @@ export class Disk {
   async open(path) { return refusable((await this.handle(path)).createWritable()); }
   close(writable) { return refusable(writable.close()); }
   async write(path, data) {
-    const once = () => within(STALL, this.attempt(async () => { // antivirus software can hold a file for a long time
+    const once = () => within(STALL, this.attempt(async () => { // antivirus software can lock a file for a long time
       const w = await this.open(path);
       try { await w.write(data); await this.close(w); } catch (e) { await w.abort().catch(() => {}); throw e; }
     }));

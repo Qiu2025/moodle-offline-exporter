@@ -3,9 +3,9 @@ import { POLICY, abs, noHash } from './common.js';
 import { clean } from './clean.js';
 import { hasSecret, relPath, watchable } from './rules.js';
 
-const ownTitle = el => /^((youtube )?video player)?$/i.test(el.title.trim()) ? '' : el.title.trim(); // of an embedded video
+const ownTitle = el => /^((youtube )?video player)?$/i.test(el.title.trim()) ? '' : el.title.trim(); // title of an embedded video, unless it is the player's default
 
-// The address that a click on the element opens in a window
+// The address that the element opens in a new window when clicked
 export const popup = el => { const m = (el.getAttribute('onclick') || '').match(/window\.open\(\s*['"]([^'"]+)['"]/); return m && m[1].replace(/\\\//g, '/'); };
 
 // Turns a captured page into one that works offline
