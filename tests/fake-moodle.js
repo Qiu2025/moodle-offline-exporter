@@ -145,7 +145,8 @@ export async function startMoodle() {
         <iframe src="${site.root}/mod/lti/launch.php?id=77"></iframe><a href="${site.root}/mod/someplugin/index.php?id=7">x</a><a href="#secci%F3n">x</a><a data-toggle="collapse" href="#%F3">x</a>
         <video src="${site.root}/tokenpluginfile.php/TOKEN1/1/v.mp4"></video>
         <a href="${site.root}/rss/file.php/1/TOKEN1/mod_forum/1/rss.xml">RSS</a><img src="${site.root}/tokenpluginfile.php/TOKEN1/1/user/icon/x.gif">
-        <img src="${site.root}/mod/url/view.php?id=99&amp;redirect=1"><p data-key="SECRET1">SECRET1</p>`);
+        <img src="${site.root}/mod/url/view.php?id=99&amp;redirect=1"><p data-key="SECRET1">SECRET1</p>
+        <p style="background:url(${site.root}/tokenpluginfile.php/TOKEN1/1/bg.png)">x</p><style>@font-face{font-family:y;src:url(${site.root}/tokenpluginfile.php/TOKEN1/1/y.woff2)}</style>`);
       case '/mod/page/view.php?id=10': return go('/mod/lesson/view.php?id=33');
       case '/mod/url/view.php?id=11&forceview=1': return page('Enlace hostil', `<div class="urlworkaround"><a href="javascript:window.hacked=1">abrir</a></div>`);
       case '/mod/lesson/view.php?id=33':

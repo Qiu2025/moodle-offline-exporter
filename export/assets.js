@@ -72,18 +72,19 @@ export class Assets {
   async cssRef(ref, base, from) {
     if (!ref || /^(data:|#|about:|blob:)/.test(ref)) return null;
     const u = abs(ref, base); if (!u) return null;
+    const original = hasSecret(u) ? 'data:,' : u; // used if the file cannot be saved
     if (this.rules.isAsset(u) && /\/font\.php\/|\.(woff2?|ttf|otf|eot)(\?|#|$)/i.test(u)) {
       if (/\.(eot|svg)(\?|#|$)/i.test(u)) return 'data:,';
       const k = withoutHash(u);
-      if (this.skipDownloads) return (this.fonts.get(k) || Promise.resolve(u)).catch(() => u);
+      if (this.skipDownloads) return (this.fonts.get(k) || Promise.resolve(original)).catch(() => original);
       if (!this.fonts.has(k)) this.fonts.set(k, this.limit(async () => {
         const r = await this.net.get(k); const blob = new Blob([await this.net.bytes(r)], { type: r.headers.get('content-type') || '' });
         return new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
-      }).catch(e => { if (e instanceof StopError) throw e; return u; }));
+      }).catch(e => { if (e instanceof StopError) throw e; return original; }));
       return this.fonts.get(k);
     }
     const p = await this.save(u, true);
-    return p ? relPath(from, p) : u;
+    return p ? relPath(from, p) : original;
   }
   // Waits for all stylesheets, including those added along the way
   async finish() { for (const s of this.sheets) await (this.skipDownloads ? s.done.catch(() => (s.done = s.run())) : s.done); }
