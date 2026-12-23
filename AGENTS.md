@@ -43,12 +43,17 @@ visual elements, not through a pile of text.
 - Show it before writing it: an icon, a shape, a colour or a position first, and
   words only for what those cannot say.
 - One main action per screen. What is secondary is folded or left out.
-- A drawing does not explain itself: each part has its name under it. The course
-  and its folder stay in the same place from the first click to the end, and the
-  state is written under them, over the button.
+- A drawing does not explain itself: each part has its name under it. The courses
+  are on the left and the folder on the right, in two equal columns. The drawings
+  and the main button stay in the same place from the first click to the end, and
+  the name under the courses says how it is going.
 - Use the structures there are before making another, so that every screen looks
-  known: under the button there is always one list, and its rows open in place.
-  No dialogs.
+  known: the courses are always the list on the left, and its rows open in place.
+  No dialogs, and no lines or boxes to separate things: space does that.
+- What an option includes is said in one line under it, always visible, not on
+  hover. Longer answers go to the help page, as questions a user would ask.
+- What may cost the user a grade is not turned on by one click: a red panel in its
+  place says what can happen, and its main button is the no.
 - Only the page scrolls, never a list inside it. A long list to read starts with
   its first rows and a button for the rest, and the main button stays in sight.
 - Say things in the user's words, short, and name the result rather than the

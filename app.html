@@ -16,7 +16,6 @@
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500zM13.5 3v5.500H19"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500v5.500M12 16.400v.1"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.500M12 7.600v.1"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.500c0 4.5 3 7.8 7 9.5 4-1.7 7-5 7-9.500V6z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
@@ -24,7 +23,7 @@
   <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 4v5M12 15v5M4 12h5M15 12h5M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
-  <symbol id="i-options" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.700 9.700a2.400 2.400 0 1 1 3.500 2.100c-.8.4-1.200.9-1.200 1.700M12 16.400v.1"/></symbol>
   <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
   <symbol id="i-wait" viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 1-8.500 8.500"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
@@ -37,65 +36,63 @@
     <div id="site" hidden><svg aria-hidden="true"><use href="#i-page"/></svg><b id="site-name"></b><button type="button" id="site-change" class="text" data-text="changeSite"></button></div>
     <ul id="sites" aria-labelledby="ask" hidden></ul>
   </div>
-  <section id="scene" hidden>
-    <div id="from">
+  <div id="page">
+    <section id="from">
       <svg class="tile" viewBox="-10 -4 160 128" aria-hidden="true">
         <path id="stack" d="M11 14V6a8 8 0 0 1 8-8h125a8 8 0 0 1 8 8v88a8 8 0 0 1-8 8h-4"/>
         <rect y="14" width="140" height="104" rx="10"/><path d="M0 34h140M10 24h.1M18 24h.1M26 24h.1"/>
         <g class="cards"><rect x="13" y="46" width="51" height="26" rx="5"/><path d="M21 55h28M21 63h17"/><rect x="76" y="46" width="51" height="26" rx="5"/><path d="M84 55h28M84 63h20"/><rect x="13" y="82" width="51" height="24" rx="5"/><path d="M21 94h24"/><rect x="76" y="82" width="51" height="24" rx="5"/><path d="M84 94h30"/></g>
         <g id="badge"><circle cx="70" cy="76" r="27"/><use id="why" x="56" y="62" width="28" height="28"/></g>
       </svg>
-      <h1 id="title"></h1>
-      <small id="from-note" class="note"></small>
-    </div>
-    <div id="flow" role="progressbar" data-label="progress"></div>
-    <div id="to">
+      <h1 id="title" data-text="yourCourses"></h1>
+      <h2 id="head" tabindex="-1" hidden></h2>
+    </section>
+    <div id="way"><p id="sum"></p><div id="flow" role="progressbar" data-label="progress"></div></div>
+    <section id="to">
       <svg class="tile" viewBox="-10 -4 160 128" role="img" data-label="folder">
         <path id="box" d="M0 32a9 9 0 0 1 9-9h34l12 13h76a9 9 0 0 1 9 9v64a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9z"/>
         <path id="plus" d="M70 62v32M54 78h32"/>
         <path id="saved" d="m52 78 13 13 24-27"/><path id="warn" d="M70 58v22M70 95v.1"/>
-        <g id="last"><path d="m32 73 5 5 9-10"/><text x="54" y="79"></text></g>
         <g id="edit"><circle cx="131" cy="112" r="17"/><path d="m124 119 1.500-5.500 9-9 4 4-9 9z"/></g>
         <g id="count"><circle cx="131" cy="30" r="17"/><text x="131" y="36"></text></g>
       </svg>
       <b id="place-name"></b>
-      <small id="to-note" class="note"></small>
-      <button id="view" class="text" data-text="openCopy" hidden></button>
       <small id="example" data-text="folderExample"></small>
-      <span id="last-text" class="sr"></span>
       <button id="change" data-title="change" data-label="change"></button>
-    </div>
-  </section>
-  <h2 id="head" tabindex="-1" hidden></h2>
-  <p id="now" hidden></p>
-  <div id="bar"><button id="go"><svg aria-hidden="true"><use id="glyph" href="#i-save"/></svg><span id="go-text"></span></button></div>
-  <p id="hint" role="status"></p>
-  <section id="menu" hidden>
-    <details id="courses" name="menu">
-      <summary><svg aria-hidden="true"><use href="#i-page"/></svg><span class="pair"><b data-text="courses"></b><small id="picked"></small></span><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
-      <label class="pick"><input type="checkbox" id="all"><span data-text="selectAll"></span></label>
-      <div id="list"></div>
-    </details>
-    <details id="options" name="menu">
-      <summary><svg aria-hidden="true"><use href="#i-options"/></svg><b data-text="options"></b><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
-      <label><span><b data-text="images"></b><small data-text="imagesHint"></small></span><input type="checkbox" id="ext"></label>
-      <label><span><b data-text="lessons"></b><small data-text="lessonsHint"></small></span><input type="checkbox" id="inter" aria-describedby="risks"></label>
-      <ul id="risks" class="points"><li><svg aria-hidden="true"><use href="#i-clock"/></svg><span data-text="riskTimer"></span></li><li><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-text="riskAttempt"></span></li><li><svg aria-hidden="true"><use href="#i-eye"/></svg><span data-text="riskSeen"></span></li></ul>
-      <label><span><b data-text="maxLabel"></b></span><input type="number" id="max" min="1" placeholder="∞"> MB</label>
-    </details>
-    <details id="history" name="menu">
-      <summary><svg aria-hidden="true"><use href="#i-clock"/></svg><b data-text="history"></b><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
-      <ul id="entries"></ul>
-      <button type="button" id="forget" class="text" data-text="forget"></button>
-    </details>
-    <details id="about" name="menu">
-      <summary><svg aria-hidden="true"><use href="#i-shield"/></svg><b data-text="about"></b><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
-      <ul class="points"><li><svg aria-hidden="true"><use href="#i-eye"/></svg><span data-text="aboutLog"></span></li><li><svg aria-hidden="true"><use href="#i-done"/></svg><span data-text="aboutTicks"></span></li><li><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-text="aboutNever"></span></li><li><svg aria-hidden="true"><use href="#i-folder"/></svg><span data-text="aboutCopy"></span></li></ul>
-    </details>
-  </section>
-  <section id="results" hidden><ol id="steps"><li><svg aria-hidden="true"><use href="#i-done"/></svg><b data-text="phase1"></b><small></small></li><li><svg aria-hidden="true"><use href="#i-done"/></svg><b data-text="phase2"></b><small></small></li></ol></section>
+    </section>
+    <section id="left">
+      <p id="now" hidden></p>
+      <div id="courses">
+        <header id="count-all"><span id="picked"></span><button type="button" id="all" class="text"></button></header>
+        <div id="list"></div>
+      </div>
+      <div id="results" hidden><ol id="steps"><li><svg aria-hidden="true"><use href="#i-done"/></svg><b data-text="phase1"></b><small></small></li><li><svg aria-hidden="true"><use href="#i-done"/></svg><b data-text="phase2"></b><small></small></li></ol></div>
+    </section>
+    <section id="right">
+      <button id="go"><svg aria-hidden="true"><use id="glyph" href="#i-save"/></svg><span id="go-text"></span></button>
+      <button id="view" class="text" data-text="openCopy" hidden></button>
+      <p id="hint" role="status"></p>
+      <div id="options">
+        <label class="pick"><input type="checkbox" id="ext"><span><span data-text="external"></span><small data-text="externalHint"></small></span></label>
+        <label class="pick"><input type="checkbox" id="cap"><span><span data-text="capBefore"></span> <input type="number" id="max" min="1" value="100" data-label="capLabel"> MB<small data-text="capHint"></small></span></label>
+        <label class="pick risky"><input type="checkbox" id="inter"><span><span data-text="lessons"></span><small data-text="lessonsHint"></small></span></label>
+        <div id="risks" role="group" aria-labelledby="risk-head" hidden>
+          <h3 id="risk-head"><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-text="riskHead"></span></h3>
+          <ul><li data-text="riskTimer"></li><li data-text="riskAttempt"></li><li data-text="riskSeen"></li></ul>
+          <div><button type="button" id="risk-no" data-text="riskNo"></button><button type="button" id="risk-yes" class="text" data-text="riskYes"></button></div>
+        </div>
+      </div>
+      <ul id="notes"><li><svg aria-hidden="true"><use href="#i-eye"/></svg><span data-text="aboutLog"></span></li><li><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-text="aboutCopy"></span></li></ul>
+      <details id="history">
+        <summary><svg aria-hidden="true"><use href="#i-clock"/></svg><b data-text="history"></b><svg aria-hidden="true"><use href="#i-more"/></svg></summary>
+        <ul id="entries"></ul>
+        <button type="button" id="forget" class="text" data-text="forget"></button>
+      </details>
+    </section>
+  </div>
   <div id="corner">
-    <button id="theme" data-title="theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
+    <a id="help" href="help.html" target="_blank" data-title="help" data-label="help"><svg aria-hidden="true"><use href="#i-help"/></svg></a>
+    <button id="theme" data-title="theme" data-label="theme"><svg aria-hidden="true"><use href="#i-theme"/></svg></button>
   </div>
   <p id="status" class="sr" role="status"></p>
 </main>

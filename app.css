@@ -5,77 +5,76 @@
 [hidden] { display: none !important; }
 body:not([data-state]) { visibility: hidden; } /* until it is known what to show */
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
-main { min-height: 100vh; max-width: 640px; margin: auto; display: flex; flex-direction: column; align-items: center; }
+main { min-height: 100vh; margin: auto; display: flex; flex-direction: column; align-items: center; }
 h1 { margin: 0 0 48px; font-size: 26px; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 html { scrollbar-gutter: stable; }
-#bar { flex: none; display: flex; justify-content: center; width: 100%; }
-/* It stays at hand while a long list is read */
-:is([data-state=idle], [data-state=folder]) { & #bar { position: sticky; top: 0; z-index: 1; margin: 8px 0 -16px; padding: 16px 0; background: var(--bg); } & #go { margin-top: 0; } }
-
 /* The main button says what it does, and what is going on is written above it */
-#go { flex: none; display: flex; justify-content: center; align-items: center; gap: 10px; min-width: min(280px, 100%); height: 48px; margin-top: 24px; padding: 0 24px; border: 0; border-radius: 24px; background: light-dark(#b85500, #ff9838); color: light-dark(#fff, #23211f); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+#go { flex: none; display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: light-dark(#b85500, #ff9838); color: light-dark(#fff, #23211f); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 #go svg { width: 22px; height: 22px; }
 #go:hover:enabled { filter: brightness(1.08); }
 #go:disabled { background: var(--line); color: var(--dim); cursor: default; }
 #go:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
-[data-state=run] #go { min-width: 0; height: 40px; padding: 0 20px 0 14px; border: 1px solid var(--edge); background: none; color: var(--fg); font-size: 15px; font-weight: 400; gap: 6px; }
+[data-state=run] #go { border: 1px solid var(--edge); background: none; color: var(--fg); font-weight: 400; }
 [data-state=run] #go:hover { filter: none; background: var(--line); }
-#head { flex: none; margin: 32px 0 0; font-size: 28px; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; }
 #head:focus { outline: none; }
-#now { max-width: 100%; min-height: 24px; margin: 12px 0 0; color: var(--dim); text-align: center; }
-[data-end] #now { max-width: 480px; text-wrap: balance; overflow-wrap: anywhere; }
+#now { margin: 0 0 12px; color: var(--dim); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 /* First the course is downloaded, then the copy is prepared: one under the other, each with its own bar, and a tick when it is over */
-#steps { margin: 0; padding: 2px 50px 20px 54px; list-style: none; font-size: 13px; }
+#steps { margin: 0; padding: 0 0 14px 32px; list-style: none; font-size: 13px; }
 #steps li { position: relative; display: flex; gap: 16px; padding: 0 0 9px 22px; color: var(--dim); }
 #steps li + li { margin-top: 12px; }
 #steps b { flex: none; font-weight: 400; }
 #steps small { flex: 1; min-width: 0; overflow: hidden; font-size: inherit; text-align: right; text-overflow: ellipsis; text-wrap: nowrap !important; }
-#steps li::before { content: ""; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border: 1.5px solid var(--edge); border-radius: 50%; }
+#steps li::before { content: ""; position: absolute; left: 0; top: 2px; width: 12px; height: 12px; border: 1.5px solid var(--edge); border-radius: 50%; }
 #steps li::after { content: ""; position: absolute; left: 22px; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--hot) var(--p, 0%), var(--line) 0); }
-#results #steps svg { display: none; position: absolute; left: -2px; top: 2px; width: 16px; height: 16px; color: var(--ok); stroke-width: 2.4; }
+#results #steps svg { display: none; position: absolute; left: -2px; top: 0; width: 16px; height: 16px; color: var(--ok); stroke-width: 2.4; }
 #steps [aria-current] b { color: var(--fg); font-weight: 500; }
 #steps [aria-current]::before { border-color: var(--hot); border-top-color: transparent; animation: turn 1s linear infinite; }
 #results #steps .past { &::before { display: none; } & svg { display: block; } &::after { background: var(--ok); } }
 #results .live .row svg { color: var(--hot); }
-#hint { max-width: 440px; margin: 12px 0 0; color: var(--dim); text-align: center; text-wrap: balance; }
+#hint { margin: 12px 0 0; color: var(--dim); text-align: center; text-wrap: balance; }
 #hint:empty { margin: 0; }
 
-/* What is saved on the left, where on the right. They have their name under them and stay in place until the end */
-#scene { flex: none; display: grid; grid-template-columns: 1fr 96px 1fr; width: 100%; text-align: center; }
-#from, #to { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.tile { width: 200px; max-width: 100%; overflow: visible; color: var(--dim); }
+/* The courses on the left, the folder on the right. What is under each one changes from choosing to the end, but the
+   drawings and the button stay where they are */
+#page { flex: none; display: grid; grid-template-columns: minmax(0, 410px) 100px minmax(0, 410px); justify-content: center; width: 100%; }
+#from, #to { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; margin-bottom: 22px; text-align: center; }
+#way { position: relative; }
+#left, #right { min-width: 0; }
+#left { grid-column: 1; }
+#right { grid-column: 3; position: sticky; top: 24px; align-self: start; } /* in sight while a long list is read */
+.tile { width: 168px; max-width: 100%; overflow: visible; color: var(--dim); }
 .cards { color: var(--hot); }
 .cards rect { fill: color-mix(in srgb, currentColor 12%, transparent); }
 body:not([data-many]) #stack { display: none; }
-#scene h1, #place-name { max-width: 100%; margin: 10px 0 0; font-size: 18px; font-weight: 600; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-#scene small { margin-top: 12px; color: var(--dim); font-size: 14px; }
-#scene .text { margin-top: 2px; }
+#title, #head, #place-name { max-width: 100%; margin: 8px 0 0; font-size: 18px; font-weight: 600; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; }
+#place-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#example { margin-top: 10px; color: var(--dim); font-size: 14px; }
+#sum { position: absolute; inset: auto 0 calc(100% - 52px); margin: 0; color: var(--dim); font-size: 14px; line-height: 1.5; text-align: center; white-space: pre; font-variant-numeric: tabular-nums; }
+#sum::first-line { color: var(--fg); }
+#view { display: block; margin: 10px auto 0; }
 #box { fill: color-mix(in srgb, currentColor 7%, transparent); }
 #plus { stroke-width: 4; }
-.tile text { fill: currentColor; stroke: none; font-size: 17px; font-weight: 500; }
-#last path { color: var(--ok); stroke-width: 2.6; }
-#scene .note { min-height: 42px; margin-top: 4px; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
-:is([data-state=idle], [data-state=folder]) .note { display: none; }
+.tile text { stroke: none; font-size: 17px; }
 /* The folder itself is the button to choose another */
 #change { position: absolute; inset: -8px 0; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
 #change:focus-visible { outline: 2px solid var(--link); }
 #to:has(#change:hover) .tile { color: var(--hot); }
-[data-end] #to-note:empty { display: none; }
 #edit circle { fill: var(--bg); }
 #edit path { stroke-width: 1.8; }
 body:not([data-state=idle]) #edit { display: none; }
 [data-state=folder] #to .tile { color: var(--hot); }
 [data-state=folder] #box { stroke-dasharray: 5 6; }
 body:not([data-state=folder]) #plus { display: none; }
-#flow { --bar: var(--hot); display: flex; align-items: center; height: 172px; }
+#flow { --bar: var(--hot); display: flex; align-items: center; height: 146px; padding: 0 12px; }
 #flow::before { content: ""; flex: 1; height: 5px; background: radial-gradient(circle, var(--edge) 0 2px, transparent 2.5px) 0 50% / 12px 5px repeat-x; opacity: .7; }
 #flow::after { content: ""; width: 9px; height: 9px; margin: 0 4px 0 -8px; border: solid var(--edge); border-width: 2px 2px 0 0; border-radius: 1px; transform: rotate(45deg); }
 
 /* While saving, what is on the left moves to the right. At the end, the way between them says how far it got */
 [data-state=run]:has(#steps li:first-child[aria-current]) #flow::before { background-image: radial-gradient(circle, var(--hot) 0 2px, transparent 2.5px); opacity: 1; animation: flow .8s linear infinite; }
 @keyframes flow { to { background-position-x: 12px; } }
+[data-state=run]:has(#steps li:first-child[aria-current]) #flow::after { border-color: var(--hot); }
 [data-end] #flow::before { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--bar) var(--p, 0%), var(--line) 0); opacity: 1; }
 [data-end] #flow::after { display: none; }
 :is([data-state=login], [data-state=offline]) .cards { opacity: .3; }
@@ -83,7 +82,7 @@ body:not([data-state=folder]) #plus { display: none; }
 #badge use { color: #23211f; stroke-width: 2; }
 body:not([data-state=login], [data-state=offline]) #badge, body:not([data-end=some]) #count { display: none; }
 #saved, #warn { stroke-width: 4; }
-body:not([data-end=ok], [data-end=some]) #saved, body:not([data-end=bad]) #warn, [data-state=run] #last, [data-state=login] #last, [data-state=offline] #last, [data-end]:not([data-end=stopped]) #last { display: none; }
+body:not([data-end=ok], [data-end=some]) #saved, body:not([data-end=bad]) #warn { display: none; }
 :is([data-end=ok], [data-end=some]) { & #to .tile { color: var(--ok); } & #flow { --bar: var(--ok); } }
 [data-end=bad] { & #to .tile { color: var(--bad); } & #flow { --bar: var(--bad); } }
 [data-end=stopped] #flow { --bar: var(--edge); }
@@ -91,46 +90,44 @@ body:not([data-end=ok], [data-end=some]) #saved, body:not([data-end=bad]) #warn,
 #count text { fill: var(--bg); font-weight: 700; text-anchor: middle; }
 
 /* Before saving */
-main { padding: max(24px, 20vh - 80px) 24px 32px; }
+main { padding: max(24px, 14vh - 62px) 24px 24px; }
 .text { padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--link); font: inherit; cursor: pointer; }
 .text:hover { text-decoration: underline; }
-.pick { display: flex; align-items: center; gap: 14px; padding: 10px 0; cursor: pointer; overflow-wrap: anywhere; }
-.pick:hover span { color: var(--link); }
-#list .pick { border-top: 1px solid var(--line); }
-#courses input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--hot); }
+#count-all { display: flex; justify-content: space-between; align-items: center; height: 40px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#count-all .text { margin-right: -8px; }
+.pick { display: flex; align-items: flex-start; gap: 14px; padding: 9px 0; line-height: 22px; cursor: pointer; overflow-wrap: anywhere; }
+.pick > span { flex: 1; min-width: 0; }
+.pick:hover > span { color: var(--link); }
+.pick [type=checkbox] { width: 18px; height: 18px; flex: none; margin: 2px 0 0; accent-color: var(--hot); cursor: pointer; }
+.pick small { display: block; color: var(--dim); font-size: 13.5px; line-height: 20px; }
+.pick time { flex: none; color: var(--dim); font-size: 13px; }
+#options { margin-top: 14px; }
+.risky small, #risk-head, #risk-yes { color: var(--bad); }
+.risky [type=checkbox] { accent-color: var(--bad); }
+#max { width: 60px; height: 24px; margin: -1px 2px; border: 1px solid var(--edge); border-radius: 7px; background: none; color: inherit; font: inherit; line-height: 22px; text-align: center; appearance: textfield; }
+#max::-webkit-inner-spin-button { display: none; }
+#risks { margin: 4px 0; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--bad) 10%, var(--bg)); }
+#risk-head { display: flex; gap: 10px; margin: 0; font-size: 15px; font-weight: 600; line-height: 22px; }
+#risk-head svg { width: 22px; height: 22px; flex: none; stroke-width: 2; }
+#risks ul { margin: 6px 0 12px; padding: 0 0 0 32px; font-size: 14px; list-style: none; line-height: 23px; }
+#risks div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-left: 32px; }
+#risk-no { height: 36px; padding: 0 18px; border: 0; border-radius: 18px; background: var(--fg); color: var(--bg); font: inherit; font-weight: 600; cursor: pointer; }
+#notes { margin: 14px 0 0; padding: 0; color: var(--dim); font-size: 14px; list-style: none; }
+#notes li { display: flex; gap: 14px; padding: 5px 0; }
+#notes svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+#max:focus-visible, #risk-no:focus-visible, .text:focus-visible, .pick [type=checkbox]:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 
-/* Options, history and privacy: rows that open in place, as those at the end */
-#menu > details > :not(summary) { margin: 0 50px 0 54px; }
-#menu > details > :last-child { margin-bottom: 14px; }
-.points { display: grid; gap: 14px; padding: 4px 0 6px; list-style: none; }
-.points li { display: flex; gap: 14px; }
-.points svg { width: 22px; height: 22px; flex: none; color: var(--hot); }
-#options > label:has(#inter:not(:checked)) + #risks { display: none; }
-#risks { padding: 2px 0 16px; }
-#entries { padding: 0; list-style: none; }
-#entries li + li { border-top: 1px solid var(--line); }
-#entries button { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 14px; width: 100%; padding: 10px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+/* What was saved from here, while no Moodle is known */
+#history { margin-top: 40px; }
+#entries { margin: 0; padding: 0; list-style: none; }
+#entries button { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 14px; width: 100%; padding: 8px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 #entries button:hover b { color: var(--link); text-decoration: underline; }
-#entries button:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; border-radius: 6px; }
+#entries button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; border-radius: 6px; }
 #entries b { font-weight: 400; overflow-wrap: anywhere; }
 #entries time { color: var(--dim); font-size: 13px; }
-#entries svg { width: 22px; height: 22px; color: var(--ok); }
+#entries svg { width: 18px; height: 18px; color: var(--ok); }
 #entries .bad { color: var(--bad); }
-#menu > details > .text { display: block; margin: 8px 0 0 46px; }
-#menu > details > .text:last-child { margin-bottom: 14px; }
-#options label { display: flex; align-items: center; gap: 8px; padding: 10px 0; color: var(--dim); cursor: pointer; }
-#options :is(label, ul) + label { border-top: 1px solid var(--line); }
-#options label > span { flex: 1; margin-right: 8px; }
-#options label b { display: block; color: var(--fg); font-weight: 500; }
-#options small { display: block; font-size: 13px; line-height: 1.4; }
-#options [type=checkbox] { position: relative; flex: none; width: 40px; height: 24px; margin: 0; appearance: none; border-radius: 12px; background: var(--edge); cursor: pointer; transition: background .15s; }
-#options [type=checkbox]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
-#options [type=checkbox]:checked { background: var(--hot); }
-#options [type=checkbox]:checked::before { transform: translateX(16px); }
-#max { width: 72px; height: 32px; border: 1px solid var(--edge); border-radius: 8px; background: none; font: inherit; color: var(--fg); text-align: center; appearance: textfield; }
-#max::-webkit-inner-spin-button { display: none; }
-#max::placeholder { color: var(--dim); }
-#options input:focus-visible, .text:focus-visible, #courses input:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+#history > .text { display: block; margin: 6px 0 0 24px; }
 
 /* Before a Moodle is known: its address, or what is needed in it */
 #mark { display: none; flex: none; margin-bottom: 24px; }
@@ -162,7 +159,8 @@ main { padding: max(24px, 20vh - 80px) 24px 32px; }
 #sites svg { width: 18px; height: 18px; flex: none; color: var(--dim); transform: rotate(-90deg); }
 #sites small { color: var(--dim); font-size: 13px; }
 
-[data-state=none] #go { width: 360px; max-width: 100%; margin-top: 16px; }
+[data-state=none] #page { display: block; width: 360px; max-width: 100%; margin-top: 16px; }
+[data-state=none] #right { position: static; }
 [data-state=none] #hint { margin-top: 16px; }
 #hint:has(img) { display: flex; align-items: center; gap: 12px; width: 320px; max-width: 100%; text-align: left; }
 #hint img { width: 32px; height: 32px; }
@@ -171,44 +169,55 @@ main { padding: max(24px, 20vh - 80px) 24px 32px; }
 [data-step=seek] #go svg { animation: turn 1s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 
-/* At the end: only what is new, and what is not in the copy */
-#results, #menu { flex: none; width: 100%; margin-top: 28px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-#results > * + *, #menu > * + *, .course .part { border-top: 1px solid var(--line); }
-.row, summary { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 11px 18px; }
-.row { padding-right: 50px; } /* the facts end where they do in a row that opens */
-#results svg, #menu summary svg { width: 22px; height: 22px; flex: none; color: var(--dim); }
-#results b, #menu summary b { font-weight: 500; overflow-wrap: anywhere; }
+/* Each course while it is saved, and at the end what is new and what is not in the copy */
+.row, summary { display: flex; align-items: flex-start; gap: 14px; padding: 9px 0; line-height: 22px; }
+#left .row > svg, summary > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--dim); stroke-width: 2; }
+#left b, summary b { font-weight: 400; overflow-wrap: anywhere; }
+summary b { flex: 1; }
 /* What it is on the left, one fact about it on the right */
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: baseline; gap: 0 20px; overflow-wrap: anywhere; line-height: 1.5; }
-#results small, #menu summary small { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; text-wrap: balance; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(55%); align-items: baseline; gap: 0 20px; overflow-wrap: anywhere; }
+#left small { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; text-wrap: balance; }
 .row > span, summary > span { flex: 1; min-width: 0; }
 summary { list-style: none; cursor: pointer; }
-summary:hover { background: color-mix(in srgb, var(--hot) 6%, transparent); }
-summary:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; border-radius: 16px; }
-summary svg:last-child { width: 18px !important; margin-left: auto; transition: transform .15s; }
+summary:hover b { color: var(--link); }
+summary:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; border-radius: 6px; }
+summary svg:last-child { transition: transform .15s; }
 details[open] > summary svg:last-child { transform: rotate(180deg); }
 #results summary.bad :is(b, svg:first-child), #results svg:has(+ .bad), #results .wrong small, #results svg:has(+ .wrong) { color: var(--bad); }
 #results .limit svg { color: var(--hot); }
 #results summary.new svg:first-child { color: var(--hot); }
 #results svg:has(+ .good) { color: var(--ok); }
-.part ul { margin: 0; padding: 0 50px 10px 54px; list-style: none; }
-.part li { position: relative; padding: 6px 0; }
-.mark { position: absolute; left: -34px; top: 8px; width: 18px; height: 18px; }
-#results .mark svg { display: block; width: 18px; height: 18px; }
-.part > .text { margin: 0 0 10px 46px; }
-.part li > :is(a, span) { padding: 1px 0; }
+#results div:has(> .row):not(.live) { color: var(--dim); } /* still to come */
+.course > :is(.part, .row) { margin-left: 32px; }
+.part ul { margin: 0; padding: 0 0 8px 32px; list-style: none; }
+.part li { position: relative; padding: 4px 0; }
+.mark { position: absolute; left: -32px; top: 6px; width: 18px; height: 18px; }
+#results .mark svg { display: block; width: 18px; height: 18px; color: var(--dim); }
+.part > .text { margin: 0 0 8px 24px; }
 .part a { color: inherit; text-decoration: none; }
 .part a:hover, .part a:focus-visible { color: var(--link); text-decoration: underline; }
-.course > .part { margin-left: 36px; }
+/* Questions and answers */
+[data-state=help] main { max-width: 640px; margin: auto; }
+[data-state=help] h1 { margin-bottom: 28px; }
+#answers { width: 100%; }
+#answers summary b { font-weight: 600; }
+#answers p { margin: 0 32px 8px 0; color: var(--dim); }
+#answers details[open] { margin-bottom: 14px; }
+#answers .text { margin-left: -8px; }
+#answers .text:disabled { color: var(--dim); text-decoration: none; cursor: default; }
 #corner { position: fixed; right: 20px; bottom: 20px; display: flex; gap: 4px; }
-#corner button { width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; background: none; color: var(--dim); cursor: pointer; }
+#corner > * { width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; background: none; color: var(--dim); cursor: pointer; }
 #corner svg { display: block; width: 20px; height: 20px; }
-#corner button:hover { background: var(--line); color: var(--fg); }
+#corner > :hover { background: var(--line); color: var(--fg); }
 
-#list time { margin-left: auto; flex: none; color: var(--dim); font-size: 13px; }
-#corner button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+#corner > :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 900px) { main { padding-top: 6vh; } [data-state=none] main { padding-top: calc(6vh + 82px); } #corner { position: static; align-self: flex-end; margin-top: auto; } }
-@media (max-width: 480px) { [data-state=none] main { padding-top: calc(6vh + 45px); } #scene { grid-template-columns: 1fr 44px 1fr; } #flow { height: 128px; } #scene h1, #place-name { font-size: 16px; -webkit-line-clamp: 4; } }
-@media (max-height: 700px) { main { padding-top: 6vh; } [data-state=none] main { padding-top: calc(6vh + 42px); } .tile { width: 150px; } #flow { height: 130px; } #head { margin-top: 20px; } }
+@media (max-width: 1100px) { #corner { position: static; align-self: flex-end; margin-top: auto; } }
+@media (max-width: 960px) { #page { grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); } #flow { padding: 0 6px; } }
+/* One under the other: the button, the courses and the options */
+@media (max-width: 720px) {
+  body:not([data-state=none]) { & #page { grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); } & #right { display: contents; } & :is(#left, #right > *) { grid-column: 1 / -1; } & #left { order: 1; margin-top: 16px; } & :is(#options, #notes) { order: 2; } }
+  .tile { width: 130px; } #flow { height: 113px; } #sum { bottom: calc(100% - 38px); font-size: 13px; }
+}
+@media (max-height: 700px) { [data-state=none] main { padding-top: calc(6vh + 42px); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

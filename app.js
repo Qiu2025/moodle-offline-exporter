@@ -15,7 +15,7 @@ if (q.get('from')) {
 }
 let list = [];
 try { const kept = JSON.parse(sessionStorage.list); if (kept.root === root) list = kept.courses; } catch { /* only the open course is offered */ }
-if (course && !list.some(c => c[0] === course)) list.unshift([course, q.get('name') || `Moodle ${course}`]);
+if (course) list = [list.find(c => c[0] === course) || [course, q.get('name') || `Moodle ${course}`], ...list.filter(c => c[0] !== course)]; // the open one comes first
 const chosen = new Set((q.get('pick') || course || '').split(',').filter(id => list.some(c => c[0] === id)));
 const LOOK = { // state -> [icon, name of the button]
   none: ['i-link', t('showCourses')], idle: ['i-save', ''], folder: ['i-folder', t('chooseFolder')], run: ['i-stop', t('stop')],
@@ -30,19 +30,19 @@ function state(s) {
   document.body.dataset.state = s; delete document.body.dataset.end;
   const [icon = '', label = ''] = LOOK[s], start = s === 'idle' || s === 'folder', going = /^(run|login|offline)$/.test(s);
   $('glyph').setAttribute('href', '#' + icon); $('go-text').textContent = label; $('go').disabled = false; $('go').hidden = s === 'done' && !view; $('view').hidden = s !== 'fail' || !view;
-  $('start').hidden = $('ask').hidden = s !== 'none'; $('scene').hidden = s === 'none';
-  $('change').hidden = $('last-text').hidden = !start; showPast(); $('flow').ariaHidden = !going;
+  $('start').hidden = $('ask').hidden = s !== 'none'; $('from').hidden = $('way').hidden = $('to').hidden = $('left').hidden = s === 'none';
+  $('change').hidden = $('courses').hidden = $('options').hidden = $('notes').hidden = !start; showPast(); $('flow').ariaHidden = !going;
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = '';
-  $('now').hidden = true; $('head').hidden = start || s === 'none';
-  if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || how()); if (going) $('results').hidden = s !== 'run';
+  $('now').hidden = true; $('head').hidden = start; $('title').hidden = !start;
+  if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || how()); $('results').hidden = start || s === 'none';
   $('status').textContent = s === 'login' || s === 'offline' ? $('head').textContent : '';
   tabTitle();
 }
 const headline = text => { $('head').textContent = text; };
 const percent = () => (Math.floor(part) / 100).toLocaleString(document.documentElement.lang, { style: 'percent' });
 const how = () => jobs.length > 1 ? t('nth', nth + 1, jobs.length) : t('savingOne');
-const title = text => { $(document.body.dataset.state === 'none' ? 'ask' : 'title').textContent = name = text; $('title').title = text; tabTitle(); };
+const title = text => { name = text; if (document.body.dataset.state === 'none') $('ask').textContent = text; tabTitle(); };
 // What there is to save, and where; the button asks for the folder first, so that each click leads to one question
 function prepare() {
   if (!/^(idle|folder)$/.test(document.body.dataset.state)) return;
@@ -50,9 +50,7 @@ function prepare() {
   const n = chosen.size, one = n === 1 && list.find(c => chosen.has(c[0]));
   title(one ? one[1] : n ? coursesOf(n) : t('yourCourses')); document.body.toggleAttribute('data-many', !one);
   $('place-name').textContent = $('place-name').title = placeName(); $('place-name').hidden = !place; $('change').title = place ? t('change') : t('chooseFolder'); $('change').ariaLabel = place ? `${t('change')}: ${placeName()}` : t('chooseFolder'); $('example').hidden = !!place;
-  $('from-note').textContent = $('to-note').textContent = '';
-  const last = place && one && past().find(e => e.root === root && e.id === one[0] && e.folder === place.name && !e.partial);
-  $('last').toggleAttribute('hidden', !last); $('last').lastElementChild.textContent = last ? day(last.date) : ''; $('last-text').textContent = last ? `${t('lastSaved')}: ${day(last.date)}` : '';
+  $('sum').textContent = '';
   if (place) { $('go-text').textContent = savesText(); $('go').disabled = !n; }
 }
 const placeName = () => place ? place.name || t('libraryTitle') : '';
@@ -227,10 +225,10 @@ function remember(results, courses) {
   for (const c of courses) if (!all.some(e => e.root === c.root && e.id === c.id)) all.push(c);
   localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100));
 }
-// Under the button, before saving. Without a Moodle there is only the history
+// Only while no Moodle is known: after that, the list of courses says when each was saved
 function showPast() {
   const all = past(), s = document.body.dataset.state;
-  $('menu').hidden = !(s === 'idle' || s === 'folder' || s === 'none' && all.length); $('history').hidden = !all.length; $('options').hidden = $('about').hidden = s === 'none'; $('courses').hidden = s === 'none' || list.length < 2;
+  $('history').hidden = s !== 'none' || !all.length;
   const last = all.filter((e, i) => all.findIndex(o => o.root === e.root && o.id === e.id) === i); // of each course, only the last time
   $('entries').replaceChildren(...last.map(e => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), when = document.createElement('time'), bad = e.partial ? t('unfinished') : e.failed ? `${t('failed')}: ${e.failed}` : '';
@@ -265,10 +263,10 @@ function listCourses() {
     if (last) { const d = make('time', '', '✓ ' + day(last.date)); d.title = t('lastSaved'); l.append(d); }
     $('list').append(l); return i;
   });
-  const count = () => { const n = chosen.size; $('all').checked = n === list.length; $('all').indeterminate = n > 0 && n < list.length; $('picked').textContent = t('picked', n, list.length); };
+  const count = () => { $('picked').textContent = t('picked', chosen.size, list.length); $('all').textContent = chosen.size === list.length ? t('selectNone') : t('selectAll'); };
   const refresh = () => { count(); prepare(); ownPlace(); };
-  $('all').onchange = () => { list.forEach(([id], n) => { if (boxes[n].checked = $('all').checked) chosen.add(id); else chosen.delete(id); }); refresh(); };
-  count();
+  $('all').onclick = () => { const on = chosen.size < list.length; list.forEach(([id], n) => { if (boxes[n].checked = on) chosen.add(id); else chosen.delete(id); }); refresh(); };
+  $('count-all').hidden = list.length < 2; count();
 }
 
 // Shows what is being saved. item: it was just saved, and there may be many in a second
@@ -326,11 +324,11 @@ function parts(r) {
 // Something the copy cannot do because a file of its own was blocked. Nothing of the course is missing
 const limit = (effect, why, file) => { const row = make('div', 'row limit', ...line('i-alert', effect, why)); row.title = file; return row; };
 
-// How a course of several ended
-function summary(r) {
-  if (!r.ex) return line('i-alert', r.label, r.error, 'wrong');
+// How a course ended. Of only one, the headline already says what is wrong
+function summary(r, one) {
+  if (!r.ex) return line('i-alert', r.label, one ? '' : r.error, 'wrong');
   const wrong = r.partial ? t('notFinished') : r.failed ? missingOf(r.failed) : '';
-  return line(wrong ? 'i-alert' : 'i-done', r.folder, wrong || filesOf(r.ex.count.files), wrong ? 'wrong' : 'good');
+  return line(wrong ? 'i-alert' : 'i-done', r.folder, wrong ? !one && wrong : filesOf(r.ex.count.files), wrong ? 'wrong' : 'good');
 }
 
 function finish(results, kept) {
@@ -357,33 +355,36 @@ function finish(results, kept) {
   $('count').lastElementChild.textContent = count > 99 ? '99+' : count;
   say(one && end === 'bad' && one.error || ''); $('now').hidden = !$('now').textContent;
 
-  $('from-note').textContent = sum(() => 1) ? lines(pagesOf(sum(r => r.ex.count.pages)), filesOf(sum(r => r.ex.count.files))) : '';
-  $('to-note').textContent = !one && !kept?.page && sum(() => 1) ? t('openEach') : ''; // only without a list of courses to open
+  counts(Object.fromEntries(['pages', 'files', 'bytes', 'reused'].map(k => [k, sum(r => r.ex.count[k])])));
+  if (!one && !kept?.page && sum(() => 1)) $('hint').textContent = t('openEach'); // there is no list of courses to open
   if (one?.ex && place.name !== one.folder) $('place-name').title = `${placeName()} / ${one.folder}`;
 
   $('results').replaceChildren();
   if (kept?.lost) $('results').append(limit(t('lostList'), kept.lost, 'Moodle.html'));
-  if (one) $('results').append(...one.ex ? parts(one) : []);
-  else for (const r of results) {
-    const more = r.ex ? parts(r) : [], row = summary(r);
-    $('results').append(more.length ? make('details', 'course', make('summary', '', ...row, glyph('i-more')), ...more) : make('div', 'row', ...row));
+  for (const r of results) {
+    const more = r.ex ? parts(r) : [], row = summary(r, one), course = more.length ? make('details', 'course', make('summary', '', ...row, glyph('i-more')), ...more) : make('div', 'row', ...row);
+    if (more.length && one) course.open = true;
+    $('results').append(course);
   }
-  $('results').hidden = !$('results').hasChildNodes();
   tell(one && end === 'bad' && one.error ? `${head}: ${one.error}` : head); $('head').focus({ preventScroll: true });
 }
 
-// Before the first course is saved it comes first and is open, whatever else is
-if (!localStorage.about) { $('about').removeAttribute('name'); $('menu').prepend($('about')); $('about').open = true; }
 // Remembered, except lessons and SCORM: those are agreed to each time
-localStorage.removeItem('ext'); // of versions before 1.18, which left these files out unless told to
-$('ext').checked = localStorage.others !== 'no'; $('max').value = localStorage.max || '';
-$('ext').addEventListener('change', () => { localStorage.others = $('ext').checked ? '' : 'no'; });
-$('max').onchange = () => { localStorage.max = $('max').value; };
+for (const old of ['ext', 'about']) localStorage.removeItem(old); // of earlier versions
+$('ext').checked = localStorage.others !== 'no'; $('cap').checked = !!localStorage.max; $('max').value = localStorage.max || 100;
+$('ext').onchange = () => { localStorage.others = $('ext').checked ? '' : 'no'; };
+const limitMB = () => $('cap').checked && +$('max').value > 0 ? +$('max').value : 0;
+$('cap').onchange = () => { if ($('cap').checked && !limitMB()) $('max').value = 100; localStorage.max = limitMB() || ''; };
+$('max').oninput = () => { $('cap').checked = +$('max').value > 0; $('cap').onchange(); };
+// A tick is not enough for what may cost the user a grade: it shows what can happen, and the button there is the yes
+const ask = on => { $('risks').hidden = !on; $('inter').closest('label').hidden = on; };
+$('inter').onchange = () => { if ($('inter').checked) { $('inter').checked = false; ask(true); $('risk-no').focus(); } };
+$('risk-no').onclick = $('risk-yes').onclick = e => { $('inter').checked = e.target.id === 'risk-yes'; ask(false); $('inter').focus(); };
 $('view').onclick = () => view();
 $('go').onclick = () => {
   const s = document.body.dataset.state;
   if (s === 'folder') choosePlace().catch(refused);
-  else if (s === 'idle') { localStorage.about = 1; start(); }
+  else if (s === 'idle') start();
   else if (s === 'run') { if (Date.now() - began > 600) ex.stop(); } // not with a double click on Save
   else if (s === 'offline') wake();
   else if (s === 'login') logIn();
@@ -467,9 +468,8 @@ function phase(n) {
 }
 // Of all the courses: the pages read, and the files that are in the folder by now
 function counts({ pages, files, bytes, reused }) {
-  $('from-note').textContent = pages ? pagesOf(pages) : '';
-  const news = files - reused;
-  $('to-note').textContent = reused ? lines(filesOf(files), news && newOf(news)) : files ? lines(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
+  const news = files - reused; $('sum').title = pages ? pagesOf(pages) : '';
+  $('sum').textContent = reused ? lines(filesOf(files), news && newOf(news)) : files ? lines(filesOf(files), mb(bytes) !== '0' && mb(bytes) + ' MB') : '';
 }
 
 // Held from the first click to the end, so that access is not taken back halfway. The browser may also freeze or
@@ -498,7 +498,7 @@ async function run() {
     return;
   }
   jobs = list.filter(c => chosen.has(c[0])); best = nth = part = 0; meter(); rows([]); say('');
-  $('from-note').textContent = $('to-note').textContent = ''; document.body.toggleAttribute('data-many', jobs.length > 1);
+  $('sum').textContent = $('sum').title = ''; document.body.toggleAttribute('data-many', jobs.length > 1);
   if (jobs.length > 1) title(coursesOf(jobs.length));
   state('run'); phase(1); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was used is gone
   const results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
@@ -520,7 +520,7 @@ async function run() {
   for (const [id, label] of jobs) {
     if (halted) { results.push({ id, label, error: t('notReached') }); continue; }
     nth = results.length; ui.title(label); rows(results); phase(1); meter(); tabTitle();
-    ex = new Exporter({ root, course: id, dir, maxMB: +$('max').value || 0, interactive: $('inter').checked, linked: $('ext').checked, ui });
+    ex = new Exporter({ root, course: id, dir, maxMB: limitMB(), interactive: $('inter').checked, linked: $('ext').checked, ui });
     try { const r = await ex.run(); halted = r.partial; results.push({ id, label, ex, ...r }); }
     catch (e) { console.error(e); halted = e instanceof StopError || e instanceof DiskError; results.push({ id, label, error: e.message }); }
     for (const k in total) total[k] += ex.count[k];
@@ -537,5 +537,4 @@ if (!root || !list.length) findMoodle();
 else {
   new BroadcastChannel('moodle').postMessage('found');
   state('idle'); listCourses(); prepare();
-  $('courses').open = list.length > 1 && (!course || chosen.size !== 1 || !chosen.has(course));
 }

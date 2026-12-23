@@ -4,7 +4,7 @@
 
 Extensión para Chrome y Edge que guarda un curso completo de Moodle como copia sin conexión. Se ve como el original, y los archivos quedan ordenados por sección y se abren directamente: un clic lleva al contenido, lo haya configurado como lo haya configurado el profesor, y Ctrl + clic lo abre en una pestaña.
 
-<p align="center"><img src="docs/screenshot.png" width="640" alt="La página de exportación a mitad de un curso: el curso a la izquierda, la carpeta a la derecha, una barra de progreso entre ambos y 51 % en grande"></p>
+<p align="center"><img src="docs/screenshot.png" width="640" alt="La página de exportación a mitad de un curso: a la izquierda el curso, al 64 %, con sus dos fases; a la derecha la carpeta a la que va; y entre ambos, cuánto se ha guardado"></p>
 
 ## Instalación
 
@@ -17,16 +17,14 @@ Para actualizar, sustituye el contenido de esa carpeta por el de la nueva versi�
 ## Uso
 
 1. Inicia sesión en Moodle y abre el curso.
-2. Pulsa el icono de la extensión. La página muestra el curso y la carpeta a la que va: la primera vez, pulsa **Choose folder**; después, pulsa la propia carpeta para cambiarla. El navegador no admite Documentos, Escritorio ni Descargas tal cual, pero sí una carpeta que esté dentro; si la tuya contiene otras cosas, los cursos van a una carpeta `Moodle` dentro de ella. La carpeta se recuerda.
+2. Pulsa el icono de la extensión. La página muestra tus cursos, con el que tienes abierto ya marcado, y la carpeta a la que van: la primera vez, pulsa **Choose folder**; después, pulsa la propia carpeta para cambiarla. El navegador no admite Documentos, Escritorio ni Descargas tal cual, pero sí una carpeta que esté dentro; si la tuya contiene otras cosas, los cursos van a una carpeta `Moodle` dentro de ella. La carpeta se recuerda.
 3. Pulsa **Save course** y permite el acceso a tu Moodle y a la carpeta. Las páginas se vuelven a leer cada vez, pero los archivos ya guardados allí no se descargan de nuevo.
 4. Espera mientras descarga el curso y crea la copia sin conexión, hasta que diga que está guardado. Hasta entonces, no cierres la página de exportación ni el grupo de pestañas plegado llamado «Saving…»: ahí se leen las páginas.
 5. Pulsa **Open** (**Open my courses** si has guardado varios), o abre `index.html` en la carpeta del curso cuando quieras. La página muestra también qué hay de nuevo desde la última vez y qué falta, con su motivo.
 
 Si pulsas el icono fuera de Moodle, escribe la dirección del tuyo. La extensión busca ahí tus cursos y solo te muestra Moodle si tienes que iniciar sesión; después cierra esa pestaña y vuelve sola. Si la dirección es una página con enlaces a varios Moodle, te pregunta cuál es el tuyo.
 
-El reloj de abajo a la derecha muestra qué has exportado y cuándo. Pulsa una entrada para exportar ese curso de nuevo.
-
-Para varios cursos, pulsa el icono en tu área personal de Moodle, o elige **Courses** en la página de exportación, y marca los que quieras. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera y permite buscar en todos a la vez. Si un curso falla, los demás continúan; para volver a intentarlo, pulsa el botón que aparece al final.
+Para varios cursos, marca los que quieras. La fecha junto a un curso indica cuándo lo guardaste por última vez. Si pulsas el icono en tu área personal de Moodle, se abre la misma lista. Se guardan uno tras otro, cada uno en su carpeta, y `Moodle.html`, junto a ellas, los enumera y permite buscar en todos a la vez. Si un curso falla, los demás continúan; para volver a intentarlo, pulsa el botón que aparece al final.
 
 El título de la pestaña muestra el progreso, así que puedes hacer otra cosa mientras tanto. Una notificación avisa cuando termina o cuando hace falta iniciar sesión. Si algo se interpone:
 
@@ -35,17 +33,19 @@ El título de la pestaña muestra el progreso, así que puedes hacer otra cosa m
 - **La detienes, o cierras una pestaña que utiliza**: lo ya leído se convierte en una copia que funciona, y al final se indica qué falta; **Continue** sigue desde ahí. Una copia completa anterior se queda como estaba.
 - **El antivirus o el navegador bloquea un archivo**: la exportación sigue sin él y lo nombra al final. Si es un archivo de la propia copia, dice qué no podrá hacer sin él, como buscar.
 
+El signo de interrogación de abajo a la derecha abre una página con respuestas a las dudas más comunes.
+
 Al exportar de nuevo en el mismo sitio, solo se descargan los archivos que falten o hayan cambiado, y al final se indican las novedades desde la última vez.
 
 ### Opciones
 
-Pulsa **Options** bajo el botón. Tal como vienen sirven para la mayoría de los cursos. Se recuerda lo que elijas, salvo **Lessons and SCORM**, que vuelve a estar desactivada cada vez.
+Están bajo el botón, y tal como vienen sirven para la mayoría de los cursos. Se recuerda lo que elijas, salvo **Include lessons and SCORM**, que vuelve a estar desactivada cada vez.
 
 | Opción | Por defecto | Si la activas |
 | --- | --- | --- |
-| Files from other sites | Activada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que el navegador te pide y que se retira al terminar la exportación. Si lo rechazas, la opción se desactiva y el curso se guarda sin esos archivos. |
-| Lessons and SCORM | Desactivada, se omiten | Los abre también. Los riesgos aparecen bajo la opción al activarla, y se explican más abajo. |
-| Maximum file size | Sin límite | Omite los archivos que superen los MB que indiques. |
+| Include external files | Activada | Guarda también las imágenes y los archivos públicos de otros sitios que enlaza el curso: Google Drive y Docs, Dropbox, SharePoint y enlaces directos a PDF, vídeos y similares. No se usan tus cuentas en esos sitios, así que un archivo que solo tú puedes abrir no se guarda. Requiere acceso a todos los sitios, que el navegador te pide y que se retira al terminar la exportación. Si lo rechazas, la opción se desactiva y el curso se guarda sin esos archivos. |
+| Skip files over 100 MB | Desactivada, sin límite | Omite los archivos más grandes, que quedan como enlaces a Moodle. Puedes cambiar el tamaño. |
+| Include lessons and SCORM | Desactivada, se omiten | Los abre también, lo que puede afectar a tus notas. Antes de activarla, la página dice qué puede pasar y vuelve a preguntar. Se explica más abajo. |
 
 ## Qué obtienes
 
@@ -62,7 +62,7 @@ Todas las páginas guardadas tienen buscador: pulsa la lupa o la tecla `/`. Busc
 
 ## Qué no funciona sin conexión
 
-- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas. **Files from other sites** guarda los que sean archivos públicos.
+- El contenido de otros sitios, como YouTube o Teams. Los enlaces siguen en las páginas. **Include external files** guarda los que sean archivos públicos.
 - Las actividades H5P, de las que se guarda una imagen de la primera pantalla.
 - Todo lo que necesita el servidor, como publicar o entregar. Esos botones y los menús del sitio no aparecen en la copia.
 
@@ -89,11 +89,11 @@ Las herramientas externas y los tipos de actividad que la extensión no conoce n
 ## Privacidad
 
 - La extensión usa la sesión que ya tienes abierta en el navegador. No lee tu contraseña, y no tiene servidor propio ni rastreo.
-- En este ordenador solo recuerda tus opciones, la última carpeta, la dirección de tu Moodle y un historial de tus exportaciones: curso, fecha, carpeta y cantidades. **Clear history** lo elimina, y las copias se conservan.
-- Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios. También los archivos públicos que enlaza el curso, salvo que desactives **Files from other sites**; tus cuentas en ellos no se usan.
+- En este ordenador solo recuerda tus opciones, la última carpeta, la dirección de tu Moodle y un historial de tus exportaciones: curso, fecha, carpeta y cantidades. **Clear history**, en la página de ayuda, lo elimina, y las copias se conservan.
+- Las páginas se cargan como cuando las visitas, así que el contenido incrustado de otros sitios, como un vídeo de YouTube, se pide a esos sitios. También los archivos públicos que enlaza el curso, salvo que desactives **Include external files**; tus cuentas en ellos no se usan.
 - Los scripts de las páginas del curso no se ejecutan en la copia. Los sitios web que alguien haya subido al curso como archivos conservan los suyos, igual que al descargarlos de Moodle, pero **Open** los muestra sin scripts, así que algunos se ven incompletos ahí. Ábrelos desde la carpeta si te fías de ellos.
 - **Open** muestra las páginas encerradas en un marco que no puede usar la extensión ni la red. Nada sale de tu ordenador salvo que pulses un enlace a otro sitio.
-- La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros. No la compartas.
+- La copia contiene material de tus profesores, tus notas y nombres de compañeros en los foros, así que no deberías compartirla.
 
 ## Compatibilidad
 
@@ -105,6 +105,7 @@ Probada en Moodle 4.5 y 5.1 con el tema predeterminado (Boost), y en 4.5 con Cla
 | --- | --- |
 | `background.js` `detect.js` `access.js` | Encuentra el Moodle del usuario, el curso abierto y la lista de cursos |
 | `app.html` `app.css` `app.js` | La página de exportación |
+| `help.html` `help.js` | La página de ayuda |
 | `rules.js` | Qué enlaces se pueden abrir, y los nombres de archivo |
 | `crawler.js` | Abre páginas, descarga archivos y reescribe enlaces |
 | `capture.js` | Espera a que cargue una página de Moodle y la captura |

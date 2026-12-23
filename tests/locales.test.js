@@ -21,8 +21,8 @@ test('no message ends in a full stop', () => {
 
 test('every message used exists, and every message is used', () => {
   const used = new Set(LACKS);
-  for (const f of ['app.js', 'crawler.js', 'copy.js']) for (const m of read(f).matchAll(/\bt\('(\w+)'/g)) used.add(m[1]);
-  for (const f of ['app.html', 'copy.html']) for (const m of read(f).matchAll(/data-(?:text|title|label)="(\w+)"/g)) used.add(m[1]);
+  for (const f of ['app.js', 'crawler.js', 'copy.js', 'help.js']) for (const m of read(f).matchAll(/\bt\('(\w+)'/g)) used.add(m[1]);
+  for (const f of ['app.html', 'copy.html', 'help.html']) for (const m of read(f).matchAll(/data-(?:text|title|label)="(\w+)"/g)) used.add(m[1]);
   for (const m of read('manifest.json').matchAll(/__MSG_(\w+)__/g)) used.add(m[1]);
   assert.deepEqual([...used].sort(), Object.keys(locales.en).sort());
 });
