@@ -128,9 +128,6 @@
   "copyNothing": {
     "message": "No results"
   },
-  "moreCourses": {
-    "message": "More courses"
-  },
   "courseClosed": {
     "message": "You no longer have access to this course"
   },
@@ -149,14 +146,17 @@
   "newFolder": {
     "message": "If the browser does not allow this folder, create a new one inside it and choose that one"
   },
-  "chooseCourses": {
-    "message": "Which courses do you want to save?"
-  },
   "selectAll": {
     "message": "Select all"
   },
-  "selectNone": {
-    "message": "Deselect all"
+  "courses": {
+    "message": "Courses"
+  },
+  "picked": {
+    "message": "$1 of $2"
+  },
+  "showAll": {
+    "message": "Show all $1"
   },
   "copyNote": {
     "message": "Offline copy of $1"
