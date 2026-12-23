@@ -600,7 +600,7 @@ test('exports several courses, goes on after one that is closed, and lists them'
   });
   await app.click('#go'); await state(app, 'fail');
   const { heads, bars } = await app.evaluate(() => ({ heads: [...window.heads], bars: window.bars }));
-  assert.deepEqual(heads, ['Course 1 of 3', 'Course 2 of 3', 'Course 3 of 3']);
+  assert.deepEqual(heads, ['Saving course 1 of 3', 'Saving course 2 of 3', 'Saving course 3 of 3']);
   assert.deepEqual(Object.keys(bars), ['Curso de prueba', 'Otro & curso', 'Curso cerrado']);
   for (const [name, all] of Object.entries(bars)) assert.ok(all.every((b, i) => !i || b.every((p, n) => p >= all[i - 1][n])), `a bar of ${name} goes back: ${JSON.stringify(all)}`);
   assert.equal(await app.locator('#results #steps').count(), 0, 'the stages stay in the list at the end');
