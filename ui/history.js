@@ -6,15 +6,13 @@ import { page, root } from './page.js';
 // The export history, most recent first. It is stored only in this browser, and the user can clear it
 /** @returns {HistoryEntry[]} */
 export function loadHistory() { try { return JSON.parse(localStorage.history).filter(e => e?.date); } catch { return []; } }
-/** @param {Result[]} results @param {HistoryEntry[]} courses */
-export function addToHistory(results, courses) {
+/** @param {Result[]} results */
+export function addToHistory(results) {
   const all = loadHistory(), date = new Date().toISOString();
   for (const r of results) if (r.ex) {
     const { pages, files, bytes, reused } = r.ex.count;
     all.push({ root, id: r.id, name: r.label, date, folder: page.folder?.name || r.folder, pages, files, reused, mb: +(bytes / 1048576).toFixed(1), fresh: r.fresh, failed: r.failed, partial: r.partial });
   }
-  // Add courses saved to the folder before the history existed
-  for (const c of courses) if (!all.some(e => e.root === c.root && e.id === c.id)) all.push(c);
   localStorage.history = JSON.stringify(all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100));
 }
 // Shows the history until a Moodle site is known. After that, the course list shows when each course was last saved

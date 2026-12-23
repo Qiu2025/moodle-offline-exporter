@@ -1,6 +1,6 @@
 import { t } from '../i18n.js';
 import { esc } from './common.js';
-import { LIBRARY, readState } from './state.js';
+import { LIBRARY, NO_INDEX, readState } from './state.js';
 
 const MARK = '<meta name="generator" content="Moodle Offline Exporter">';
 
@@ -19,20 +19,19 @@ const themeSwitch = () => `<input type="checkbox" id="theme" title="${t('theme')
 
 // Writes a page that lists every course in the folder, once there are several. A file with the same name that the
 // exporter did not create is left untouched.
-// => { page: its name or null, courses: those in the folder, lost: why the page could not be saved }
+// => { page: its name or null, lost: why the page could not be saved }
 export async function writeLibrary(dir) {
-  const rows = [], courses = [];
+  const rows = [];
   for await (const [name, h] of dir) {
     if (h.kind !== 'directory') continue;
     try {
       const d = await readState(h);
       await h.getFileHandle('index.html');
-      rows.push([d.title || name, name, d.date, d.search || 'assets/search.js']);
-      const u = new URL(d.course); courses.push({ root: u.href.slice(0, u.href.lastIndexOf('/course/view.php')), id: u.searchParams.get('id'), name: d.title || name, date: d.date });
+      rows.push([d.title || name, name, d.date, d.search || NO_INDEX]);
     } catch { /* not an exported course */ }
   }
-  if (rows.length < 2) return { page: null, courses };
-  try { if (!(await (await (await dir.getFileHandle(LIBRARY)).getFile()).text()).includes(MARK)) return { page: null, courses }; } catch { /* does not exist yet */ }
+  if (rows.length < 2) return { page: null };
+  try { if (!(await (await (await dir.getFileHandle(LIBRARY)).getFile()).text()).includes(MARK)) return { page: null }; } catch { /* does not exist yet */ }
   const lang = t('lang');
   rows.sort((a, b) => a[0].localeCompare(b[0], lang));
   const page = `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${MARK}<meta name="viewport" content="width=device-width"><title>${t('libraryTitle')}</title><style>${pageStyle()}li a{display:flex;gap:24px;justify-content:space-between;align-items:baseline;padding:16px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}time{flex:none;color:var(--dim);font-size:13px}</style>
@@ -43,7 +42,7 @@ ${await viewerScript(t('copySearchAll'))}</script></html>`;
   try { h = await dir.getFileHandle(LIBRARY, { create: true }); const w = await h.createWritable(); await w.write(page); await w.close(); }
   catch (e) { // do not leave an empty file, which the next export would mistake for one of the user's
     if (h && await h.getFile().then(f => !f.size, () => false)) await dir.removeEntry(LIBRARY).catch(() => {});
-    return { page: null, courses, lost: e.name === 'AbortError' ? t('blocked') : e.message };
+    return { page: null, lost: e.name === 'AbortError' ? t('blocked') : e.message };
   }
-  return { page: LIBRARY, courses };
+  return { page: LIBRARY };
 }

@@ -3,7 +3,7 @@ import { POLICY, esc, limiter } from './common.js';
 import { relPath } from './rules.js';
 import { documentText } from './texts.js';
 
-export const INDEX = /^assets\/search-[\w-]+\.(js|html)$/, INDEXES = /^search(-[\da-f-]{36})?\.(js|html)$/;
+export const INDEX = /^assets\/search-[\w-]+\.html$/, INDEXES = /^search-[\da-f-]{36}\.html$/;
 
 // The text of a page, without its buttons and menus
 export function pageText(html) {
