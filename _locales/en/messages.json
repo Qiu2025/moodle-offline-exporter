@@ -395,6 +395,15 @@
   "help": {
     "message": "Help"
   },
+  "helpWhen": {
+    "message": "When should I save a course?"
+  },
+  "helpWhen1": {
+    "message": "When its material is complete, but before you lose access, because some universities remove students soon after a course ends"
+  },
+  "helpWhen2": {
+    "message": "The copy you saved stays after that"
+  },
   "helpLog": {
     "message": "Can my teachers see that I used this?"
   },
@@ -414,7 +423,7 @@
     "message": "Opening a lesson can start its time limit, and opening a SCORM package can use up one of your attempts"
   },
   "helpRisk2": {
-    "message": "They are left out unless you include them, which is safest once the course is over"
+    "message": "They are left out unless you include them, which is safer once the work of the course is done"
   },
   "helpExternal": {
     "message": "What are external files?"

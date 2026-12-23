@@ -82,7 +82,7 @@ Exportar consiste en abrir el curso página por página con tu cuenta, así que 
 | Intentos de SCORM registrados, que pueden estar limitados | No | **Sí** |
 | Entregas, cuestionarios empezados, votos, publicaciones, mensajes o ajustes cambiados | Nunca | Nunca |
 
-Tú no puedes deshacerlo. Si el curso sigue en marcha y esto te importa, espera a que termine.
+Tú no puedes deshacerlo. Si esto te importa, guarda el curso cuando ya no quede trabajo pendiente, pero antes de perder el acceso: algunas universidades dan de baja a los estudiantes poco después de que termine. La copia que guardaste se conserva.
 
 Las herramientas externas y los tipos de actividad que la extensión no conoce no se abren nunca. Una herramienta podría recibir tu nombre y tu correo, y no hay forma de saber qué hace una actividad desconocida. Además de las actividades propias de Moodle, conoce estos plugins, que solo registran la visita: Attendance, Group choice, Journal, Lightbox Gallery, Questionnaire y Scheduler. Aparecen con sus enlaces al final de la exportación.
 
