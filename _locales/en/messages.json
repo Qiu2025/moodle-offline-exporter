@@ -345,7 +345,10 @@
     "message": "Progress"
   },
   "nth": {
-    "message": "Course $1 of $2"
+    "message": "Saving course $1 of $2"
+  },
+  "savingOne": {
+    "message": "Saving course"
   },
   "oneNew": {
     "message": "1 new"

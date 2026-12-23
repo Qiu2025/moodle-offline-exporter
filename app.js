@@ -32,18 +32,17 @@ function state(s) {
   $('glyph').setAttribute('href', '#' + icon); $('go-text').textContent = label; $('go').disabled = false; $('go').hidden = s === 'done' && !view; $('view').hidden = s !== 'fail' || !view;
   $('start').hidden = $('ask').hidden = s !== 'none'; $('scene').hidden = s === 'none';
   if (!start) $('courses').hidden = $('more').hidden = true;
-  $('more-options').hidden = $('change').hidden = $('last-text').hidden = !start; $('steps').hidden = s !== 'run'; $('flow').ariaHidden = !going;
+  $('more-options').hidden = $('change').hidden = $('last-text').hidden = !start; $('flow').ariaHidden = !going;
   $('why').setAttribute('href', s === 'login' ? '#i-login' : '#i-wifi');
   $('hint').textContent = '';
   $('now').hidden = true; $('head').hidden = start || s === 'none';
-  if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || how()); if (going) $('results').hidden = s !== 'run' || jobs.length < 2;
+  if (going) headline({ login: t('expired'), offline: navigator.onLine ? t('noReply') : t('noConnection') }[s] || how()); if (going) $('results').hidden = s !== 'run';
   $('status').textContent = s === 'login' || s === 'offline' ? $('head').textContent : '';
   tabTitle();
 }
 const headline = text => { $('head').textContent = text; };
 const percent = () => (Math.floor(part) / 100).toLocaleString(document.documentElement.lang, { style: 'percent' });
-// Of one course, how far its stage is. Of several, which one it is, since each starts from 0 again
-const how = () => jobs.length > 1 ? t('nth', nth + 1, jobs.length) : percent();
+const how = () => jobs.length > 1 ? t('nth', nth + 1, jobs.length) : t('savingOne');
 const title = text => { $(document.body.dataset.state === 'none' ? 'ask' : 'title').textContent = name = text; $('title').title = text; tabTitle(); };
 // What there is to save, and where; the button asks for the folder first, so that each click leads to one question
 function prepare() {
@@ -259,7 +258,7 @@ $('more').onclick = () => { showCourses(); $('list').querySelector('input').focu
 let shown = 0;
 function say(text, item) {
   if (item && Date.now() - shown < 300) return; // too fast to read
-  shown = Date.now(); $('now').textContent = text; $('steps').children[at].querySelector('small').textContent = text; // of the stage it belongs to
+  shown = Date.now(); $('now').textContent = text; steps.children[at].querySelector('small').textContent = text; // of the stage it belongs to
 }
 const mb = bytes => (bytes / 1048576).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
 const lines = (...all) => all.filter(Boolean).join('\n'); // one count on each line
@@ -345,7 +344,7 @@ function finish(results, kept) {
   $('to-note').textContent = !one && !kept?.page && sum(() => 1) ? t('openEach') : ''; // only without a list of courses to open
   if (one?.ex && place.name !== one.folder) $('place-name').title = `${placeName()} / ${one.folder}`;
 
-  $('now').before($('steps')); $('results').replaceChildren(); // the stages may be needed again
+  $('results').replaceChildren();
   if (kept?.lost) $('results').append(limit(t('lostList'), kept.lost, 'Moodle.html'));
   if (one) $('results').append(...one.ex ? parts(one) : []);
   else for (const r of results) {
@@ -431,24 +430,24 @@ async function access() {
 // Each course is first downloaded and then made into pages that work offline: each stage goes from 0 to 100.
 // jobs[nth] is the course, at its stage, and part how far that is. best: how far all of it got, for the bar at the end
 let jobs = [], nth = 0, at = 0, part = 0;
+const steps = $('steps'); // goes into the row of a course
 function progress(p) {
   part = Math.max(part, p); best = Math.max(best, (100 * nth + (at ? 80 + part / 5 : part * .8)) / jobs.length);
-  $('steps').children[at].style.setProperty('--p', part + '%'); meter(); tabTitle();
+  steps.children[at].style.setProperty('--p', part + '%'); meter(); tabTitle();
 }
 function meter() {
   $('flow').style.setProperty('--p', best + '%'); $('flow').ariaValueNow = Math.floor(part);
   if (document.body.dataset.state === 'run') headline(how());
   const row = $('results').querySelector('.live small'); if (row) row.textContent = percent();
 }
-// Of several courses there is a row for each, as at the end, and the stages are in that of the one being saved
+// A row for each course, as at the end of several, and the stages are in that of the one being saved
 function rows(results) {
-  $('now').before($('steps')); // where it is for one course
-  $('results').replaceChildren(...jobs.length < 2 ? [] : jobs.map(([, label], i) => i < results.length ? make('div', 'row', ...summary(results[i])) : make('div', i === nth ? 'live' : '', make('div', 'row', ...line('i-ring', label, i === nth && ' ')))));
-  $('results').querySelector('.live')?.append($('steps'));
+  $('results').replaceChildren(...jobs.map(([, label], i) => i < results.length ? make('div', 'row', ...summary(results[i])) : make('div', i === nth ? 'live' : '', make('div', 'row', ...line('i-ring', label, i === nth && ' ')))));
+  $('results').querySelector('.live').append(steps);
 }
 function phase(n) {
   at = n - 1; part = 0;
-  [...$('steps').children].forEach((li, i) => { li.className = i < at ? 'past' : ''; li.ariaCurrent = i === at ? 'step' : null; li.style.setProperty('--p', i < at ? '100%' : '0%'); li.querySelector('small').textContent = ''; });
+  [...steps.children].forEach((li, i) => { li.className = i < at ? 'past' : ''; li.ariaCurrent = i === at ? 'step' : null; li.style.setProperty('--p', i < at ? '100%' : '0%'); li.querySelector('small').textContent = ''; });
 }
 // Of all the courses: the pages read, and the files that are in the folder by now
 function counts({ pages, files, bytes, reused }) {
@@ -488,7 +487,7 @@ async function run() {
   state('run'); phase(1); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was used is gone
   const results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
   const ui = {
-    title: text => { if (jobs.length < 2) title(text); }, log: say,
+    title: text => { if (jobs.length < 2) { title(text); $('results').querySelector('b').textContent = text; } }, log: say,
     stats(s) {
       counts({ pages: total.pages + s.pages, files: total.files + s.files, bytes: total.bytes + s.bytes, reused: total.reused + s.reused });
       const n = s.pages + s.files; // the total is discovered along the way, so the bar only moves forward
