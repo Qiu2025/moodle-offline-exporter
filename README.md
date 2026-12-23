@@ -105,6 +105,10 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Cla
 | --- | --- |
 | `background.js` `detect.js` `access.js` | Finds the user's Moodle, the open course and the list of courses |
 | `app.html` `app.css` `app.js` | The export page |
+| `ui/page.js` `state.js` `dom.js` `format.js` | What its modules share: the current data, what each state shows, and helpers |
+| `ui/connect.js` `courses.js` `folder.js` `options.js` | Find a Moodle, and choose courses, folder and options |
+| `ui/run.js` `progress.js` `attention.js` | Save the chosen courses, show the progress and notify the user |
+| `ui/summary.js` `results.js` `history.js` | Show the results and earlier exports |
 | `help.html` `help.js` | The help page |
 | `export/exporter.js` | Runs the export of a course, from the first page to the finished copy |
 | `export/crawler.js` `rules.js` `outline.js` | Find the pages and files of the course, and decide which links may be opened |
