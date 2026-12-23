@@ -416,6 +416,9 @@
   "helpChange": {
     "message": "Does it change anything in Moodle?"
   },
+  "helpChange1": {
+    "message": "Yes: opening pages can mark activities as complete, which may unlock others, and forum posts as read"
+  },
   "helpRisk": {
     "message": "Why can lessons and SCORM packages affect my grades?"
   },
