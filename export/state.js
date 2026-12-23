@@ -6,6 +6,7 @@ export const STATE = 'export-data.json';
 export const LIBRARY = 'Moodle.html';
 
 // The state an export saved in its folder, or null
+/** @param {FileSystemDirectoryHandle} dir @returns {Promise<SavedState | null>} */
 export async function readState(dir) {
   try { return JSON.parse(await (await (await dir.getFileHandle(STATE)).getFile()).text()); } catch { return null; }
 }
@@ -25,14 +26,24 @@ export async function homeFor(dir, course) {
 
 // What the previous export saved, and what this one has saved so far
 export class ExportState {
-  files = {};   // key -> { path, size, etag, html } of this export
-  pending = {}; // the same, of an export that was interrupted
-  prev = {};    // the same, of every earlier export
+  /** @type {Record<string, SavedFile>} */
+  files = {};   // saved by this export, by key
+  /** @type {Record<string, SavedFile>} */
+  pending = {}; // saved by an export that was interrupted
+  /** @type {Record<string, SavedFile>} */
+  prev = {};    // saved by every earlier export
+  /** @type {SavedState | null} */
   last = null;  // the last complete export, and from it: since (date), before (paths of its files), seen (keys of its pages)
+  title = '';
+  folder = ''; // name of the folder of the copy
+  /** @type {string | undefined} */
+  since;
+  /** @type {string | null} */
   written = null; // the search index in the folder
   finished = false;
 
   // pages(): keys of the pages saved in this export
+  /** @param {Pick<ExportParts, 'disk'> & { courseUrl: string; pages: () => string[] }} options */
   constructor({ disk, courseUrl, pages }) { this.disk = disk; this.courseUrl = courseUrl; this.pages = pages; }
 
   // The folder is named after the course. An existing one is used only if it is empty or holds an earlier export of

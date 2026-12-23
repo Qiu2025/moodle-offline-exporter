@@ -14,6 +14,7 @@ import { counts, meter, phase, progress, rows, say } from './progress.js';
 import { finish } from './results.js';
 import { headline, state, tabTitle, title } from './state.js';
 
+/** @type {Exporter} */
 let ex;               // the export of the current course
 let away = 0;         // the tab opened to log in
 let wake = () => {};  // tries again while the export is paused
@@ -53,12 +54,15 @@ async function access() {
 export async function start() {
   if (busy) return;
   busy = true; away = 0; $('hint').textContent = '';
-  let release, lock;
+  /** @type {(value?: any) => void} */
+  let release;
+  let lock;
   await new Promise(held => { lock = navigator.locks.request('export', { mode: 'shared' }, () => { held(); return new Promise(r => { release = r; }); }); });
   try { await run(); }
   finally { busy = false; release(); await lock; giveBack().catch(console.error); }
 }
 async function run() {
+  /** @type {FileSystemDirectoryHandle | null} */
   let dir;
   try {
     await ready;
@@ -76,7 +80,10 @@ async function run() {
   $('sum').textContent = $('sum').title = ''; document.body.toggleAttribute('data-many', page.jobs.length > 1);
   if (page.jobs.length > 1) title(coursesOf(page.jobs.length));
   state('run'); phase(1); began = Date.now(); if (document.activeElement === document.body) $('go').focus(); // the button that was clicked is gone
-  const results = [], total = { pages: 0, files: 0, bytes: 0, reused: 0 };
+  /** @type {Result[]} */
+  const results = [];
+  const total = { pages: 0, files: 0, bytes: 0, reused: 0 };
+  /** @type {ExportUi} */
   const ui = {
     title: text => { if (page.jobs.length < 2) { title(text); $('results').querySelector('b').textContent = text; } }, log: say,
     stats(s) {
@@ -100,7 +107,7 @@ async function run() {
     catch (e) { console.error(e); halted = e instanceof StopError || e instanceof DiskError; results.push({ id, label, error: e.message }); }
     for (const k in total) total[k] += ex.count[k];
   }
-  const kept = await writeLibrary(dir).catch(console.error);
+  const kept = await writeLibrary(dir).catch(e => { console.error(e); return null; });
   remember(results, kept?.courses || []); finish(results, kept, start);
   removeEventListener('beforeunload', leave); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
 }

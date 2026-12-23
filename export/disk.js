@@ -6,12 +6,14 @@ const refusable = work => work.catch(e => { throw e.name === 'AbortError' ? new 
 
 // The folder of the copy
 export class Disk {
-  root = null;         // directory handle, set once the folder is known
+  /** @type {FileSystemDirectoryHandle} */
+  root = null;         // set once the folder is known
   dirs = new Map();    // path -> Promise of its handle
   taken = new Set();   // paths in use, in lower case because Windows and macOS ignore case
   owners = new Map();  // path, in lower case -> key of the file it had in the previous export
 
   // inUse(key): whether this export already has a record for that file
+  /** @param {Pick<ExportParts, 'stopper'> & { inUse: (key: string) => boolean }} options */
   constructor({ stopper, inUse }) { this.stopper = stopper; this.inUse = inUse; }
 
   async getDir(path) {

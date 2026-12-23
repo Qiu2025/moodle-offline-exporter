@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - name: Syntax
         run: for f in ../*.js ../export/*.js ../ui/*.js; do node --input-type=module --check < "$f" || exit 1; done
+      - name: Types
+        run: npm run types
       - name: Rules
         run: npm test
       - run: npx playwright install --with-deps chromium

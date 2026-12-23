@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2024", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
+    "types": ["chrome", "wicg-file-system-access"],
+    "skipLibCheck": true
+  },
+  "include": ["types.d.ts", "../*.js", "../export/*.js", "../ui/*.js"]
+}

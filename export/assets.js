@@ -18,13 +18,17 @@ export async function swapUrls(text, swap) {
 
 // The images, icons and stylesheets that pages use
 export class Assets {
+  /** @type {Map<string, Promise<string | null>>} */
   saved = new Map();    // url -> Promise of its path, or of null if it could not be saved
+  /** @type {{ run: () => Promise<void>, done: Promise<void> }[]} */
   sheets = [];          // stylesheets being completed: { run, done }
+  /** @type {Map<string, Promise<string>>} */
   fonts = new Map();    // url -> Promise of its data: address
   silent = new Set();   // other sites that do not respond
   hurry = false;        // the export was stopped while pages were being written: request nothing else
   limit = limiter(6);
-  constructor({ rules, net, disk, ui, report }) { Object.assign(this, { rules, net, disk, ui, report }); }
+  /** @param {Pick<ExportParts, 'rules' | 'net' | 'disk' | 'ui' | 'report'>} options */
+  constructor({ rules, net, disk, ui, report }) { this.rules = rules; this.net = net; this.disk = disk; this.ui = ui; this.report = report; }
 
   // => the path of the file, or null. quiet: do not report it if it fails, for decorative images in stylesheets, some of
   // which are missing in Moodle itself

@@ -11,7 +11,8 @@ export const popup = el => { const m = (el.getAttribute('onclick') || '').match(
 // Turns a captured page into one that works offline
 export class Rewriter {
   // resolve(url) => { path } if it is in the copy, { external } if it leads to another site, or null. index(): path of the search index
-  constructor({ rules, assets, resolve, index }) { Object.assign(this, { rules, assets, resolve, index }); }
+  /** @param {Pick<ExportParts, 'rules' | 'assets'> & { resolve: (url: string) => { path?: string, external?: string } | null; index: () => string }} options */
+  constructor({ rules, assets, resolve, index }) { this.rules = rules; this.assets = assets; this.resolve = resolve; this.index = index; }
 
   // A link that replaces a frame whose content is not available offline
   instead(doc, url, title) {

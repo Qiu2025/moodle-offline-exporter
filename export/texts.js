@@ -14,9 +14,10 @@ export async function documentText(blob, name) {
 const tidy = text => text.replace(/[^\S\f]+/g, ' ').replace(/ ?\f ?/g, '\f').trim().slice(0, MAX_TEXT);
 
 // ---------- PDF ----------
+const vendored = file => new URL(`../vendor/pdfjs/${file}`, import.meta.url).href;
 let lib;
 async function pdf(blob) {
-  lib ??= import('../vendor/pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href; return m; });
+  lib ??= import(vendored('pdf.min.mjs')).then(m => { m.GlobalWorkerOptions.workerSrc = vendored('pdf.worker.min.mjs'); return m; });
   const task = (await lib).getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false, disableFontFace: true, verbosity: 0 });
   const pages = []; let length = 0, late = false;
   const timer = setTimeout(() => { late = true; task.destroy(); }, PATIENCE); // what was read until then still counts
@@ -42,6 +43,7 @@ const xmlText = xml => xml.replace(/<\/(?:\w+:)?(?:p|h|si|page)>|<(?:\w+:)?(?:br
   .replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (m, hex, dec, name) => { try { return name ? ENTITY[name] ?? m : String.fromCodePoint(hex ? parseInt(hex, 16) : +dec); } catch { return ''; } });
 
 async function office(blob, wanted) {
+  /** @type {[number, () => Promise<string>][]} */
   const parts = [];
   for (const [name, read] of await unzip(blob)) { const m = name.match(wanted); if (m) parts.push([+m[1] || 0, read]); }
   parts.sort((a, b) => a[0] - b[0]);
@@ -51,12 +53,14 @@ async function office(blob, wanted) {
 }
 
 // => [name, function that returns the content as text] of each file in a ZIP
+/** @returns {Promise<[string, () => Promise<string>][]>} */
 async function unzip(blob) {
   const tail = new DataView(await blob.slice(Math.max(0, blob.size - 65557)).arrayBuffer());
   let end = tail.byteLength - 22;
   while (end >= 0 && tail.getUint32(end, true) !== 0x06054b50) end--;
   if (end < 0) throw new Error('not a ZIP');
   const at = tail.getUint32(end + 16, true), dir = new DataView(await blob.slice(at, at + tail.getUint32(end + 12, true)).arrayBuffer());
+  /** @type {[string, () => Promise<string>][]} */
   const files = [];
   for (let p = 0; p + 46 <= dir.byteLength && dir.getUint32(p, true) === 0x02014b50;) {
     const u16 = o => dir.getUint16(p + o, true), u32 = o => dir.getUint32(p + o, true);

@@ -19,8 +19,10 @@ export class DocumentReader {
   pending = new Map(); // path -> Promise
   limit = limiter(2);
   // idle(): whether the export has stopped, so that no more documents are read
+  /** @param {Pick<ExportParts, 'disk'> & { idle: () => boolean }} options */
   constructor({ disk, idle }) { this.disk = disk; this.idle = idle; }
 
+  /** @param {Rec} rec */
   read(rec) {
     this.pending.set(rec.path, this.limit(async () => {
       if (this.idle()) return;

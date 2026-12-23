@@ -6,12 +6,14 @@ export const refusal = status => status === 404 || status === 410 ? t('notThere'
 
 // Requests to Moodle with the user's session, and to other sites without it
 export class Network {
+  /** @param {Pick<ExportParts, 'rules' | 'stopper' | 'ui'>} options */
   constructor({ rules, stopper, ui }) { this.rules = rules; this.stopper = stopper; this.ui = ui; }
 
   // The pages that ask the user to log in or enrol, not the images stored alongside them
   loginUrl(u) { return u.startsWith(this.rules.root + '/') && /^\/(login|enrol|auth)(\/([^?#]*\/)?([^/?#]+\.php(\/[^?#]*)?)?)?([?#]|$)/.test(u.slice(this.rules.root.length)); }
 
-  // => null if the course can be read, or the reason it cannot: 'login' | 'offline' | 'closed'
+  // => null if the course can be read, or the reason it cannot
+  /** @returns {Promise<'login' | 'offline' | 'closed' | null>} */
   async trouble() {
     try {
       const r = await within(STALL, fetch(this.rules.courseUrl, { credentials: 'include', cache: 'no-store' }));
@@ -44,6 +46,7 @@ export class Network {
     })().finally(() => { this.checking = null; });
     return this.checking;
   }
+  /** @param {string} url @param {number} [patience] @param {Record<string, string>} [headers] */
   async get(url, patience = STALL, headers = {}) {
     const own = url.startsWith(this.rules.root + '/');
     for (let i = 0; ; i++) {
@@ -63,6 +66,7 @@ export class Network {
     }
   }
   // The body of a response, aborted if it stalls
+  /** @param {Response} r @param {(chunk: Uint8Array) => void} each */
   watch(r, each = () => {}) {
     let timer;
     const alive = () => { clearTimeout(timer); timer = setTimeout(r.giveUp, STALL); };
@@ -72,6 +76,7 @@ export class Network {
       flush: () => clearTimeout(timer),
     }));
   }
+  /** @param {Response} r */
   bytes(r) { return r.body ? new Response(this.watch(r)).arrayBuffer() : r.arrayBuffer(); }
   async html(r) { return new DOMParser().parseFromString(new TextDecoder().decode(await this.bytes(r)), 'text/html'); }
 }

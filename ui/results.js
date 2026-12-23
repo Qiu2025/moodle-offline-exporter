@@ -9,6 +9,7 @@ import { headline, placeName, state, title } from './state.js';
 import { summary } from './summary.js';
 
 // What is new in the copy of a course, and what is missing from it
+/** @param {Result} r @param {() => void} retry */
 function parts(r, retry) {
   const { report } = r.ex;
   const label = (name, url) => { // a file that was never opened has only its address
@@ -36,7 +37,7 @@ function parts(r, retry) {
   return [
     part('i-alert', t('failed'), 'bad', report.failed, true, again),
     ...report.lost.map(([file, why, effect]) => limit(effect, why, file)),
-    part('i-new', t('fresh'), 'new', [...report.fresh].sort((a, b) => a[2] - b[2]).map(([name, path, old, section]) => [name, path, section, old]), !report.failed.length),
+    part('i-new', t('fresh'), 'new', [...report.fresh].sort((a, b) => Number(a[2]) - Number(b[2])).map(([name, path, old, section]) => [name, path, section, old]), !report.failed.length),
     r.since && !r.fresh && r.failed && make('div', 'row', ...line('i-new', t('nothingNew', day(r.since)))), // else the headline says it
     part('i-file', t('leftOut'), '', report.skipped),
   ].filter(Boolean);
@@ -45,6 +46,7 @@ function parts(r, retry) {
 const limit = (effect, why, file) => { const row = make('div', 'row limit', ...line('i-alert', effect, why)); row.title = file; return row; };
 
 // Shows how the export ended. kept: the result of writeLibrary. retry(): exports the chosen courses again
+/** @param {Result[]} results @param {Awaited<ReturnType<typeof import('../export/library.js').writeLibrary>> | null} kept @param {() => void} retry */
 export function finish(results, kept, retry) {
   const bad = results.filter(r => r.error || r.partial), one = results.length === 1 && results[0];
   const sum = f => results.reduce((n, r) => n + (r.ex ? f(r) : 0), 0), missing = sum(r => r.failed);
@@ -69,7 +71,7 @@ export function finish(results, kept, retry) {
   $('count').lastElementChild.textContent = count > 99 ? '99+' : count;
   say(one && end === 'bad' && one.error || ''); $('now').hidden = !$('now').textContent;
 
-  counts(Object.fromEntries(['pages', 'files', 'bytes', 'reused'].map(k => [k, sum(r => r.ex.count[k])])));
+  counts({ pages: sum(r => r.ex.count.pages), files: sum(r => r.ex.count.files), bytes: sum(r => r.ex.count.bytes), reused: sum(r => r.ex.count.reused) });
   if (!one && !kept?.page && sum(() => 1)) $('hint').textContent = t('openEach'); // there is no list of courses to open
   if (one?.ex && page.place.name !== one.folder) $('place-name').title = `${placeName()} / ${one.folder}`;
 

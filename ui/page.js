@@ -8,6 +8,7 @@ if (q.get('from')) {
   const got = await chrome.runtime.sendMessage(q.get('from')).catch(() => null);
   if (got) keep(root, JSON.parse(got));
 }
+/** @type {[id: string, name: string][]} */
 export let list = [];
 try { const kept = JSON.parse(sessionStorage.list); if (kept.root === root) list = kept.courses; } catch { /* only the open course is offered */ }
 if (course) list = [list.find(c => c[0] === course) || [course, q.get('name') || `Moodle ${course}`], ...list.filter(c => c[0] !== course)]; // the open one comes first
@@ -15,9 +16,12 @@ export const chosen = new Set((q.get('pick') || course || '').split(',').filter(
 
 export const page = {
   name: '',    // what is being saved, or the title of the current step
+  /** @type {FileSystemDirectoryHandle | null} */
   place: null, // folder to save to
+  /** @type {(() => void) | null} */
   view: null,  // opens the saved copy, once there is one
   // Each course is downloaded and then prepared for offline use, and each stage goes from 0 to 100
+  /** @type {[id: string, name: string][]} */
   jobs: [],    // courses being saved: [id, name]
   nth: 0,      // index of the current one
   at: 0,       // index of its stage

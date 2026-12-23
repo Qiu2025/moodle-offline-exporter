@@ -163,6 +163,7 @@ Always run the following. CI runs the same checks on every pull request:
 ```bash
 cd tests && npm ci   # once
 for f in ../*.js ../export/*.js ../ui/*.js; do node --input-type=module --check < "$f" || echo "$f"; done
+npm run types          # type check of the JavaScript, configured in tests/tsconfig.json
 npm test               # link rules, file names and translations
 npm run test:browser   # a full export in a real Chromium, opened offline
 git diff --check
@@ -173,6 +174,10 @@ folder picker stubbed. They do not prove that the exporter works on a real site,
 so after changing the crawler or page capture, also export a course from a real
 Moodle and open the copy offline. After a visual change, check light and dark
 mode.
+
+The types come from JSDoc comments; those shared by several modules are declared
+in `tests/types.d.ts`. Annotate what the check cannot infer, such as records and
+constructor options. Correct the type or the code instead of adding `@ts-ignore`.
 
 Add tests for new behaviour in the same pull request. Never relax a test to get
 a change through without explaining why. State exactly what was and was not
