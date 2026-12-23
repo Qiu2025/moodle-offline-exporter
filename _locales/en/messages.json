@@ -54,7 +54,7 @@
     "message": "You do not have access"
   },
   "mayStart": {
-    "message": "The option was off"
+    "message": "Turned off in the options"
   },
   "tabClosed": {
     "message": "A tab used for saving was closed"
@@ -63,7 +63,7 @@
     "message": "The page could not be read"
   },
   "tooLarge": {
-    "message": "$1 MB, over the limit"
+    "message": "$1 MB, exceeds the size limit"
   },
   "incomplete": {
     "message": "The download was incomplete"
@@ -75,7 +75,7 @@
     "message": "The server did not return an image or style sheet"
   },
   "copyMissing": {
-    "message": "This page is not in the offline copy"
+    "message": "This page is not included in the offline copy"
   },
   "copyOnline": {
     "message": "Open online"
@@ -90,7 +90,7 @@
     "message": "Teachers can see in the course log what you opened"
   },
   "aboutNever": {
-    "message": "Nothing is submitted, posted or voted on your behalf, and no quiz is started"
+    "message": "It never submits work, posts messages, votes or starts quizzes on your behalf"
   },
   "aboutCopy": {
     "message": "The copy includes your grades and classmates’ names, so you shouldn’t share it"
@@ -120,16 +120,16 @@
     "message": "The server stopped responding"
   },
   "diskFull": {
-    "message": "The disk is full: free up some space, then save again to the same folder to continue"
+    "message": "The disk is full: free up some space, then save to the same folder again to resume"
   },
   "folderLost": {
-    "message": "The folder is no longer available: save again to the same folder to continue"
+    "message": "The folder is no longer available: save to the same folder again to resume"
   },
   "finishing": {
     "message": "Finishing the pages already downloaded…"
   },
   "notReached": {
-    "message": "Stopped before this was saved"
+    "message": "Stopped before this item was saved"
   },
   "copySearch": {
     "message": "Search this course"
@@ -147,13 +147,13 @@
     "message": "p. $1"
   },
   "notPublic": {
-    "message": "Not a public file"
+    "message": "Not publicly accessible"
   },
   "theme": {
-    "message": "Switch between light and dark"
+    "message": "Toggle light and dark mode"
   },
   "newFolder": {
-    "message": "If the browser does not allow this folder, create a new one inside it and choose that one"
+    "message": "If the browser does not allow this folder, create a subfolder and choose that instead"
   },
   "selectAll": {
     "message": "Select all"
@@ -186,7 +186,7 @@
     "message": "Search all courses"
   },
   "courseFolder": {
-    "message": "“$1” is the copy of one course: choose the folder that contains it"
+    "message": "“$1” contains a single course: choose its parent folder"
   },
   "address": {
     "message": "Your Moodle address"
@@ -234,13 +234,13 @@
     "message": "Menus, collapsible sections and search are not available"
   },
   "lostTheme": {
-    "message": "Switching between light and dark is not available"
+    "message": "Light and dark mode cannot be toggled"
   },
   "lostState": {
     "message": "Saving again will create a new copy"
   },
   "copyNoSearch": {
-    "message": "The text for the search was not saved"
+    "message": "The search index was not saved"
   },
   "showCourses": {
     "message": "Find courses"
@@ -270,7 +270,7 @@
     "message": "This address is not responding"
   },
   "needAccess": {
-    "message": "This permission is required to read your courses"
+    "message": "Permission is required to read your courses"
   },
   "openCopy": {
     "message": "Open"
@@ -279,16 +279,16 @@
     "message": "Open my courses"
   },
   "copyAsk": {
-    "message": "The browser will ask you to allow access to this folder again"
+    "message": "The browser will ask for access to this folder again"
   },
   "copyGone": {
-    "message": "The copy is no longer in its original location: if you moved it, open index.html in its folder"
+    "message": "The copy is no longer in its original location: if you moved it, open index.html in its new folder"
   },
   "manyCourses": {
     "message": "$1 courses"
   },
   "needFolder": {
-    "message": "This permission is required to save to the folder"
+    "message": "Permission is required to save to this folder"
   },
   "notThere": {
     "message": "No longer available"
@@ -312,7 +312,7 @@
     "message": "“$1” could not be found: choose the folder again"
   },
   "oneMore": {
-    "message": "The browser needs one more confirmation: click again"
+    "message": "The browser needs another confirmation: click again"
   },
   "oneCourse": {
     "message": "1 course"
@@ -372,7 +372,7 @@
     "message": "Continue"
   },
   "lostList": {
-    "message": "The page that lists all your courses is missing"
+    "message": "The course list page is missing"
   },
   "folder": {
     "message": "Folder"
@@ -387,10 +387,10 @@
     "message": "Create offline copy"
   },
   "openEach": {
-    "message": "Open index.html in the folder of each course"
+    "message": "Open index.html in each course folder"
   },
   "outside": {
-    "message": "Leads to a page outside the course"
+    "message": "Links to a page outside the course"
   },
   "help": {
     "message": "Help"
@@ -399,13 +399,13 @@
     "message": "When should I save a course?"
   },
   "helpWhen1": {
-    "message": "When its material is complete, but before you lose access, because some universities remove students soon after a course ends"
+    "message": "Once all the material is available, but before you lose access: some universities remove students soon after a course ends"
   },
   "helpWhen2": {
-    "message": "The copy you saved stays after that"
+    "message": "Your saved copy is not affected if you lose access later"
   },
   "helpLog": {
-    "message": "Can my teachers see that I used this?"
+    "message": "Can my teachers see that I used this extension?"
   },
   "helpLog1": {
     "message": "They can see in the course log that you opened almost every page within a few minutes, and this cannot be undone"
@@ -414,7 +414,7 @@
     "message": "Some activities and forum posts will also be marked as viewed"
   },
   "helpChange": {
-    "message": "Can it change anything in Moodle?"
+    "message": "Does it change anything in Moodle?"
   },
   "helpRisk": {
     "message": "Why can lessons and SCORM packages affect my grades?"
@@ -423,79 +423,79 @@
     "message": "Opening a lesson can start its time limit, and opening a SCORM package can use up one of your attempts"
   },
   "helpRisk2": {
-    "message": "They are left out unless you include them, which is safer once the work of the course is done"
+    "message": "They are excluded by default, and it is safest to include them only after you have completed the coursework"
   },
   "helpExternal": {
     "message": "What are external files?"
   },
   "helpExternal1": {
-    "message": "Public files that your teachers link to on other sites, such as Google Drive, Dropbox or a PDF on a website"
+    "message": "Publicly accessible files that your course links to on other sites, such as Google Drive, Dropbox or a PDF on a website"
   },
   "helpExternal2": {
-    "message": "Your accounts on those sites are not used, so files that only you can open are not saved"
+    "message": "The extension does not use your accounts on those sites, so private files are not saved"
   },
   "helpAccess": {
-    "message": "Why does the browser ask for access to all sites?"
+    "message": "Why does the browser request access to all sites?"
   },
   "helpAccess1": {
-    "message": "Only to save external files, because they can be on any site, and the access is given back when saving ends"
+    "message": "External files can be hosted on any site, so this access is needed to download them, and it is revoked when the export finishes"
   },
   "helpAccess2": {
-    "message": "Without external files, it only asks for access to your Moodle"
+    "message": "If you turn off external files, the extension only requests access to your Moodle site"
   },
   "helpMissing": {
     "message": "What is not saved?"
   },
   "helpMissing1": {
-    "message": "Content on sites such as YouTube or Teams stays as a link"
+    "message": "Content hosted on sites such as YouTube or Teams, which remains available as a link"
   },
   "helpMissing2": {
-    "message": "H5P activities are saved as a picture of their first screen"
+    "message": "Interactive H5P content, which is saved as an image of its first screen"
   },
   "helpMissing3": {
-    "message": "Anything that needs the server, such as submitting or posting, does not work in the copy"
+    "message": "Features that require the server, such as submitting work or posting in forums"
   },
   "helpMeanwhile": {
-    "message": "Can I use the browser while a course is being saved?"
+    "message": "Can I keep using the browser while a course is being saved?"
   },
   "helpMeanwhile1": {
-    "message": "Yes, but keep the export page and the group of tabs called “Saving…” open"
+    "message": "Yes, but leave the export page and the “Saving…” tab group open"
   },
   "helpOpen": {
-    "message": "How do I open a copy later?"
+    "message": "How do I open a saved course?"
   },
   "helpOpen1": {
-    "message": "Open index.html in the folder of the course, or Moodle.html next to it for all your courses"
+    "message": "Open index.html in the course folder, or Moodle.html in the parent folder to browse all your courses"
   },
   "helpOpen2": {
-    "message": "It needs neither the internet nor this extension"
+    "message": "Neither an internet connection nor this extension is required"
   },
   "helpAgain": {
     "message": "What happens if I save a course again?"
   },
   "helpAgain1": {
-    "message": "Only files that are new or have changed are downloaded, and the result says which ones"
+    "message": "Only new or updated files are downloaded, and they are listed when the export finishes"
   },
   "helpBlocked": {
-    "message": "What if my antivirus blocks a file?"
+    "message": "What happens if my antivirus software blocks a file?"
   },
   "helpBlocked1": {
-    "message": "Everything else is saved, and the result says which file is missing and what the copy cannot do without it"
+    "message": "The rest of the course is saved, and the results list the missing file and any features affected"
   },
   "helpShare": {
-    "message": "Can I share a copy?"
+    "message": "Can I share a saved course?"
   },
   "helpShare1": {
-    "message": "You shouldn’t: it includes your grades, your classmates’ names and your teachers’ material"
+    "message": "You shouldn’t: it contains your grades, your classmates’ names and your teachers’ material"
   },
   "helpKept": {
-    "message": "What does the extension remember?"
+    "message": "What data does the extension store?"
   },
   "helpKept1": {
-    "message": "Your options, the last folder, the address of your Moodle, and what you saved and when"
+    "message": "Your options, the last folder used, your Moodle address and your export history"
   },
   "helpKept2": {
-    "message": "All of it stays on this computer"
+    "message": "All data is stored locally on this computer"
   },
   "forgotten": {
     "message": "History cleared"
