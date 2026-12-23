@@ -48,9 +48,9 @@ from a real Moodle and open the copy offline, or say that this was not done.
   are followed) or `viewer` (the saved copy). Use precise, idiomatic wording:
   `fix(ui): resume immediately after login`, not `come back at once after a
   login`.
-- The pull request title and description become the commit on `main`.
-- Commits and pull requests carry no attribution to AI tools. CI checks this for
-  the maintainer's bot.
+- Squash-merge with the pull request title and description as the message,
+  without any footer that a tool added. Commits carry no attribution to AI
+  tools; CI checks this for the maintainer's bot.
 - Merging a new version in `manifest.json` publishes a release. Follow SemVer,
   and never edit or replace a release.
 - Never include course content, exported files or personal data. Use

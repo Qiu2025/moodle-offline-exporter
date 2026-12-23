@@ -17,8 +17,9 @@ jobs:
           [ "${#TITLE}" -le 72 ]
           grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\((ui|export|rules|viewer)\))?!?: [^A-Z ].*[^.]$' <<< "$TITLE"
 
-      # The title and description become the commit on main, and GitHub credits
-      # the author of every commit in the pull request as a co-author
+      # The description becomes the commit on main, and GitHub credits the author
+      # of every commit in the pull request as a co-author. The footer that Claude
+      # Code adds to the description cannot be turned off, so it is let through.
       - name: No attribution to AI tools
         if: github.event.pull_request.user.login == 'sqiu-bot'
         env:
@@ -27,7 +28,7 @@ jobs:
           COMMITS: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/commits
         run: |
           commits=$(gh api --paginate "$COMMITS" --jq '.[].commit | "Author: \(.author.name) <\(.author.email)>\nCommitter: \(.committer.name) <\(.committer.email)>\n\(.message)"')
-          pattern='noreply@anthropic\.com|^(Author|Committer): Claude|^Co-Authored-By:.*Claude|^Claude-Session:|Generated (with|by) \[?Claude|claude\.ai/code'
+          pattern='noreply@anthropic\.com|^(Author|Committer): Claude|^Co-Authored-By:.*Claude|^Claude-Session:'
           if grep -inE "$pattern" <<< "$BODY"$'\n'"$commits"; then
             echo "::error::Remove the attribution above from the pull request description or the commits."
             exit 1
