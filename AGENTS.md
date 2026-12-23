@@ -49,8 +49,8 @@ from a real Moodle and open the copy offline, or say that this was not done.
   `fix(ui): resume immediately after login`, not `come back at once after a
   login`.
 - Squash-merge with the pull request title and description as the message,
-  without any footer that a tool added. Commits carry no attribution to AI
-  tools; CI checks this for the maintainer's bot.
+  excluding any tool-generated footer. Do not credit AI tools in commits; CI
+  enforces this for the maintainer's bot account.
 - Merging a new version in `manifest.json` publishes a release. Follow SemVer,
   and never edit or replace a release.
 - Never include course content, exported files or personal data. Use
@@ -58,9 +58,9 @@ from a real Moodle and open the copy offline, or say that this was not done.
 
 ## Decisions
 
-Choices already made, with the reason. Do not reopen one without a new reason.
+Settled decisions and their rationale. Do not revisit them without new information.
 
 - No framework or build step: the extension is small, and its source is what
   users install.
 - The interface is in English only, until the maintainer asks for another
-  language: its text still changes often, and every translation had to follow.
+  language: the copy still changes often, which makes translations costly to maintain.
