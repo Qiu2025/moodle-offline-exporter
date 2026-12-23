@@ -368,7 +368,6 @@ test('exports the course, and the copy works offline', async () => {
   for (const bad of ['/login/logout', '/mod/quiz/startattempt', '/mod/lti/', '/mod/someplugin/', '/user/view']) assert.ok(!site.hits.some(h => h.startsWith(bad)), `opened ${bad}`);
   for (const f of files.filter(f => /\.(html|css|json)$/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /SECRET1|TOKEN1|javascript:window\.hacked=1">abrir/, `${f} contains a secret or script`);
 
-  assert.ok(!files.includes('report.html'));
   for (const item of ['falta.pdf', 'lesson/view.php?id=3', 'someplugin/view.php?id=8', 'lti/launch.php?id=77']) assert.ok(report.includes(item), `${item} is not reported as missing`);
   const pages = files.filter(f => f.endsWith('.html')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join();
   for (const link of ['lti/view.php?id=7', 'https://example.org/lectura']) { assert.ok(!report.includes(link), `${link} is reported as missing`); assert.ok(pages.includes(link), `${link} is not in the copy`); }
@@ -870,18 +869,14 @@ test('long lists can be expanded and never scroll on their own', async () => {
 
 test('keeps a history that can restart an export and can be cleared', async () => {
   const app = await openApp(); await clear(app);
-  await app.evaluate(async () => { // a copy saved before the history existed
-    localStorage.removeItem('history');
-    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('Antiguo', { create: true });
-    for (const [name, text] of [['index.html', 'x'], ['export-data.json', '{"course":"https://example.com/m/course/view.php?id=3","title":"Antiguo","date":"2020-01-02T10:00:00Z"}']]) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
-  });
+  await app.evaluate(() => localStorage.removeItem('history'));
   await begin(app); await state(app, 'done');
   await app.evaluate(root => { sessionStorage.list = JSON.stringify({ root, courses: [['7', 'Curso de prueba'], ['8', 'Otro']] }); }, site.root);
   await app.goto(app.url().replace(/&course=7.*/, ''));
   await ready(app);
   assert.equal(await app.locator('#list time').count(), 1, 'the list does not show which courses were saved');
   await app.goto(app.url().replace(/\?.*/, '?error=not-moodle')); await state(app, 'none'); await app.click('#history summary');
-  assert.deepEqual(await app.locator('#entries b').allInnerTexts(), ['Curso de prueba', 'Antiguo']);
+  assert.deepEqual(await app.locator('#entries b').allInnerTexts(), ['Curso de prueba']);
   await app.locator('#entries button').first().click(); await app.waitForURL(/course=7/); await ready(app);
   assert.deepEqual(await chose(app), ['Curso de prueba']);
   await app.goto(app.url().replace(/\?.*/, '?error=not-moodle')); await state(app, 'none'); await app.click('#history summary'); await app.click('#forget');
@@ -1045,15 +1040,13 @@ test('if antivirus software blocks the search index, only search is lost, and th
     await page.keyboard.type('guia'); assert.doesNotMatch(await page.innerText('#mo-search'), /No results/);
   } finally { await viewer.close(); }
 
-  // A copy saved by an earlier version, whose search index was a script
-  const old = 'search-00000000-0000-4000-8000-000000000000.js';
+  // An index left behind by another export is removed
+  const old = 'search-00000000-0000-4000-8000-000000000000.html';
   await app.reload();
   await app.evaluate(async old => {
     const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('Curso de prueba'), assets = await dir.getDirectoryHandle('assets');
     const put = async (at, name, text) => { const w = await (await at.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); };
-    for (const name of [old, 'search.js']) await put(assets, name, 'window.moSearch = [];');
-    const kept = JSON.parse(await (await (await dir.getFileHandle('export-data.json')).getFile()).text());
-    await put(dir, 'export-data.json', JSON.stringify({ ...kept, search: 'assets/' + old }));
+    await put(assets, old, '<article></article>');
   }, old);
   await begin(app); await state(app, 'done');
   const again = path.join(tmp, 'accepted'), now = await save(app, again); await app.close();
@@ -1276,7 +1269,7 @@ test('the course list can be opened, searches all courses and links to each one'
   const course = (n, more = {}) => ({ [`Curso ${n}/index.html`]: `<title>Curso ${n}</title><h1>Curso ${n}</h1>`, [`Curso ${n}/export-data.json`]: JSON.stringify({ title: `Curso ${n}`, course: `https://example.com/course/view.php?id=${n}`, ...more }) });
   const app = await openApp(); await clear(app);
   await put(app, { ...course(1, { search: 'assets/search-1.html' }), 'Curso 1/assets/search-1.html': '<article><h2><a href="../pages/%C3%B1u.html">Página ñu</a></h2><small>Tema</small><p>raíces</p></article>', 'Curso 1/pages/ñu.html': '<title>ñu</title>Raíces cuadradas',
-    ...course(2), 'Curso 2/assets/search.js': 'window.moSearch = [["Vieja","index.html","","raíces de antes"]];' }); // the format used before version 1.13.1
+    ...course(2, { search: 'assets/search-2.html' }), 'Curso 2/assets/search-2.html': '<article><h2><a href="../index.html">Notas</a></h2><small></small><p>raíces de antes</p></article>' });
   const tab = await openTab(app, () => app.evaluate(async () => { const dir = await navigator.storage.getDirectory(); await (await import('./export/library.js')).writeLibrary(dir); await (await import('./open.js')).openCopy(dir); }));
   let page = await shown(tab, 'index.html');
   assert.deepEqual(await page.locator('li a').evaluateAll(a => a.map(x => x.firstChild.textContent)), ['Curso 1', 'Curso 2']);

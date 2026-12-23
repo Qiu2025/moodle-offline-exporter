@@ -4,6 +4,7 @@ import { safeName } from './rules.js';
 
 export const STATE = 'export-data.json';
 export const LIBRARY = 'Moodle.html';
+export const NO_INDEX = 'assets/search.html'; // never created: stands in for a search index that was not saved, so that the search says so
 
 // The state that an earlier export saved in this folder, or null
 /** @param {FileSystemDirectoryHandle} dir @returns {Promise<SavedState | null>} */
@@ -65,12 +66,12 @@ export class ExportState {
   }
   useFolder(dir, saved) {
     this.disk.root = dir; this.lastExport = saved?.complete ? saved : null; this.pending = saved?.pending || {}; this.previousFiles = { ...saved?.files, ...this.pending };
-    if (this.lastExport) { this.since = saved.date; this.previousPaths = new Set(Object.values(saved.files || {}).map(f => f.path)); this.previousPages = saved.pages && new Set(saved.pages); }
+    if (this.lastExport) { this.since = saved.date; this.previousPaths = new Set(Object.values(saved.files || {}).map(f => f.path)); this.previousPages = new Set(saved.pages); }
     this.disk.owners = new Map(Object.entries(this.previousFiles).map(([key, f]) => [String(f.path).toLowerCase(), key]));
     // The search index has an unguessable name: websites uploaded to the course keep their scripts, and could otherwise
     // load it in a frame and read the user's grades
     this.savedIndex = INDEX.test(saved?.search) ? saved.search : null;
-    this.index = this.savedIndex?.endsWith('.html') ? this.savedIndex : `assets/search-${crypto.randomUUID()}.html`;
+    this.index = this.savedIndex ?? `assets/search-${crypto.randomUUID()}.html`;
     this.lastSaved = Date.now();
     return this.save().catch(e => { if (!(e instanceof BlockedError)) throw e; }); // so that the folder is recognised even if this export is interrupted
   }

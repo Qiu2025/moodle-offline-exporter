@@ -6,7 +6,7 @@ import { store } from './open.js';
 import { swapUrls } from './export/assets.js';
 import { viewerText } from './export/library.js';
 import { relPath, decode } from './export/rules.js';
-import { LIBRARY, readState } from './export/state.js';
+import { LIBRARY, NO_INDEX, readState } from './export/state.js';
 import { t, translatePage } from './i18n.js';
 
 const COPY_ORIGIN = 'http://copy'; // placeholder origin for the course folder, so that no URL can resolve outside it
@@ -68,7 +68,7 @@ async function preparePage(doc, own) {
   await strip(doc);
   if (own) { // use the extension's own scripts, since the ones in the folder may have been modified
     const script = src => { const s = doc.createElement('script'); s.setAttribute('src', src); return s; }, viewer = script('offline.js');
-    if (folder) { doc.head.prepend(script('theme-copy.js')); viewer.setAttribute('data-search', relPath(here.pathname.slice(1), (await readState(root))?.search || 'assets/search.js')); }
+    if (folder) { doc.head.prepend(script('theme-copy.js')); viewer.setAttribute('data-search', relPath(here.pathname.slice(1), (await readState(root))?.search || NO_INDEX)); }
     doc.body.append(viewer);
   }
   while (jobs.length) await Promise.all(jobs.splice(0)); // stylesheets can add more jobs
@@ -77,15 +77,14 @@ async function preparePage(doc, own) {
 
 // Reads the search index of a course in the same format as offline.js: [title, path, section, text]
 async function loadIndex(href) {
-  const u = resolveInCopy(href, here); if (!/\/assets\/search[\w-]*\.(html|js)$/.test(u?.pathname)) return null;
+  const u = resolveInCopy(href, here); if (!/\/assets\/search[\w-]*\.html$/.test(u?.pathname)) return null;
   const text = await (await file(u)).text();
-  if (/\.js$/.test(u.pathname)) return JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1)); // format used before version 1.13.1
   return [...parse(text).querySelectorAll('article')].map(a => [a.querySelector('a').textContent, decode(a.querySelector('a').getAttribute('href').replace('../', '')), a.querySelector('small').textContent, [...a.querySelectorAll('p')].map(p => p.textContent).join('\f')]);
 }
 // => [folder, title, path of its search index] for each course in the folder
 async function courses() {
   const all = [];
-  for await (const [name, h] of root) { const d = h.kind === 'directory' && await readState(h); if (d) all.push([name, d.title || name, d.search || 'assets/search.js']); }
+  for await (const [name, h] of root) { const d = h.kind === 'directory' && await readState(h); if (d) all.push([name, d.title || name, d.search || NO_INDEX]); }
   return all;
 }
 

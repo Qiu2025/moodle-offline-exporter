@@ -1,7 +1,6 @@
 import { $ } from './dom.js';
 
 // Options are remembered, except lessons and SCORM, which the user must confirm each time
-for (const old of ['ext', 'about']) localStorage.removeItem(old); // used by earlier versions
 $('ext').checked = localStorage.others !== 'no'; $('cap').checked = !!localStorage.max; $('max').value = localStorage.max || 100;
 $('ext').onchange = () => { localStorage.others = $('ext').checked ? '' : 'no'; };
 export const limitMB = () => $('cap').checked && +$('max').value > 0 ? +$('max').value : 0;

@@ -141,7 +141,6 @@ export class Exporter {
   async complete(pages) {
     const { crawler, disk, state, report } = this;
     if (state.previousPages) for (const r of pages) if (r.path && !state.previousPages.has(r.key)) report.fresh.push([crawler.pageTitle(r), r.path, false, this.downloader.sectionOf(r)]);
-    if (Object.keys(state.previousFiles).length && !state.savedIndex) await disk.remove('report.html'); // created by versions before 1.13.1
     state.savedIndex = await this.saveCopyFile(state.index, searchPage({ title: this.title, index: state.index, rows: crawler.indexRows() }), t('lostSearch')) ? state.index : null;
     const old = []; // indexes of earlier exports, or the empty one of this export if it was rejected
     try { for await (const name of (await disk.getDir('assets')).keys()) if (INDEXES.test(name) && 'assets/' + name !== state.savedIndex) old.push('assets/' + name); } catch { /* nothing was saved there */ }

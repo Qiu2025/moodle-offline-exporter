@@ -108,6 +108,6 @@ async function run() {
     for (const k in total) total[k] += ex.count[k];
   }
   const kept = await writeLibrary(dir).catch(e => { console.error(e); return null; });
-  addToHistory(results, kept?.courses || []); showResults(results, kept, start);
+  addToHistory(results); showResults(results, kept, start);
   removeEventListener('beforeunload', leave); chrome.tabs.update(me.id, { autoDiscardable: true }).catch(() => {});
 }

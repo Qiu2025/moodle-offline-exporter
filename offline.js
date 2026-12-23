@@ -123,10 +123,6 @@
   var index = document.currentScript.getAttribute('data-search'), root = (index || '').replace(/assets\/.*$/, ''), courses = window.moCourses, lost = '', box, input, list;
   function load(file, then) { // then: receives the index, or null if it could not be loaded
     if (window.moShell) { window.moShell(file, then); return; } // inside the extension, copy.js reads the folder
-    if (/\.js$/.test(file)) { // a course saved by an older version, whose index is a script
-      window.moSearch = null;
-      var s = document.createElement('script'); s.src = file; s.onload = s.onerror = function () { then(window.moSearch); }; document.head.appendChild(s); return;
-    }
     var frame = document.createElement('iframe');
     function end(texts) { if (!frame) return; window.removeEventListener('message', got); frame.remove(); frame = null; then(texts); }
     function got(e) { if (e.source === frame.contentWindow && e.data && e.data.moSearch) end(e.data.moSearch); }

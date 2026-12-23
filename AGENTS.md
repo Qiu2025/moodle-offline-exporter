@@ -64,6 +64,8 @@ from a real Moodle and open the copy offline, or say that this was not done.
 
 Settled decisions and their rationale. Do not revisit them without new information.
 
+- No code to support copies or settings saved by earlier versions: the project is
+  new and has no users yet, so it would only add complexity.
 - No framework or build step: the extension is small, and its source is what
   users install.
 - The interface is in English only, until the maintainer asks for another
