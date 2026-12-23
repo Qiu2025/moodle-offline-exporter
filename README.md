@@ -106,14 +106,17 @@ Tested on Moodle 4.5 and 5.1 with the default theme (Boost), and on 4.5 with Cla
 | `background.js` `detect.js` `access.js` | Finds the user's Moodle, the open course and the list of courses |
 | `app.html` `app.css` `app.js` | The export page |
 | `help.html` `help.js` | The help page |
-| `rules.js` | Which links may be opened, and file names |
-| `crawler.js` | Opens pages, downloads files, rewrites links |
-| `capture.js` | Waits for a Moodle page to load and captures it |
-| `clean.js` | Takes out of a page what only works online |
+| `export/exporter.js` | Runs the export of a course, from the first page to the finished copy |
+| `export/crawler.js` `rules.js` `outline.js` | Find the pages and files of the course, and decide which links may be opened |
+| `export/tabs.js` `capture.js` | Load pages in background tabs and capture them |
+| `export/network.js` `downloader.js` `stopper.js` | Make requests, download files, and pause or stop the export |
+| `export/disk.js` `state.js` `library.js` | Write to the folder, record what was saved, and list the courses in it |
+| `export/rewrite.js` `clean.js` `assets.js` | Turn captured pages into ones that work offline |
+| `export/search.js` `texts.js` | Build the search index, including the text inside documents |
+| `export/common.js` | Timeouts, errors and helpers shared by the modules above |
 | `open.js` `copy.html` `copy.js` | Show a copy from the extension |
 | `frame.html` `frame.js` | The sandbox where its pages are drawn |
 | `offline.js` `theme-copy.js` | Sections, menus, search and colours in the offline copy |
-| `texts.js` | Reads the text inside documents for the search |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/), which reads PDFs |
 | `i18n.js` `_locales/` | The texts of the interface |
 | `tests/` | Automated tests, not needed to use the extension |

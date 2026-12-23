@@ -16,7 +16,7 @@ const tidy = text => text.replace(/[^\S\f]+/g, ' ').replace(/ ?\f ?/g, '\f').tri
 // ---------- PDF ----------
 let lib;
 async function pdf(blob) {
-  lib ??= import('./vendor/pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href; return m; });
+  lib ??= import('../vendor/pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href; return m; });
   const task = (await lib).getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false, disableFontFace: true, verbosity: 0 });
   const pages = []; let length = 0, late = false;
   const timer = setTimeout(() => { late = true; task.destroy(); }, PATIENCE); // what was read until then still counts

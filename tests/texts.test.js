@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { documentText } from '../texts.js';
+import { documentText } from '../export/texts.js';
 
 function zip(files) {
   const body = [], dir = []; let at = 0;

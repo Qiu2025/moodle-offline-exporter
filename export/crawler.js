@@ -1,0 +1,235 @@
+import { t } from '../i18n.js';
+import { DiskError, SkipError, StopError, abs, isHtml, noHash } from './common.js';
+import { refusal } from './network.js';
+import { popup } from './rewrite.js';
+import { LACKS, decode, outsideFile, safeName, watchable, whyNot } from './rules.js';
+
+const lacks = why => LACKS.has(why) ? t(why) : '';
+
+// The file or address that a resource or URL page only wraps: "Click on … to open it", or a frame that shows it. Null if
+// the teacher added a description, in which case the page itself is worth saving
+function wrapped(doc, base) {
+  for (const box of doc.querySelectorAll('#intro, #resourceintro, #urlintro, .activity-description')) {
+    const said = box.cloneNode(true); said.querySelectorAll('.resourcedetails, .activity-information, [data-region="activity-information"], script, style').forEach(e => e.remove());
+    if (said.textContent.trim() || said.querySelector('img, iframe, video, audio, object, svg')) return null;
+  }
+  const el = doc.querySelector('.resourceworkaround a[href], .urlworkaround a[href], .resourcecontent :is(object[data], iframe[src], embed[src], img[src], video[src], audio[src], source[src]), .mediaplugin :is(iframe[src], video[src], audio[src], source[src])');
+  return el && abs(el.getAttribute('href') || el.getAttribute('data') || el.getAttribute('src'), base);
+}
+
+// Finds everything that belongs to the course, starting from its page, and sends each item to a tab or to the downloader
+export class Crawler {
+  recs = new Map();  // key -> record of a page or file
+  queue = [];
+  later = [];        // failed once: retried when everything else is done
+  running = 0;
+  // stop(): stops the export. progress(): something was completed. linked: save public files on other sites
+  constructor({ rules, stopper, net, disk, tabs, outline, state, downloader, report, count, ui, interactive, linked, stop, progress }) {
+    Object.assign(this, { rules, stopper, net, disk, tabs, outline, state, downloader, report, count, ui, interactive, linked, stop, progress });
+  }
+
+  get left() { return this.queue.length + this.running + this.later.length; }
+
+  // ---------- Queue ----------
+  add(url, ctx = {}) {
+    const c = this.rules.classify(url);
+    if (c.kind !== 'page' && c.kind !== 'file') return null;
+    const reason = c.mod && whyNot(c.mod, this.interactive);
+    if (reason) {
+      if (!this.recs.has(c.key)) {
+        this.recs.set(c.key, { key: c.key, status: 'skipped' });
+        this.leaveOut(this.outline.cms.get(c.cmid)?.name || c.key, c.key, lacks(reason));
+      }
+      return c.key;
+    }
+    if (!this.recs.has(c.key)) {
+      const rec = { key: c.key, kind: c.kind, mod: c.mod, cmid: c.cmid || ctx.cmid, section: ctx.section, pack: ctx.pack, status: 'queued' };
+      this.recs.set(c.key, rec); this.queue.push(rec);
+    }
+    return c.key;
+  }
+  // Queues a file on another site, if the user chose to save them or an earlier export did. => whether it was accepted
+  addExternal(url, { label, where, ...ctx }) {
+    if (this.rules.classify(url).kind !== 'external') return false;
+    const key = noHash(url), source = outsideFile(key);
+    if (!source || !(this.linked || this.state.prev[key])) return false;
+    if (!this.recs.has(key)) { const rec = { key, kind: 'file', source, label, where: label || where, ...ctx, status: 'queued' }; this.recs.set(key, rec); this.queue.push(rec); }
+    return true;
+  }
+  // Processes the queue until nothing is left
+  async drain() {
+    const lanes = [];
+    const lane = async (kind, tab) => {
+      for (;;) {
+        this.stopper.check();
+        const i = this.queue.findIndex(r => r.kind === kind);
+        if (i < 0) {
+          if (!this.queue.length && !this.running) {
+            if (!this.later.length) return;
+            this.queue.push(...this.later.splice(0)); this.wake(); continue;
+          }
+          await new Promise(r => { (this.idle ??= []).push(r); });
+          continue;
+        }
+        const [rec] = this.queue.splice(i, 1);
+        this.running++;
+        try { await (kind === 'page' ? this.doPage(rec, tab) : this.downloader.download(rec)); rec.status = rec.status === 'queued' ? 'done' : rec.status; }
+        catch (e) {
+          if (e instanceof StopError || e instanceof DiskError) { this.queue.push(rec); throw e; }
+          if (e instanceof SkipError) { rec.status = 'skipped'; this.leaveOut(rec.title || this.outline.cms.get(rec.cmid)?.name || rec.key, rec.key, e.lacks); }
+          else if (!rec.again && !e.fatal) { rec.again = true; this.later.push(rec); }
+          else { rec.status = 'failed'; this.report.failed.push([this.nameOf(rec), rec.key, e.message]); this.ui.log(`${t('failed')}: ${this.nameOf(rec)}`); }
+        } finally {
+          this.running--; this.progress(); this.wake();
+        }
+      }
+    };
+    for (const t of this.tabs.ids) lanes.push(lane('page', t));
+    for (let i = 0; i < 4; i++) lanes.push(lane('file'));
+    try { await Promise.all(lanes); } catch (e) { this.stop(); await Promise.allSettled(lanes); throw e; }
+  }
+  wake() { const w = this.idle || []; this.idle = null; w.forEach(f => f()); }
+  // The record for what rec turned out to be after a redirect, or null if there is already another one for it
+  become(rec, key, kind) {
+    rec.alias = key;
+    const known = this.recs.get(key);
+    if (known) return known.from === rec ? known : null; // its own, from a failed attempt
+    const f = { ...rec, key, kind, alias: undefined, from: rec, status: 'done' };
+    this.recs.set(key, f); return f;
+  }
+  // Reports an item that was not opened if the copy lacks it. A link does not count, since it still leads to the original
+  leaveOut(name, url, why) { if (why) this.report.skipped.push([name, url, why]); }
+
+  // ---------- Pages ----------
+  async doPage(rec, tab) {
+    let url = rec.key;
+    if (rec.mod === 'url') { // forceview prevents a URL activity from redirecting, so that its real address can be read
+      const r = await this.net.get(rec.key + '&forceview=1');
+      const d = await this.net.html(r);
+      const only = wrapped(d, r.url), a = d.querySelector('.urlworkaround a[href]');
+      const to = only || a && abs(a.getAttribute('href'), r.url);
+      if (/^https?:/.test(to)) {
+        this.addExternal(to, { cmid: rec.cmid, section: rec.section, label: this.outline.cms.get(rec.cmid)?.name });
+        if (only) { rec.external = watchable(to); return; }
+      }
+      url = r.url;
+    }
+    if (rec.mod === 'resource' || rec.mod === 'url') { // these can turn out to be a file; any other page is opened only once
+      const r = await this.net.get(url);
+      if (!isHtml(r.headers.get('content-type')) || this.rules.classify(r.url).kind === 'file') {
+        const c = this.rules.classify(r.url); // mod/resource redirected to its file
+        const f = c.kind === 'file' ? this.become(rec, c.key, 'file') : rec;
+        if (!f) { r.body?.cancel(); return; }
+        f.main = f !== rec;
+        try { return await this.downloader.save(f, r); }
+        catch (e) { if (e instanceof StopError || e instanceof SkipError || e instanceof DiskError || e.fatal) throw e; await this.net.ensureSession(); return this.downloader.download(f); }
+      }
+      const to = wrapped(await this.net.html(r), r.url);
+      const c = to && rec.mod === 'resource' && this.rules.classify(to);
+      if (c?.kind === 'file') { const f = this.become(rec, c.key, 'file'); if (f) { f.main = true; await this.downloader.download(f); } return; }
+    }
+    const snap = await this.load(tab, url);
+    const fin = this.rules.classify(snap.url);
+    if (fin.kind !== 'page') throw new SkipError('');
+    const reason = fin.mod && whyNot(fin.mod, this.interactive);
+    if (reason) throw new SkipError(lacks(reason));
+    if (fin.key !== rec.key && rec.key === this.rules.courseUrl) { // a course with a single activity opens it directly
+      this.recs.set(fin.key, { key: fin.key, alias: rec.key, status: 'done' });
+    } else if (fin.key !== rec.key) { // redirected to another page: treat both as one
+      rec = this.become(rec, fin.key, 'page');
+      if (!rec) return;
+    }
+    if (!new RegExp(`(^|\\s)course-${this.rules.course}(\\s|$)`).test(snap.bodyClass)) {
+      if (/(^|\s)course-1(\s|$)/.test(snap.bodyClass)) { rec.path = rec.html = null; return; } // a page of the site itself, such as its contact page
+      throw new SkipError(''); // of another course
+    }
+    rec.html = snap.html; rec.url = snap.url; rec.title = snap.title;
+    rec.path = rec.key === this.rules.courseUrl ? 'index.html' : this.disk.unique('pages/' + this.pageName(rec.key));
+    const doc = new DOMParser().parseFromString(snap.html, 'text/html');
+    this.outline.learn(doc);
+    this.discover(doc, snap.url, rec);
+    for (const m of snap.missing) this.report.failed.push([`${rec.title} (${m})`, rec.key, t('incomplete')]);
+    this.count.pages++;
+    this.ui.log(this.pageTitle(rec), 'i-page');
+  }
+  // Loads a page in a tab, and tries again if it fails
+  async load(tab, url) {
+    for (let i = 0; ; i++) {
+      let err;
+      try {
+        const snap = await this.tabs.render(tab, url);
+        if (this.net.loginUrl(snap.url) || snap.bodyId === 'page-login-index') err = new Error(t('noAccess'));
+        else if (snap.status >= 400) { err = new Error(refusal(snap.status)); if (snap.status < 500 && snap.status !== 429) throw Object.assign(err, { fatal: true }); }
+        else return snap;
+      } catch (e) {
+        if (e.fatal || e instanceof StopError) throw e; err = e;
+        const at = await chrome.tabs.get(tab).catch(() => null); // while it is still loading, the address is that of the previous page
+        const why = !at?.pendingUrl && this.rules.whyBlocked(at?.url || '', this.interactive); // redirected to something that must not be opened
+        if (why) throw new SkipError(lacks(why));
+      }
+      if (i > 1) throw err;
+      await this.net.ensureSession();
+      await new Promise(r => setTimeout(r, 500 * (i + 1)));
+    }
+  }
+  pageName(key) {
+    const u = new URL(key);
+    const p = u.pathname.slice(new URL(this.rules.root).pathname.replace(/\/$/, '').length).split('/').filter(Boolean);
+    const base = p[0] === 'mod' ? [p[1], p.at(-1) === 'view.php' ? '' : p.at(-1)] : [p.join('-')];
+    return safeName([...base, ...[...u.searchParams].map(([k, v]) => (k === 'id' ? v : k + v))].filter(Boolean).join('-').replace(/\.php/g, ''), 60) + '.html';
+  }
+  // Queues everything that a page links to or embeds
+  discover(doc, base, rec) {
+    const ctxOf = el => {
+      const m = el.closest('[id^="module-"]');
+      if (m) return { cmid: m.id.slice(7) };
+      const s = el.closest('li.section');
+      return { cmid: rec.cmid, section: s ? (s.dataset.id || s.id) : rec.section };
+    };
+    for (const el of doc.querySelectorAll('[onclick]')) { const w = popup(el); if (w) this.add(abs(w, base), ctxOf(el)); }
+    for (const el of doc.querySelectorAll('a[href],area[href]')) {
+      if (el.closest('.commands,.usermenu')) continue;
+      const u = abs(el.getAttribute('href'), base);
+      if (!u || (el.closest('footer,#page-footer,.navbar') && this.rules.classify(u).mod)) continue; // the same on every page of the site
+      if (!this.add(u, ctxOf(el)) && el.closest('#region-main,[role="main"],main')) this.addExternal(u, { ...ctxOf(el), where: this.pageTitle(rec) });
+    }
+    for (const el of doc.querySelectorAll('video[src],audio[src],source[src],track[src],iframe[src],embed[src],object[data]')) {
+      const u = abs(el.getAttribute('src') || el.getAttribute('data'), base);
+      if (!u) continue;
+      if (!this.add(u, ctxOf(el)) && /^http/.test(u) && el.localName !== 'track') this.addExternal(u, { ...ctxOf(el), where: this.pageTitle(rec) });
+      const why = /^i?frame$/.test(el.localName) && this.rules.classify(u).kind === 'internal' && this.rules.whyBlocked(u, this.interactive);
+      if (why && !this.recs.has(u)) { this.recs.set(u, { key: u, status: 'skipped' }); this.leaveOut(this.pageTitle(rec), u, lacks(why) || t('outside')); } // the page has a gap in its place rather than a link
+    }
+    for (const f of doc.querySelectorAll('iframe[srcdoc]')) {
+      const d = new DOMParser().parseFromString(f.getAttribute('srcdoc'), 'text/html');
+      this.discover(d, d.documentElement.dataset.moBase || base, rec);
+    }
+  }
+
+  // ---------- Results ----------
+  // Where an address leads in the copy
+  resolve(url) { // => { path } | { external } | null
+    const c = this.rules.classify(url);
+    if (c.kind === 'external') { const path = this.recs.get(noHash(url))?.path; return path ? { path } : null; }
+    if (c.kind !== 'page' && c.kind !== 'file') return null;
+    let r = this.recs.get(c.key);
+    for (let i = 0; r?.alias && i < 5; i++) r = this.recs.get(r.alias);
+    return r?.path ? { path: r.path } : r?.external ? this.resolve(r.external) || { external: r.external } : null;
+  }
+  // How to refer to an item that could not be saved
+  nameOf(r) {
+    const file = decode(new URL(r.key).pathname.split('/').pop());
+    return r.title || (r.kind !== 'file' && this.outline.cms.get(r.cmid)?.name) || file || r.key;
+  }
+  pageTitle(r) { return (/\/view\.php\?id=\d+$/.test(r.key) && this.outline.cms.get(r.cmid)?.name) || (r.title || '').split(' | ')[0]; }
+  // [title, path, section, text] of every page and file
+  contents() {
+    const out = [];
+    for (const r of this.recs.values()) {
+      if (!r.path || r.alias) continue;
+      if (r.path.startsWith('files/')) { const p = r.path.split('/'); out.push([p.pop(), r.path, p.slice(1).join(' / '), r.text || '']); continue; }
+      out.push([this.pageTitle(r), r.path, this.outline.sections.get(this.outline.cms.get(r.cmid)?.section) || '', r.text || '']);
+    }
+    return out;
+  }
+}
